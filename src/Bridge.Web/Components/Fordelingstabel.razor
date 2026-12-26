@@ -1,0 +1,43 @@
+<table class="tabel">
+    <thead>
+        <tr>
+            <th scope="col">@Overskrift</th>
+            <th scope="col" class="tal">Antal</th>
+            <th scope="col" class="tal">Andel</th>
+            <th scope="col">Fordeling</th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var række in Rækker.Take(Maks))
+        {
+            var andel = række.Andel(AntalSpil);
+            <tr>
+                <th scope="row">@række.Nøgle</th>
+                <td class="tal">@Format.Integer(række.Antal)</td>
+                <td class="tal">@Format.Percent(andel, 2)</td>
+                <td class="soejle">
+                    <span class="soejle__fyld" style="width: @Format.Css(andel)"></span>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@if (Rækker.Count > Maks)
+{
+    <p class="tael">Viser de @Maks hyppigste af @Rækker.Count.</p>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Tælling> Rækker { get; set; } = [];
+
+    [Parameter, EditorRequired]
+    public int AntalSpil { get; set; }
+
+    [Parameter, EditorRequired]
+    public string Overskrift { get; set; } = string.Empty;
+
+    [Parameter]
+    public int Maks { get; set; } = 15;
+}

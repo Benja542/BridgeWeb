@@ -1,0 +1,238 @@
+<h2>Analyse</h2>
+
+@if (Parti.Kort.Resultat is { } resultat && Parti.Kort.Spil is { } spil)
+{
+    <section class="kasse">
+        <h3>Kunne du have taget flere stik?</h3>
+
+        @if (Analyse.Spil is { } a)
+        {
+            var viErSpilfører = spil.Kontrakt.ErSpilfører(Kortspilsession.Bruger);
+            var vores = a.Fejl.Where(f => f.Position.SammeSide(Kortspilsession.Bruger)).ToList();
+            var dine = vores.Where(f => Parti.Kort.Brugerkort.Contains(f.Nummer)).ToList();
+            var computerens = vores.Sum(f => f.Tab) - dine.Sum(f => f.Tab);
+            var gaver = a.Fejl.Sum(f => f.Tab) - vores.Sum(f => f.Tab);
+            var vi = viErSpilfører ? a.Stik : 13 - a.Stik;
+            var dd = viErSpilfører ? a.DdStik : 13 - a.DdStik;
+
+            <p class="noegle">
+                Jeres stik: <strong>@vi</strong> = double dummy @dd − dig @dine.Sum(f => f.Tab)
+                − computer hos jer @computerens + modparten @gaver
+            </p>
+
+            @if (dine.Count == 0)
+            {
+                <p>Ingen af dine kort kostede stik.</p>
+            }
+            else
+            {
+                <ul class="fejlliste">
+                    @foreach (var f in dine)
+                    {
+                        <li>
+                            <span>
+                                Stik @f.Stik@(f.Position == Kortspilsession.Bruger ? "" : " (nord)"):
+                                <strong>@Kort(f.Kort)</strong> kostede @f.Tab stik.
+                                Bedst: @string.Join(" ", f.Bedste.Select(Kort))
+                            </span>
+                            <button type="button" class="knap knap--lille" @onclick="() => SpilOm(f.Stik)">Spil om herfra</button>
+                        </li>
+                    }
+                </ul>
+            }
+
+            @if (a.Fejl.Count > dine.Count)
+            {
+                <details>
+                    <summary>Computerens fejl (@(a.Fejl.Count - dine.Count))</summary>
+                    <ul class="fejlliste">
+                        @foreach (var f in a.Fejl.Except(dine))
+                        {
+                            <li>
+                                Stik @f.Stik, @f.Position.Navn().ToLowerInvariant(): @Kort(f.Kort) (@f.Tab stik).
+                                Bedst: @string.Join(" ", f.Bedste.Select(Kort))
+                            </li>
+                        }
+                    </ul>
+                </details>
+            }
+
+            <p class="tael">Double dummy ser alle kort: en tabt knibning tæller, selv om den var rigtigt spillet.</p>
+        }
+        else if (Analyse.SpilFejl is { } fejl)
+        {
+            <p class="fejl" role="alert">@fejl</p>
+        }
+        else
+        {
+            <p class="tael" role="status">Analyserer kort @Analyse.SpilFremskridt af 52 …</p>
+        }
+    </section>
+}
+
+<section class="kasse">
+    <h3>Endte I i den rigtige kontrakt?</h3>
+
+    <p>
+        Jeres: <strong>@Tekst(Spilkontrakt.Fra(Parti.Meldinger.Auktion!))</strong> ·
+        Systemet: <strong>@Tekst(Analyse.Systemets)</strong>
+    </p>
+
+    @if (Analyse.Par is { } par)
+    {
+        <p>
+            Par (alle kort synlige): <strong>@string.Join(" / ", par.Kontrakter)</strong>,
+            @Point(par.PointNordSyd) til N/S
+        </p>
+    }
+
+    @if (Analyse.KontraktFejl is { } kontraktfejl)
+    {
+        <p class="fejl" role="alert">@kontraktfejl</p>
+    }
+
+    @if (Analyse.Bedste.Count > 0)
+    {
+        <p class="dom-linje" role="status">@Dom()</p>
+
+        <table class="tal">
+            <caption class="visuelt-skjult">Forventet score for nord/syd</caption>
+            <thead>
+                <tr><th scope="col">Kontrakt</th><th scope="col">P(hjem)</th><th scope="col">E[score] N/S</th></tr>
+            </thead>
+            <tbody>
+                @if (Analyse.Egen is { } egen)
+                {
+                    <tr class="tal__egen"><th scope="row">Jeres: @egen.Kontrakt.ToString()</th><td>@Pct(egen.Hjemme)</td><td>@Point(egen.Forventet)</td></tr>
+                }
+                @foreach (var u in Analyse.Bedste)
+                {
+                    <tr><th scope="row">@u.Kontrakt.ToString()</th><td>@Pct(u.Hjemme)</td><td>@Point(u.Forventet)</td></tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    @if (Analyse.KontraktFejl is null)
+    {
+        <p class="tael">
+            @if (Analyse.Prøver < Analysesession.Fordelinger)
+            {
+                <span role="status">Simulerer @Analyse.Prøver af @Analysesession.Fordelinger …</span>
+            }
+            else
+            {
+                <span>
+                    @Analyse.Prøver tilfældige Ø/V-fordelinger, double dummy. Nye kontrakter regnes udoblet.
+                    @if (Analyse.Filtrér)
+                    {
+                        <text> @Analyse.Passende passer til Ø/V's meldinger.</text>
+                    }
+                </span>
+            }
+        </p>
+    }
+
+    <label class="valg">
+        <input type="checkbox" checked="@Analyse.Filtrér" @onchange="SkiftFilter" />
+        Kun Ø/V-hænder der passer til deres meldinger
+    </label>
+</section>
+
+@if (Analyse.Tabel is { } tabel)
+{
+    <details class="kasse">
+        <summary>Double dummy-tabel (spilførers stik)</summary>
+        <table class="tal">
+            <thead>
+                <tr>
+                    <th><span class="visuelt-skjult">Spilfører</span></th>
+                    @foreach (var farve in Kortvisning.Meldefarver)
+                    {
+                        <th scope="col" class="@Kortvisning.CssKlasse(farve)">@farve.Symbol()</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var position in Positioner.Alle)
+                {
+                    <tr>
+                        <th scope="row">@position.Navn()</th>
+                        @foreach (var farve in Kortvisning.Meldefarver)
+                        {
+                            <td>@tabel[farve, position]</td>
+                        }
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Partisession Parti { get; set; } = default!;
+
+    [Parameter]
+    public EventCallback<int> OnSpilOm { get; set; }
+
+    private Analysesession Analyse => Parti.Analyse;
+
+    private Task SpilOm(int stik) => OnSpilOm.InvokeAsync(stik);
+
+    private void SkiftFilter(ChangeEventArgs e)
+    {
+        Analyse.Filtrér = e.Value is true;
+        Parti.AnalysérKontraktIgen();
+    }
+
+    private static string Kort(Kort k) => k.ToString();
+
+    private static string Tekst(Spilkontrakt? kontrakt) => kontrakt?.ToString() ?? "passet ud";
+
+    private static string Pct(double andel) => Format.Percent(andel, 0);
+
+    private static string Point(double point)
+    {
+        double afrundet = Math.Round(point);
+        return (afrundet > 0 ? "+" : "") + Format.Integer((long)afrundet);
+    }
+
+    // Forskellen til den bedste kontrakt vurderes mod simuleringens standardfejl.
+    private string Dom()
+    {
+        var bedst = Analyse.Bedste[0];
+        var (middel, fejl) = Analyse.Forskel;
+        var egen = Analyse.Egen;
+        bool viSpillede = egen is { } e && e.Kontrakt.Spilfører.SammeSide(Position.Syd);
+        double vores = egen?.Forventet ?? 0;
+        double margen = 2 * fejl;
+
+        if (egen is { } x && x.Kontrakt == bedst.Kontrakt)
+        {
+            return "Ja. Det er den bedste N/S-kontrakt.";
+        }
+
+        if (!viSpillede && (middel <= margen || bedst.Forventet <= vores))
+        {
+            return "Ja. Det var rigtigt at lade modparten spille.";
+        }
+
+        if (viSpillede && bedst.Forventet < 0 && vores < 0)
+        {
+            return $"Nej. Ingen N/S-kontrakt har positiv forventning, så pas var bedre ({Point(vores)}).";
+        }
+
+        if (Math.Abs(middel) <= margen)
+        {
+            return $"Ja. {bedst.Kontrakt} kan ikke skelnes fra jeres ({Point(middel)} ± {Format.Integer((long)Math.Round(margen))}).";
+        }
+
+        if (middel < 0)
+        {
+            return "Ja. Jeres kontrakt er bedre end alle andre trin og farver.";
+        }
+
+        return $"Nej. {bedst.Kontrakt} giver {Format.Integer((long)Math.Round(middel))} ± {Format.Integer((long)Math.Round(margen))} point mere i snit.";
+    }
+}

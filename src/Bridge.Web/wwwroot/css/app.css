@@ -1,0 +1,1319 @@
+:root {
+    --bg: #f4f6f8;
+    --flade: #ffffff;
+    --kant: #d8dee6;
+    --tekst: #16202b;
+    --dæmpet: #5d6b7a;
+    --accent: #1c6b4a;
+    --accent-tekst: #ffffff;
+    --filt: #1f6f4f;
+    --roed: #c0392b;
+    --sort: #16202b;
+    --fejl: #a3261a;
+    --radius: 10px;
+    --skygge: 0 1px 2px rgba(16, 24, 32, .06), 0 4px 12px rgba(16, 24, 32, .06);
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg: #12171d;
+        --flade: #1a212a;
+        --kant: #2d3742;
+        --tekst: #e8edf2;
+        --dæmpet: #9aa8b6;
+        --accent: #3fa87a;
+        --accent-tekst: #08130e;
+        --filt: #1b4d39;
+        --roed: #ef7a6d;
+        --sort: #e8edf2;
+        --fejl: #ef7a6d;
+        --skygge: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .3);
+    }
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--tekst);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    line-height: 1.55;
+}
+
+h1 {
+    font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.1rem);
+    margin: 0 0 .4rem;
+}
+
+h2 {
+    font-size: 1.15rem;
+    margin: 2rem 0 .75rem;
+}
+
+.layout {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Topbjælke ------------------------------------------------------------- */
+
+.topbar {
+    background: var(--flade);
+    border-bottom: 1px solid var(--kant);
+    position: sticky;
+    top: 0;
+    z-index: 10;
+}
+
+.topbar__inner,
+main,
+footer {
+    max-width: 68rem;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+    width: 100%;
+}
+
+.topbar__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem 1.5rem;
+    min-height: 3.5rem;
+}
+
+.brand {
+    font-weight: 700;
+    font-size: 1.1rem;
+    text-decoration: none;
+    color: var(--tekst);
+}
+
+.nav {
+    display: flex;
+    gap: .25rem;
+    flex-wrap: wrap;
+}
+
+.nav a {
+    color: var(--dæmpet);
+    text-decoration: none;
+    padding: .35rem .7rem;
+    border-radius: 999px;
+    font-size: .95rem;
+}
+
+.nav a:hover {
+    background: var(--bg);
+    color: var(--tekst);
+}
+
+.nav a.active {
+    background: var(--accent);
+    color: var(--accent-tekst);
+}
+
+main a {
+    color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 2px;
+}
+
+main {
+    flex: 1;
+    padding-top: 1.75rem;
+    padding-bottom: 3rem;
+}
+
+footer {
+    border-top: 1px solid var(--kant);
+    padding-top: 1rem;
+    padding-bottom: 2rem;
+    color: var(--dæmpet);
+    font-size: .875rem;
+}
+
+.intro,
+.tomt {
+    color: var(--dæmpet);
+    max-width: 46rem;
+}
+
+/* Knapper og felter ----------------------------------------------------- */
+
+.handlinger {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: .75rem;
+    margin: 1.25rem 0;
+}
+
+.knap {
+    font: inherit;
+    padding: .5rem 1.1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--kant);
+    background: var(--flade);
+    color: var(--tekst);
+    cursor: pointer;
+}
+
+.knap:hover:not(:disabled) {
+    border-color: var(--accent);
+}
+
+.knap:disabled {
+    opacity: .55;
+    cursor: default;
+}
+
+.knap--primaer {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-tekst);
+    font-weight: 600;
+}
+
+.felt {
+    display: flex;
+    flex-direction: column;
+    gap: .25rem;
+    font-size: .875rem;
+    color: var(--dæmpet);
+}
+
+.felt input {
+    font: inherit;
+    color: var(--tekst);
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    padding: .45rem .6rem;
+    width: 8rem;
+}
+
+.tael {
+    color: var(--dæmpet);
+    font-size: .875rem;
+}
+
+.fejl {
+    color: var(--fejl);
+    font-weight: 600;
+}
+
+/* Bordet ---------------------------------------------------------------- */
+
+.bord {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: 1fr minmax(6rem, .6fr) 1fr;
+    grid-template-areas:
+        ".    nord  ."
+        "vest midte oest"
+        ".    syd   .";
+    background: var(--filt);
+    padding: 1.25rem;
+    border-radius: 14px;
+}
+
+.bord__nord {
+    grid-area: nord;
+}
+
+.bord__vest {
+    grid-area: vest;
+}
+
+.bord__oest {
+    grid-area: oest;
+}
+
+.bord__syd {
+    grid-area: syd;
+}
+
+.bord__midte {
+    grid-area: midte;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: rgba(255, 255, 255, .45);
+    font-size: 1.5rem;
+    letter-spacing: .2em;
+}
+
+@media (max-width: 44rem) {
+    .bord {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "nord"
+            "oest"
+            "syd"
+            "vest";
+    }
+
+    .bord__midte {
+        display: none;
+    }
+}
+
+/* En hånd --------------------------------------------------------------- */
+
+.haand {
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    padding: .75rem .9rem;
+    box-shadow: var(--skygge);
+}
+
+.haand--fremhaevet {
+    border-color: var(--accent);
+    border-width: 2px;
+}
+
+.haand--zone {
+    border-left: 8px solid var(--fejl);
+}
+
+.haand__zone {
+    color: var(--fejl);
+    border: 1px solid var(--fejl);
+    border-radius: 4px;
+    padding: 0 .4rem;
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+.haand__hoved {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    margin-bottom: .5rem;
+}
+
+.haand__navn {
+    font-weight: 700;
+}
+
+.haand__rolle {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.haand__hp {
+    margin-left: auto;
+    font-size: .8rem;
+    color: var(--dæmpet);
+    white-space: nowrap;
+}
+
+.kulor {
+    display: flex;
+    align-items: baseline;
+    gap: .5rem;
+    padding: .1rem 0;
+}
+
+.kulor__symbol {
+    font-size: 1.05rem;
+    width: 1.1rem;
+    flex: none;
+}
+
+.kulor__kort {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .3rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.kulor__tom {
+    color: var(--dæmpet);
+}
+
+.kort {
+    font-weight: 600;
+}
+
+.roed {
+    color: var(--roed);
+}
+
+.sort {
+    color: var(--sort);
+}
+
+/* Tabel og diagrammer --------------------------------------------------- */
+
+.tabel {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    overflow: hidden;
+}
+
+.tabel th,
+.tabel td {
+    text-align: left;
+    padding: .5rem .75rem;
+    border-bottom: 1px solid var(--kant);
+}
+
+.tabel tbody tr:last-child th,
+.tabel tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.tabel thead th {
+    font-size: .8rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--dæmpet);
+}
+
+.tabel .tal {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.soejle {
+    width: 40%;
+    min-width: 6rem;
+}
+
+.soejle__fyld {
+    display: block;
+    height: .55rem;
+    border-radius: 999px;
+    background: var(--accent);
+    min-width: 2px;
+}
+
+.opsummering {
+    color: var(--dæmpet);
+}
+
+.histogram {
+    display: flex;
+    align-items: flex-end;
+    gap: .2rem;
+    height: 11rem;
+    padding: .75rem;
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    overflow-x: auto;
+}
+
+.histogram__stolpe {
+    flex: 1 0 1.1rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+    gap: .25rem;
+}
+
+.histogram__fyld {
+    width: 100%;
+    background: var(--accent);
+    border-radius: 3px 3px 0 0;
+    min-height: 1px;
+}
+
+.histogram__maerkat {
+    font-size: .7rem;
+    color: var(--dæmpet);
+    font-variant-numeric: tabular-nums;
+}
+
+.regler {
+    max-width: 46rem;
+    padding-left: 1.2rem;
+}
+
+.regler li {
+    margin-bottom: .4rem;
+}
+
+/* Opstart og fejl ------------------------------------------------------- */
+
+.app-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    color: var(--dæmpet);
+    gap: .5rem;
+}
+
+.app-loading__kort {
+    font-size: 3rem;
+    color: var(--accent);
+}
+
+#blazor-error-ui {
+    display: none;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 1000;
+    padding: .75rem 1.25rem;
+    background: #f7dfa5;
+    color: #16202b;
+    box-shadow: 0 -1px 3px rgba(0, 0, 0, .2);
+}
+
+#blazor-error-ui .dismiss {
+    cursor: pointer;
+    position: absolute;
+    right: 1rem;
+    top: .6rem;
+}
+
+/* Meldeforløb ----------------------------------------------------------- */
+
+.auktion {
+    border-collapse: collapse;
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    overflow: hidden;
+    min-width: 18rem;
+}
+
+.auktion th,
+.auktion td {
+    padding: .35rem .9rem;
+    text-align: center;
+    border-bottom: 1px solid var(--kant);
+    min-width: 4rem;
+}
+
+.auktion thead th {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--dæmpet);
+}
+
+.auktion tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.auktion__mig {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.bud {
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.bud--anden {
+    color: var(--dæmpet);
+    font-weight: 500;
+}
+
+.kontrakt {
+    margin-top: .75rem;
+    font-size: 1.05rem;
+}
+
+.begrundelser {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: .3rem;
+}
+
+.begrundelser li {
+    display: grid;
+    grid-template-columns: 4rem 3rem 1fr;
+    gap: .75rem;
+    align-items: baseline;
+    padding: .45rem .75rem;
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+}
+
+.begrundelser--mig {
+    border-color: var(--accent);
+}
+
+.begrundelser__hvem {
+    color: var(--dæmpet);
+    font-size: .85rem;
+}
+
+.begrundelser__bud {
+    font-weight: 700;
+}
+
+.begrundelser__hvorfor {
+    color: var(--tekst);
+}
+
+@media (max-width: 34rem) {
+    .begrundelser li {
+        grid-template-columns: 4rem 3rem;
+    }
+
+    .begrundelser__hvorfor {
+        grid-column: 1 / -1;
+        color: var(--dæmpet);
+        font-size: .9rem;
+    }
+}
+
+/* Øvemodus -------------------------------------------------------------- */
+
+.oev {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+    align-items: start;
+}
+
+.oev__noegletal {
+    margin: .6rem 0 0;
+    color: var(--dæmpet);
+    font-size: .875rem;
+}
+
+.score {
+    font-weight: 600;
+    color: var(--accent);
+}
+
+.dom {
+    margin: 1.25rem 0;
+    padding: .85rem 1rem;
+    border-radius: var(--radius);
+    border: 1px solid var(--kant);
+    background: var(--flade);
+    border-left-width: 4px;
+}
+
+.dom--rigtig {
+    border-left-color: var(--accent);
+}
+
+.dom--forkert {
+    border-left-color: var(--fejl);
+}
+
+.dom__hoved {
+    margin: 0 0 .3rem;
+    font-weight: 600;
+}
+
+.dom__hvorfor {
+    margin: 0;
+    color: var(--dæmpet);
+}
+
+.vaelger {
+    display: flex;
+    flex-direction: column;
+    gap: .9rem;
+    align-items: flex-start;
+}
+
+.vaelger__andre {
+    display: flex;
+    gap: .5rem;
+    flex-wrap: wrap;
+}
+
+.vaelger__skema {
+    border-collapse: collapse;
+}
+
+.vaelger__skema th {
+    padding: .2rem .4rem;
+    font-size: .85rem;
+    color: var(--dæmpet);
+}
+
+.vaelger__skema td {
+    padding: 2px;
+}
+
+.bud-knap {
+    font: inherit;
+    font-size: .9rem;
+    font-weight: 600;
+    min-width: 3.1rem;
+    padding: .35rem .2rem;
+    border-radius: 6px;
+    border: 1px solid var(--kant);
+    background: var(--flade);
+    cursor: pointer;
+}
+
+.bud-knap:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, var(--flade));
+}
+
+.bud-knap:disabled {
+    opacity: .25;
+    cursor: default;
+}
+
+.haand__fod {
+    margin-top: .5rem;
+    padding-top: .45rem;
+    border-top: 1px solid var(--kant);
+    font-size: .8rem;
+    color: var(--dæmpet);
+}
+
+.visuelt-skjult {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+/* Tilgængelighed, genveje og små skærme ---------------------------------- */
+
+:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.knap,
+.felt select {
+    min-height: 2.5rem;
+}
+
+.felt select {
+    font: inherit;
+    color: var(--tekst);
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    padding: .45rem .6rem;
+}
+
+.spilnummer {
+    margin: 1rem 0;
+}
+
+.begrundelser__din,
+.begrundelser__system {
+    display: block;
+}
+
+.begrundelser__system {
+    margin-top: .15rem;
+}
+
+.vaelger__genveje {
+    max-width: 46rem;
+}
+
+.vaelger__valgt {
+    margin: 0 0 .3rem;
+    min-height: 1.55em;
+    font-weight: 600;
+    color: var(--accent);
+}
+
+kbd {
+    font: inherit;
+    font-size: .85em;
+    padding: 0 .35em;
+    border: 1px solid var(--kant);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    background: var(--flade);
+    color: var(--tekst);
+}
+
+.auktion {
+    max-width: 100%;
+}
+
+@media (max-width: 34rem) {
+    .topbar__inner,
+    main,
+    footer {
+        padding-left: .75rem;
+        padding-right: .75rem;
+    }
+
+    .bord {
+        padding: .5rem;
+        gap: .5rem;
+        border-radius: 10px;
+    }
+
+    .haand {
+        padding: .6rem .6rem;
+    }
+
+    .kulor {
+        padding: .2rem 0;
+    }
+
+    .kulor__kort {
+        gap: .4rem;
+        font-size: 1.05rem;
+    }
+
+    .kulor__symbol {
+        font-size: 1.2rem;
+    }
+
+    .handlinger {
+        gap: .5rem;
+    }
+
+    .handlinger .knap,
+    .handlinger .felt {
+        flex: 1 1 auto;
+    }
+
+    .felt select {
+        width: 100%;
+    }
+
+    .knap {
+        padding: .5rem .8rem;
+    }
+
+    .auktion {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .auktion th,
+    .auktion td {
+        padding: .35rem .25rem;
+        min-width: 0;
+    }
+
+    .vaelger {
+        align-items: stretch;
+    }
+
+    .vaelger__andre .knap {
+        flex: 1 1 auto;
+    }
+
+    .vaelger__skema {
+        width: 100%;
+    }
+
+    .bud-knap {
+        width: 100%;
+        min-width: 2.5rem;
+        min-height: 2.5rem;
+    }
+}
+
+@media (min-width: 34.01rem) {
+    .bud-knap {
+        min-height: 2.5rem;
+    }
+}
+
+/* Kortspillet ----------------------------------------------------------- */
+
+.spilbord {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr) minmax(11rem, .8fr) minmax(0, 1fr);
+    grid-template-areas:
+        ".    nord  ."
+        "vest midte oest"
+        ".    syd   .";
+    background: var(--filt);
+    padding: 1.25rem;
+    border-radius: 14px;
+}
+
+/* Lige under den faste topbjælke, når bordet rulles i syne. */
+.spilbord {
+    scroll-margin-top: calc(3.6rem + env(safe-area-inset-top));
+}
+
+.spilbord__nord { grid-area: nord; }
+.spilbord__vest { grid-area: vest; }
+.spilbord__oest { grid-area: oest; }
+.spilbord__syd { grid-area: syd; }
+
+.spilbord__nord,
+.spilbord__vest,
+.spilbord__oest,
+.spilbord__syd {
+    min-width: 0;
+}
+
+.spilbord__midte {
+    grid-area: midte;
+    align-self: center;
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    padding: .75rem;
+    text-align: center;
+    box-shadow: var(--skygge);
+}
+
+.spilbord__midte p {
+    margin: .4rem 0 0;
+}
+
+.stik {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, 2.9rem);
+    grid-template-areas:
+        ".    nord ."
+        "vest .    oest"
+        ".    syd  .";
+    gap: .25rem;
+    justify-items: center;
+    align-items: center;
+}
+
+.stik__plads--nord { grid-area: nord; }
+.stik__plads--vest { grid-area: vest; }
+.stik__plads--oest { grid-area: oest; }
+.stik__plads--syd { grid-area: syd; }
+
+.stik__plads--vinder .kort--stik {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent);
+}
+
+.stikstilling {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: .25rem 1rem;
+}
+
+.kort--spil {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.1rem;
+    height: 2.4rem;
+    padding: 0 .35rem;
+    font: inherit;
+    font-weight: 700;
+    border: 1px solid var(--kant);
+    border-radius: 6px;
+    background: var(--flade);
+}
+
+.kort--stik {
+    min-width: 2.6rem;
+    height: 2.7rem;
+}
+
+.kort--aktiv {
+    min-width: 2.5rem;
+    height: 2.75rem;
+    cursor: pointer;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px var(--accent);
+}
+
+/* Kun med mus: på berøringsskærme ville løftet blive hængende efter et tryk. */
+@media (hover: hover) {
+    .kort--aktiv:hover {
+        transform: translateY(-3px);
+    }
+}
+
+.kort--aktiv:focus-visible {
+    outline: 3px solid var(--tekst);
+    outline-offset: 2px;
+}
+
+.kort--inaktiv {
+    opacity: .4;
+}
+
+.kort--ryg {
+    min-width: 1.1rem;
+    width: 1.1rem;
+    height: 1.7rem;
+    padding: 0;
+    background: var(--accent);
+    border-color: var(--accent-tekst);
+}
+
+.spilhaand__rygge {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .2rem;
+}
+
+.resultat {
+    font-weight: 700;
+    font-size: 1.1rem;
+    padding: .75rem 1rem;
+    background: var(--flade);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+}
+
+@media (max-width: 44rem) {
+    .spilbord {
+        padding: .75rem;
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "nord"
+            "vest"
+            "oest"
+            "midte"
+            "syd";
+    }
+}
+
+/* Parti og analyse ------------------------------------------------------ */
+
+button,
+summary,
+label {
+    touch-action: manipulation;
+}
+
+.handlinger--top {
+    align-items: center;
+    margin-top: 0;
+}
+
+.valg {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    font-size: .9rem;
+    color: var(--dæmpet);
+    min-height: 2.5rem;
+}
+
+.valg input {
+    width: 1.15rem;
+    height: 1.15rem;
+    accent-color: var(--accent);
+}
+
+.spilnummer {
+    margin: .25rem 0 .75rem;
+    font-size: .9rem;
+    color: var(--dæmpet);
+}
+
+.parti {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+}
+
+.parti > div {
+    min-width: 0;
+}
+
+.kasse {
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    padding: .75rem .9rem;
+    margin-bottom: .75rem;
+}
+
+.kasse h3 {
+    margin: 0 0 .5rem;
+    font-size: 1rem;
+}
+
+.kasse p {
+    margin: .4rem 0;
+}
+
+.kasse summary {
+    cursor: pointer;
+    min-height: 2rem;
+}
+
+.dom-linje {
+    font-weight: 700;
+}
+
+.fejlliste {
+    list-style: none;
+    margin: .5rem 0;
+    padding: 0;
+}
+
+.fejlliste li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: .25rem .75rem;
+    padding: .4rem 0;
+    border-top: 1px solid var(--kant);
+}
+
+.knap--lille {
+    padding: .3rem .7rem;
+    font-size: .875rem;
+    min-height: 2.25rem;
+}
+
+.tal {
+    width: 100%;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+
+.tal th,
+.tal td {
+    padding: .25rem .4rem;
+    text-align: right;
+    border-top: 1px solid var(--kant);
+}
+
+.tal th:first-child {
+    text-align: left;
+}
+
+.tal tbody th {
+    font-weight: 500;
+}
+
+.tal__egen {
+    font-weight: 700;
+    background: var(--bg);
+}
+
+.fire-haender {
+    display: grid;
+    gap: .5rem;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+}
+
+.kort--valgt {
+    transform: translateY(-6px);
+    background: var(--accent);
+    color: var(--accent-tekst);
+}
+
+.kort--aktiv.kort--valgt:hover {
+    transform: translateY(-6px);
+}
+
+/* iPad og computer: brede hænder i nord og syd, så bordet holder sig lavt nok til iPad på langs. */
+@media (min-width: 44.01rem) {
+    .parti .spilbord {
+        gap: .6rem;
+        padding: .75rem;
+        grid-template-areas:
+            "nord nord  nord"
+            "vest midte oest"
+            "syd  syd   syd";
+    }
+
+    .parti .spilbord__nord,
+    .parti .spilbord__syd {
+        justify-self: center;
+        width: min(100%, 27rem);
+    }
+}
+
+/* iPad på langs og computer: bordet til venstre, meldinger og analyse til højre. */
+@media (min-width: 64rem) {
+    .parti {
+        grid-template-columns: minmax(0, 1.7fr) minmax(19rem, 1fr);
+    }
+
+    .parti__bord {
+        grid-column: 1;
+        grid-row: 1 / span 2;
+        position: sticky;
+        top: 4rem;
+    }
+
+    .parti__side,
+    .parti__analyse {
+        grid-column: 2;
+    }
+}
+
+/* Telefon: hele bordet i ét skærmbillede. */
+@media (max-width: 44rem) {
+    main {
+        padding-top: .6rem;
+        padding-bottom: 1.5rem;
+    }
+
+    .topbar__inner {
+        flex-wrap: nowrap;
+        gap: .5rem;
+        min-height: 2.9rem;
+    }
+
+    .brand span {
+        display: none;
+    }
+
+    .nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        scrollbar-width: none;
+    }
+
+    .nav a {
+        white-space: nowrap;
+        padding: .35rem .55rem;
+        font-size: .9rem;
+    }
+
+    .handlinger--top {
+        margin-bottom: .25rem;
+        gap: .25rem .5rem;
+    }
+
+    .handlinger--top .knap {
+        flex: 1 1 0;
+    }
+
+    .spilbord {
+        gap: .4rem;
+        padding: .4rem;
+        grid-template-columns: minmax(0, 1fr) minmax(8.5rem, 1.15fr) minmax(0, 1fr);
+        grid-template-areas:
+            "nord nord  nord"
+            "vest midte oest"
+            "syd  syd   syd";
+    }
+
+    .spilbord .haand {
+        padding: .3rem .4rem;
+    }
+
+    .spilbord .haand__hoved {
+        flex-wrap: wrap;
+        gap: 0 .4rem;
+        font-size: .8rem;
+    }
+
+    .spilbord .kulor {
+        padding: .1rem 0;
+        gap: .3rem;
+    }
+
+    .spilbord .kulor__kort {
+        gap: .2rem;
+    }
+
+    .spilbord__nord .kort--spil,
+    .spilbord__syd .kort--spil {
+        min-width: 1.75rem;
+        height: 2rem;
+        padding: 0 .2rem;
+    }
+
+    .spilbord__nord .kort--aktiv,
+    .spilbord__syd .kort--aktiv {
+        min-width: 2.3rem;
+        height: 2.5rem;
+    }
+
+    .spilbord {
+        scroll-margin-top: calc(3.1rem + env(safe-area-inset-top));
+    }
+
+    /* Vest og øst er smalle: kortene som tekst, skjulte hænder kun som antal. */
+    .spilbord__vest .kort--spil,
+    .spilbord__oest .kort--spil {
+        min-width: 0;
+        height: auto;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-size: .9rem;
+    }
+
+    .spilbord__vest .spilhaand__rygge,
+    .spilbord__oest .spilhaand__rygge,
+    .spilbord__nord .spilhaand__rygge,
+    .spilbord__syd .spilhaand__rygge {
+        display: none;
+    }
+
+    .spilbord__midte {
+        padding: .3rem;
+        font-size: .8rem;
+    }
+
+    .spilbord__midte p {
+        margin-top: .15rem;
+    }
+
+    .stik {
+        grid-template-rows: repeat(3, 1.9rem);
+        gap: .1rem;
+    }
+
+    .kort--stik {
+        height: 1.85rem;
+        min-width: 2.4rem;
+    }
+
+    footer {
+        display: none;
+    }
+}
+
+@media (pointer: coarse) {
+    .vaelger__genveje {
+        display: none;
+    }
+}
+
+/* Hjemmeskærm på iPhone/iPad: hold indholdet fri af hak og bundlinje. */
+.topbar {
+    padding-top: env(safe-area-inset-top);
+}
+
+.layout {
+    min-height: 100dvh;
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+    padding-bottom: env(safe-area-inset-bottom);
+}

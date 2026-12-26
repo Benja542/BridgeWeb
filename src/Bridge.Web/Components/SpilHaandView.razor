@@ -1,0 +1,110 @@
+<div class="haand spilhaand @(ITur ? "haand--fremhaevet" : null) @(Åben ? "spilhaand--aaben" : "spilhaand--skjult")" role="group" aria-label="@Beskrivelse">
+    <div class="haand__hoved">
+        <span class="haand__navn">@Navn</span>
+        @if (!string.IsNullOrEmpty(Rolle))
+        {
+            <span class="haand__rolle">@Rolle</span>
+        }
+        <span class="haand__hp">@Kort.Count kort</span>
+    </div>
+
+    @if (!Åben)
+    {
+        <div class="spilhaand__rygge" role="img" aria-label="@Kort.Count skjulte kort">
+            @for (int i = 0; i < Kort.Count; i++)
+            {
+                <span class="kort kort--spil kort--ryg" aria-hidden="true"></span>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="haand__kuloerer">
+            @foreach (var farve in Kortvisning.Visningsrækkefølge)
+            {
+                var iFarve = Kort.Where(k => k.Farve == farve).OrderByDescending(k => k.Værdi).ToList();
+                if (iFarve.Count == 0)
+                {
+                    continue;
+                }
+
+                <div class="kulor">
+                    <span class="kulor__symbol @Kortvisning.CssKlasse(farve)" role="img"
+                          aria-label="@farve.Navn()">@farve.Symbol()</span>
+                    <span class="kulor__kort">
+                        @foreach (var k in iFarve)
+                        {
+                            if (Klikbare.Contains(k))
+                            {
+                                <button type="button" class="kort kort--spil kort--aktiv @(valgt == k ? "kort--valgt" : null) @Kortvisning.CssKlasse(farve)"
+                                        aria-label="@(valgt == k ? "Bekræft" : "Spil") @Kortvisning.Kortnavn(k)"
+                                        @onclick="() => Tryk(k)">@k.Værdi.Tekst()</button>
+                            }
+                            else
+                            {
+                                <span class="kort kort--spil @(Klikbare.Count > 0 ? "kort--inaktiv" : null) @Kortvisning.CssKlasse(farve)"
+                                      role="img" aria-label="@Kortvisning.Kortnavn(k)">@k.Værdi.Tekst()</span>
+                            }
+                        }
+                    </span>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Navn { get; set; } = string.Empty;
+
+    [Parameter]
+    public string? Rolle { get; set; }
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Kort> Kort { get; set; } = [];
+
+    /// <summary>Kortene vises med billedsiden opad; ellers kun som rygge.</summary>
+    [Parameter]
+    public bool Åben { get; set; }
+
+    /// <summary>De kort der kan klikkes på lige nu.</summary>
+    [Parameter]
+    public IReadOnlyList<Kort> Klikbare { get; set; } = [];
+
+    /// <summary>Det er denne hånds tur.</summary>
+    [Parameter]
+    public bool ITur { get; set; }
+
+    [Parameter]
+    public EventCallback<Kort> OnVælg { get; set; }
+
+    /// <summary>Kræv to tryk: det første løfter kortet, det næste spiller det.</summary>
+    [Parameter]
+    public bool Bekræft { get; set; }
+
+    private Kort? valgt;
+
+    protected override void OnParametersSet()
+    {
+        if (valgt is { } k && !Klikbare.Contains(k))
+        {
+            valgt = null;
+        }
+    }
+
+    private Task Tryk(Kort kort)
+    {
+        if (Bekræft && valgt != kort)
+        {
+            valgt = kort;
+            return Task.CompletedTask;
+        }
+
+        valgt = null;
+        return OnVælg.InvokeAsync(kort);
+    }
+
+    private string Beskrivelse => Åben
+        ? $"Hånd: {Navn}, {Kort.Count} kort"
+        : $"Hånd: {Navn}, {Kort.Count} skjulte kort";
+}

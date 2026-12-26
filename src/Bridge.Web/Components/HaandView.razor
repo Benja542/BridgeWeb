@@ -1,0 +1,66 @@
+<div class="haand @(Fremhævet ? "haand--fremhaevet" : null) @(IZonen ? "haand--zone" : null)" role="group"
+     aria-label="Hånd: @(Navn + (IZonen ? ", i zonen" : null))">
+    <div class="haand__hoved">
+        <span class="haand__navn">@Navn</span>
+        @if (IZonen)
+        {
+            <span class="haand__zone">I zonen</span>
+        }
+        @if (!string.IsNullOrEmpty(Rolle))
+        {
+            <span class="haand__rolle">@Rolle</span>
+        }
+        <span class="haand__hp" title="Honnørpoint">@Hånd.Honnørpoint HP</span>
+    </div>
+
+    <div class="haand__kuloerer">
+        @foreach (var farve in Kortvisning.Visningsrækkefølge)
+        {
+            var kort = Hånd.IFarve(farve);
+            <div class="kulor">
+                <span class="kulor__symbol @Kortvisning.CssKlasse(farve)" role="img"
+                      aria-label="@farve.Navn()">@farve.Symbol()</span>
+                <span class="kulor__kort">
+                    @if (kort.Count == 0)
+                    {
+                        <span class="kulor__tom">—</span>
+                    }
+                    else
+                    {
+                        @foreach (var k in kort)
+                        {
+                            <span class="kort @Kortvisning.CssKlasse(farve)" role="img"
+                                  aria-label="@Kortvisning.Kortnavn(k)">@k.Værdi.Tekst()</span>
+                        }
+                    }
+                </span>
+            </div>
+        }
+    </div>
+
+    @if (VisFordeling)
+    {
+        <div class="haand__fod">@Hånd.Fordeling · @(Hånd.ErJævn ? "jævn" : "skæv")</div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public string Navn { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public Hånd Hånd { get; set; } = default!;
+
+    [Parameter]
+    public string? Rolle { get; set; }
+
+    [Parameter]
+    public bool Fremhævet { get; set; }
+
+    [Parameter]
+    public bool VisFordeling { get; set; }
+
+    /// <summary>Siden er i zonen; markeres med rødt og teksten "I zonen".</summary>
+    [Parameter]
+    public bool IZonen { get; set; }
+}

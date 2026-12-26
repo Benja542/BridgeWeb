@@ -1,0 +1,170 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+<div class="vaelger">
+    <div class="vaelger__andre">
+        <button type="button" class="knap knap--primaer" aria-label="pas" aria-keyshortcuts="p"
+                @onclick="() => Vælg(Melding.Pas)">Pas</button>
+        <button type="button" class="knap" aria-label="kontra" aria-keyshortcuts="x"
+                disabled="@(!Auktion.ErLovlig(Melding.Kontra))"
+                @onclick="() => Vælg(Melding.Kontra)">Kontra</button>
+        <button type="button" class="knap" aria-label="redobling" aria-keyshortcuts="z"
+                disabled="@(!Auktion.ErLovlig(Melding.Redobling))"
+                @onclick="() => Vælg(Melding.Redobling)">Redobling</button>
+    </div>
+
+    <table class="vaelger__skema">
+        <caption class="visuelt-skjult">Vælg et bud: trin 1 til 7 og farve</caption>
+        <thead>
+            <tr>
+                <th><span class="visuelt-skjult">Trin</span></th>
+                @foreach (var farve in Kortvisning.Meldefarver)
+                {
+                    <th scope="col" class="@Kortvisning.CssKlasse(farve)">
+                        <span aria-hidden="true">@farve.Symbol()</span>
+                        <span class="visuelt-skjult">@farve.Navn()</span>
+                    </th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @for (int trin = 1; trin <= 7; trin++)
+            {
+                var niveau = trin;
+                <tr>
+                    <th scope="row">@niveau</th>
+                    @foreach (var farve in Kortvisning.Meldefarver)
+                    {
+                        var bud = Melding.Bud(niveau, farve);
+                        <td>
+                            <button type="button" class="bud-knap @Kortvisning.CssKlasse(farve)"
+                                    disabled="@(!Auktion.ErLovlig(bud))"
+                                    aria-label="@bud.Tekst"
+                                    title="@bud.Tekst"
+                                    @onclick="() => Vælg(bud)">
+                                <span aria-hidden="true">@niveau@farve.Symbol()</span>
+                            </button>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <div class="vaelger__genveje">
+        <p class="vaelger__valgt" role="status" aria-live="polite">
+            @(ventendeTrin is { } t ? $"Trin {t} valgt — tryk k, r, h, s eller u for farven (Esc fortryder)." : null)
+        </p>
+        <p class="tael">
+            <strong>Tastaturgenveje:</strong> tal <kbd>1</kbd>–<kbd>7</kbd> og derefter farve:
+            <kbd>k</kbd> klør, <kbd>r</kbd> ruder, <kbd>h</kbd> hjerter, <kbd>s</kbd> spar, <kbd>u</kbd> udtrumf.
+            <kbd>p</kbd> pas, <kbd>x</kbd> kontra, <kbd>z</kbd> redobling. Fx <kbd>3</kbd> <kbd>u</kbd> er 3 UT.
+        </p>
+    </div>
+</div>
+
+@code {
+    private DotNetObjectReference<MeldingVælger>? reference;
+    private readonly string id = Guid.NewGuid().ToString("N");
+    private bool fjernet;
+    private int? ventendeTrin;
+
+    [Parameter, EditorRequired]
+    public Auktion Auktion { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public EventCallback<Melding> PåValg { get; set; }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            reference = DotNetObjectReference.Create(this);
+            var modul = await JS.InvokeAsync<IJSObjectReference>("import", "./js/genveje.js");
+
+            if (!fjernet)
+            {
+                await modul.InvokeVoidAsync("registrer", reference, id);
+            }
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException or ObjectDisposedException or JSDisconnectedException or TaskCanceledException)
+        {
+            // Uden genveje virker knapperne stadig.
+        }
+    }
+
+    [JSInvokable]
+    public async Task Tast(string tast)
+    {
+        tast = tast.ToLowerInvariant();
+
+        if (tast == "escape")
+        {
+            ventendeTrin = null;
+        }
+        else if (tast.Length == 1 && tast[0] is >= '1' and <= '7')
+        {
+            ventendeTrin = tast[0] - '0';
+        }
+        else if (FarveFraTast(tast) is { } farve)
+        {
+            if (ventendeTrin is { } trin)
+            {
+                ventendeTrin = null;
+                await Vælg(Melding.Bud(trin, farve));
+            }
+        }
+        else if (tast == "p")
+        {
+            ventendeTrin = null;
+            await Vælg(Melding.Pas);
+        }
+        else if (tast == "x")
+        {
+            ventendeTrin = null;
+            await Vælg(Melding.Kontra);
+        }
+        else if (tast == "z")
+        {
+            ventendeTrin = null;
+            await Vælg(Melding.Redobling);
+        }
+
+        StateHasChanged();
+    }
+
+    private static Farve? FarveFraTast(string tast) => tast switch
+    {
+        "k" => Farve.Klør,
+        "r" => Farve.Ruder,
+        "h" => Farve.Hjerter,
+        "s" => Farve.Spar,
+        "u" => Farve.UT,
+        _ => null,
+    };
+
+    private Task Vælg(Melding melding) =>
+        Auktion.ErLovlig(melding) ? PåValg.InvokeAsync(melding) : Task.CompletedTask;
+
+    public async ValueTask DisposeAsync()
+    {
+        // Afregistrér altid, også hvis registreringen ikke nåede at blive færdig.
+        fjernet = true;
+
+        try
+        {
+            var modul = await JS.InvokeAsync<IJSObjectReference>("import", "./js/genveje.js");
+            await modul.InvokeVoidAsync("afregistrer", id);
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException or ObjectDisposedException or JSDisconnectedException or TaskCanceledException)
+        {
+        }
+
+        reference?.Dispose();
+    }
+}

@@ -1,0 +1,208 @@
+@page "/oev"
+@inject Øvesession Session
+
+<PageTitle>Bridge — øv meldinger</PageTitle>
+
+<h1>Øv meldinger</h1>
+
+<p class="intro">
+    Du sidder i syd og melder din egen hånd. Systemet melder de tre andre. Efter
+    hver melding får du at vide hvad systemet ville have gjort — og hvorfor. Din
+    egen melding bliver stående, også når den afviger, så du kan se hvor den
+    fører hen.
+</p>
+
+<div class="handlinger">
+    <button type="button" class="knap knap--primaer" @onclick="NytSpil">
+        @(Session.ErIGang ? "Nyt spil" : "Start")
+    </button>
+    @if (Session.ErIGang)
+    {
+        <button type="button" class="knap" @onclick="PrøvIgen">Prøv samme hånd igen</button>
+        <button type="button" class="knap" disabled="@(!Session.KanFortryde)" @onclick="Fortryd">Fortryd</button>
+    }
+    @if (Session.Forsøg > 0)
+    {
+        <span class="score">
+            @Session.Rigtige af @Session.Forsøg rigtige (@Format.Percent(Session.Andel, 0))
+        </span>
+        <button type="button" class="knap" @onclick="NulstilStatistik">Nulstil statistik</button>
+    }
+</div>
+
+@if (!Session.ErIGang)
+{
+    <p class="tomt">Tryk <strong>Start</strong> for at få det første spil.</p>
+}
+else
+{
+    var auktion = Session.Auktion!;
+
+    <div class="oev">
+        <div class="oev__hand">
+            <HaandView Navn="Syd" Hånd="Session.MinHånd!" Rolle="Dig" Fremhævet="true" VisFordeling="true"
+                       IZonen="Session.Zone.ErIZonen(Position.Syd)" />
+            <p class="oev__noegletal">
+                @Session.MinHånd!.Honnørpoint honnørpoint ·
+                @Session.MinHånd.Fordelingspoint fordelingspoint
+            </p>
+            <p class="oev__noegletal">
+                Mappe @Session.Mappe · Giver: @Session.Givning!.Giver.Navn() · @Session.Zone.Navn()
+            </p>
+        </div>
+
+        <div class="oev__auktion">
+            <AuktionView Auktion="auktion" Fremhæv="Session.Elev" />
+        </div>
+    </div>
+
+    @if (Session.Seneste is { } svar)
+    {
+        <div class="dom @(svar.Rigtig ? "dom--rigtig" : "dom--forkert")" role="status">
+            <p class="dom__hoved">
+                @if (svar.Rigtig)
+                {
+                    <span>Rigtigt — @svar.Valgt.Tekst.</span>
+                }
+                else
+                {
+                    <span>Du meldte @svar.Valgt.Tekst. Systemet ville have meldt @svar.Systemets.Tekst.</span>
+                }
+            </p>
+            <p class="dom__hvorfor">@svar.Forklaring</p>
+        </div>
+    }
+
+    @if (Session.MinTur)
+    {
+        <h2>Din melding</h2>
+        <MeldingVælger Auktion="auktion" PåValg="Meld" />
+    }
+    else if (Session.ErSluttet)
+    {
+        <h2>Spillet er meldt færdigt</h2>
+
+        <div class="bord">
+            <div class="bord__nord">
+                <HaandView Navn="Nord" Hånd="Session.Givning![Position.Nord]" VisFordeling="true"
+                           IZonen="Session.Zone.ErIZonen(Position.Nord)" />
+            </div>
+            <div class="bord__vest">
+                <HaandView Navn="Vest" Hånd="Session.Givning![Position.Vest]" VisFordeling="true"
+                           IZonen="Session.Zone.ErIZonen(Position.Vest)" />
+            </div>
+            <div class="bord__midte" aria-hidden="true">♠ ♥ ♦ ♣</div>
+            <div class="bord__oest">
+                <HaandView Navn="Øst" Hånd="Session.Givning![Position.Øst]" VisFordeling="true"
+                           IZonen="Session.Zone.ErIZonen(Position.Øst)" />
+            </div>
+            <div class="bord__syd">
+                <HaandView Navn="Syd" Hånd="Session.Givning![Position.Syd]" Rolle="Dig" Fremhævet="true" VisFordeling="true"
+                           IZonen="Session.Zone.ErIZonen(Position.Syd)" />
+            </div>
+        </div>
+
+        <h2>Hele forløbet</h2>
+        <ol class="begrundelser">
+            @foreach (var linje in Session.Linjer)
+            {
+                <li class="@(linje.FraEleven ? "begrundelser--mig" : null)">
+                    <span class="begrundelser__hvem">@linje.Position.Navn()</span>
+                    <span class="begrundelser__bud">@linje.Melding</span>
+                    <span class="begrundelser__hvorfor">
+                        @if (linje.Alternativ is { } alternativ)
+                        {
+                            <span class="begrundelser__din"><strong>Din melding:</strong> @linje.Melding.Tekst (afviger fra systemet)</span>
+                            <span class="begrundelser__system">
+                                <strong>Systemet ville melde @alternativ.Melding.Tekst:</strong> @alternativ.Forklaring
+                            </span>
+                        }
+                        else
+                        {
+                            @linje.Forklaring
+                        }
+                    </span>
+                </li>
+            }
+        </ol>
+    }
+}
+
+@code {
+    private const string Nøgle = "bridge.oevestatistik";
+
+    [Inject]
+    private IJSRuntime JS { get; set; } = default!;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Sessionen lever videre mellem siderne; hent kun fra browseren første gang.
+        if (!firstRender || Session.Forsøg > 0)
+        {
+            return;
+        }
+
+        try
+        {
+            var gemt = await JS.InvokeAsync<string?>("localStorage.getItem", Nøgle);
+
+            // Har brugeren meldt, mens JS svarede, er den nye statistik den rigtige.
+            if (Session.Forsøg > 0)
+            {
+                return;
+            }
+
+            var dele = gemt?.Split('/');
+
+            if (dele is { Length: 2 }
+                && int.TryParse(dele[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var rigtige)
+                && int.TryParse(dele[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var forsøg)
+                && rigtige <= forsøg)
+            {
+                Session.SætStatistik(rigtige, forsøg);
+                StateHasChanged();
+            }
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException)
+        {
+            // Browseren nægter adgang til lageret; statistikken gælder så kun denne gang.
+        }
+    }
+
+    private async Task NytSpil()
+    {
+        Session.NytSpil();
+        await Gem();
+    }
+
+    private void PrøvIgen() => Session.PrøvIgen();
+
+    private async Task Meld(Melding melding)
+    {
+        Session.Meld(melding);
+        await Gem();
+    }
+
+    private async Task Fortryd()
+    {
+        Session.Fortryd();
+        await Gem();
+    }
+
+    private async Task NulstilStatistik()
+    {
+        Session.NulstilStatistik();
+        await Gem();
+    }
+
+    private async Task Gem()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", Nøgle, $"{Session.Rigtige}/{Session.Forsøg}");
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException)
+        {
+        }
+    }
+}

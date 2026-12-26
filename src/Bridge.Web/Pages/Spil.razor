@@ -1,0 +1,227 @@
+@page "/"
+@implements IDisposable
+@inject Partisession Parti
+@inject NavigationManager Navigation
+@inject IJSRuntime JS
+
+<PageTitle>Bridge — spil</PageTitle>
+
+<h1 class="visuelt-skjult">Spil</h1>
+
+<div class="handlinger handlinger--top">
+    <button type="button" class="knap knap--primaer" @onclick="NytSpil">@(Parti.Meldinger.ErIGang ? "Nyt spil" : "Giv kort")</button>
+    @if (Parti.Meldinger.ErIGang)
+    {
+        <button type="button" class="knap" @onclick="SammeKortIgen">Samme kort igen</button>
+    }
+    <label class="valg">
+        <input type="checkbox" checked="@Parti.Kort.PerfektModspil" @onchange="SkiftModspil" />
+        Perfekt modspil (ser alle kort)
+    </label>
+</div>
+
+@if (!Parti.Meldinger.ErIGang)
+{
+    <p class="tomt">Du er syd: meld, spil kortene, og se analysen bagefter.</p>
+}
+else
+{
+    var meldinger = Parti.Meldinger;
+    var givning = meldinger.Givning!;
+    var auktion = meldinger.Auktion!;
+
+    <p class="spilnummer">
+        Spil <strong>@meldinger.Seed</strong> · Giver: @givning.Giver.Navn() · @meldinger.Zone.Navn()
+    </p>
+
+    <div class="parti">
+        @if (!Parti.Kort.ErStartet)
+        {
+            @if (!Parti.PassetUd)
+            {
+                <div class="parti__bord">
+                    <HaandView Navn="Syd (dig)" Hånd="givning[Position.Syd]"
+                               IZonen="meldinger.Zone.ErIZonen(Position.Syd)" />
+                </div>
+            }
+            <div class="parti__side">
+                <AuktionView Auktion="auktion" Fremhæv="Position.Syd" />
+
+                @if (meldinger.MinTur)
+                {
+                    @if (meldinger.KanFortryde)
+                    {
+                        <button type="button" class="knap knap--lille" @onclick="Parti.Fortryd">Fortryd</button>
+                    }
+                    <MeldingVælger Auktion="auktion" PåValg="Parti.Meld" />
+                }
+                else if (auktion is { ErSluttet: true, ErPassetUd: false })
+                {
+                    <div class="handlinger">
+                        <button type="button" class="knap knap--primaer" @onclick="SpilKortene">Spil kortene</button>
+                        <button type="button" class="knap" @onclick="Parti.Fortryd">Fortryd</button>
+                    </div>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="parti__bord">
+                <KortspilView Session="Parti.Kort" />
+            </div>
+            <div class="parti__side">
+                <details class="kasse">
+                    <summary>Meldinger</summary>
+                    <AuktionView Auktion="auktion" Fremhæv="Position.Syd" />
+                </details>
+            </div>
+        }
+
+        @if (Parti.ErSlut)
+        {
+            <div class="parti__analyse">
+                <AnalyseView Parti="Parti" OnSpilOm="SpilOm" />
+
+                <details class="kasse">
+                    <summary>Alle fire hænder</summary>
+                    <div class="fire-haender">
+                        @foreach (var position in Positioner.Alle)
+                        {
+                            <HaandView Navn="@position.Navn()" Hånd="givning[position]"
+                                       IZonen="meldinger.Zone.ErIZonen(position)" />
+                        }
+                    </div>
+                </details>
+
+                <details class="kasse">
+                    <summary>
+                        Meldeforløbet
+                        @if (meldinger.Linjer.Any(l => l.FraEleven))
+                        {
+                            <span> — @meldinger.Linjer.Count(l => l.FraEleven && l.Alternativ is null) af @meldinger.Linjer.Count(l => l.FraEleven) som systemet</span>
+                        }
+                    </summary>
+                    <ol class="begrundelser">
+                        @foreach (var linje in meldinger.Linjer)
+                        {
+                            <li>
+                                <span class="begrundelser__hvem">@linje.Position.Navn()</span>
+                                <span class="begrundelser__bud">@linje.Melding</span>
+                                <span class="begrundelser__hvorfor">
+                                    @if (linje.Alternativ is { } alternativ)
+                                    {
+                                        <text>Systemet: <strong>@alternativ.Melding.Tekst</strong>. @alternativ.Forklaring</text>
+                                    }
+                                    else
+                                    {
+                                        @linje.Forklaring
+                                    }
+                                </span>
+                            </li>
+                        }
+                    </ol>
+                </details>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private const string Modspilsnøgle = "bridge.perfektmodspil";
+
+    private bool visBordet;
+
+    [SupplyParameterFromQuery(Name = "spil")]
+    public string? SpilTekst { get; set; }
+
+    [SupplyParameterFromQuery(Name = "giver")]
+    public string? Giver { get; set; }
+
+    [SupplyParameterFromQuery(Name = "zone")]
+    public string? ZoneParam { get; set; }
+
+    protected override void OnInitialized() => Parti.Ændret += Opdater;
+
+    public void Dispose() => Parti.Ændret -= Opdater;
+
+    private void Opdater() => _ = InvokeAsync(StateHasChanged);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Bordet rulles op øverst, når det er tegnet, så hele bordet kan ses på en telefon.
+        if (visBordet)
+        {
+            visBordet = false;
+            await JS.InvokeVoidAsync("bridge.scrollTil", "spilbord");
+        }
+
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            if (await JS.InvokeAsync<string?>("localStorage.getItem", Modspilsnøgle) == "1")
+            {
+                Parti.Kort.PerfektModspil = true;
+                StateHasChanged();
+            }
+        }
+        catch (JSException)
+        {
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (Spillebord.LæsSeed(SpilTekst) is not { } seed)
+        {
+            return;
+        }
+
+        int mappe = Zoner.Mappenummer(seed);
+        var giver = Spillebord.LæsBogstav(Giver) ?? Zoner.GiverForMappe(mappe);
+        var zone = Spillebord.LæsZone(ZoneParam) ?? Zoner.ForMappe(mappe);
+        var nu = Parti.Meldinger;
+
+        if (nu.Seed != seed || nu.Givning?.Giver != giver || nu.Zone != zone)
+        {
+            Parti.Giv(seed, giver, zone);
+        }
+    }
+
+    private void NytSpil()
+    {
+        int seed = Spillebord.NytSeed();
+        Navigation.NavigateTo($"?spil={seed}");
+    }
+
+    private void SammeKortIgen() =>
+        Parti.Giv(Parti.Meldinger.Seed!.Value, Parti.Meldinger.Givning!.Giver, Parti.Meldinger.Zone);
+
+    private void SpilKortene()
+    {
+        visBordet = true;
+        Parti.SpilKortene();
+    }
+
+    private void SpilOm(int stik)
+    {
+        visBordet = true;
+        Parti.SpilOmFra(stik);
+    }
+
+    private async Task SkiftModspil(ChangeEventArgs e)
+    {
+        Parti.Kort.PerfektModspil = e.Value is true;
+
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", Modspilsnøgle, Parti.Kort.PerfektModspil ? "1" : "0");
+        }
+        catch (JSException)
+        {
+        }
+    }
+}

@@ -1,0 +1,273 @@
+@page "/meldelogik"
+
+<PageTitle>Bridge — meldelogik</PageTitle>
+
+<h1>Meldelogik</h1>
+
+<p class="intro">
+    Systemet er <strong>dansk standard, moderne bridge, med femfarve spar og
+    firfarve hjerter</strong>. 1♠ lover mindst fem spar, mens 1♥ kun lover fire.
+    Honnørpoint tælles 4-3-2-1. Med trumffit lægges fordelingspoint til: 3 for en
+    renonce, 2 for en singleton, 1 for en dobbeltton. En fordeling er
+    <em>jævn</em> når ingen farve er kortere end to kort og højst én farve er en
+    dobbeltton.
+</p>
+
+<h2>Åbninger</h2>
+<p>Den første regel der passer, gælder.</p>
+<table class="tabel">
+    <thead>
+        <tr><th scope="col">Åbning</th><th scope="col">Viser</th></tr>
+    </thead>
+    <tbody>
+        <tr><th scope="row">2♣</th><td>@(Grænser.ToKlør) point. Kravmelding — udgangskrav, makker må ikke passe under udgang.</td></tr>
+        <tr><th scope="row">2UT</th><td>@(Grænser.ToUt), jævn.</td></tr>
+        <tr><th scope="row">1UT</th><td>@(Grænser.EtUt), jævn.</td></tr>
+        <tr><th scope="row">1♠</th><td>@(Grænser.Åbning)-@(Grænser.ToUt.Max) og mindst fem spar. En jævn hånd med @(Grænser.EtUt) eller @(Grænser.ToUt) går til UT først.</td></tr>
+        <tr><th scope="row">1♥</th><td>@(Grænser.Åbning)-@(Grænser.ToUt.Max) og mindst fire hjerter, uden femfarve spar. Jævn med @(Grænser.EtUt) eller @(Grænser.ToUt) går til UT først.</td></tr>
+        <tr><th scope="row">1♦ / 1♣</th><td>@(Grænser.Åbning)-@(Grænser.ToUt.Max) uden femfarve spar og firfarve hjerter (og jævn @(Grænser.EtUt) eller @(Grænser.ToUt) går til UT først). Længste minor; ved fire-fire ruder, ved tre-tre klør.</td></tr>
+        <tr><th scope="row">2♦ / 2♥ / 2♠</th><td>Svag to: @(Grænser.Spærring) og en god sekskortfarve.</td></tr>
+        <tr><th scope="row">3-trinnet</th><td>Spærring: @(Grænser.Spærring) og syv kort. Otte kort spærrer på 4-trinnet.</td></tr>
+        <tr><th scope="row">Pas</th><td>Alt andet.</td></tr>
+    </tbody>
+</table>
+<p>
+    <strong>Reglen om 20:</strong> med @(Grænser.ReglenOm20Mindst)-@(Grænser.Åbning.Min - 1) point åbnes der alligevel, hvis point
+    plus længden af de to længste farver når op på @(Grænser.ReglenOm20Sum).
+</p>
+
+<h2>Svar med støtte efter 1♥ og 1♠</h2>
+<table class="tabel">
+    <thead>
+        <tr><th scope="col">Hånd</th><th scope="col">Svar</th></tr>
+    </thead>
+    <tbody>
+        <tr><th scope="row">@(Grænser.Stenberg) og fire korts støtte</th><td>2UT — <strong>Stenberg</strong>, udgangskrav</td></tr>
+        <tr><th scope="row">@(Grænser.SvarInviterende) og fire korts støtte</th><td>3 i majoren — invitation</td></tr>
+        <tr><th scope="row">@(Grænser.SvarInviterende.Min)+ og kun tre korts støtte</th><td>Ny farve først</td></tr>
+        <tr><th scope="row">@(Grænser.SvarSvag), fem korts støtte, skæv hånd</th><td>4 i majoren — spærrende</td></tr>
+        <tr><th scope="row">@(Grænser.SvarSvag) og tre korts støtte</th><td>2 i majoren</td></tr>
+    </tbody>
+</table>
+<p>
+    Efter 1♦ og 1♣ kræver en hævning fire korts støtte: 2 i minoren viser
+    @(Grænser.SvarSvag), 3 i minoren viser @(Grænser.SvarInviterende) med en skæv hånd, og
+    3UT viser @(Grænser.SvarUdgang) med jævn hånd og hold i alle farver.
+</p>
+
+<h3>Åbnerens svar på Stenbergs 2UT</h3>
+<ol class="regler">
+    <li><strong>Renonce:</strong> 4 i den korte farve, når det ikke løfter os over udgangen.</li>
+    <li><strong>Singleton:</strong> 3 i den korte farve.</li>
+    <li><strong>@(Grænser.StenbergStærk)+ uden kortfarve:</strong> 3 i majoren.</li>
+    <li><strong>@(Grænser.Åbning.Min)-@(Grænser.StenbergStærk - 1) uden kortfarve:</strong> 4 i majoren.</li>
+</ol>
+
+<h2>Svar på 1UT (@(Grænser.EtUt))</h2>
+<ol class="regler">
+    <li><strong>Femkortsmajor:</strong> overføring — 2♦ betyder hjerter, 2♥ betyder spar. Uanset styrke.</li>
+    <li><strong>Fem-fem i minorfarverne:</strong> 2♠, uanset styrke.</li>
+    <li><strong>@(Grænser.EtUtStorslem):</strong> 7UT. <strong>@(Grænser.EtUtLilleslem.Min)-@(Grænser.EtUtStorslem.Min - 1):</strong> 6UT.</li>
+    <li><strong>Præcis firkortsmajor og @(Grænser.EtUtStayman):</strong> 2♣ Stayman. Makker svarer 2♦ uden major, ellers 2♥ eller 2♠. Stayman går forud for 4UT og 3UT.</li>
+    <li><strong>@(Grænser.EtUtKvantitativ):</strong> 4UT, kvantitativt — makker melder 6UT med toppen af åbningen.</li>
+    <li><strong>@(Grænser.EtUtUdgang):</strong> 3UT. <strong>@(Grænser.EtUtInvitation):</strong> 2UT inviterer. Med en skæv hånd og seks kort i en minor meldes 3 i minoren i stedet for 3UT.</li>
+    <li><strong>Under @(Grænser.EtUtStayman.Min) uden femkortsmajor:</strong> pas.</li>
+</ol>
+<p>
+    2UT-åbningen (@(Grænser.ToUt)) besvares på samme måde et trin højere: 3♣ er
+    Stayman, og 3♦ og 3♥ er overføringer. Med @(Grænser.ToUtLilleslem) meldes 6UT,
+    med @(Grænser.ToUtUdgang.Min)-@(Grænser.ToUtUdgang.Max) 3UT (eller Stayman med en firkortsmajor), og under
+    @(Grænser.ToUtUdgang.Min) passes der.
+</p>
+
+<h2>Svar på en åbning i farve på 1-trinnet uden støtte</h2>
+<table class="tabel">
+    <thead>
+        <tr><th scope="col">Situation</th><th scope="col">Svar</th></tr>
+    </thead>
+    <tbody>
+        <tr><th scope="row">Ny major på 1-trinnet</th><td>Fire kort og @(Grænser.SvarSvag.Min)+. Ved fire-fire den laveste først.</td></tr>
+        <tr><th scope="row">Ny farve på 2-trinnet</th><td>@(Grænser.SvarInviterende.Min)+. Hjerter over spar kræver femfarve.</td></tr>
+        <tr><th scope="row">Jævn, @(Grænser.SvarUdgang)</th><td>3UT</td></tr>
+        <tr><th scope="row">Jævn, @(Grænser.SvarToUt)</th><td>2UT — invitation</td></tr>
+        <tr><th scope="row">Alt andet</th><td>1UT</td></tr>
+        <tr><th scope="row">Under @(Grænser.SvarSvag.Min)</th><td>Pas</td></tr>
+    </tbody>
+</table>
+
+<h2>Efter 2♣</h2>
+<p>
+    2♣ er <strong>udgangskrav</strong>: parret må ikke stoppe under udgang. Eneste
+    undtagelse er 2♣–2♦–2UT, hvor svareren med @(Grænser.ToKlørSvarerPas) point må passe.
+</p>
+<ol class="regler">
+    <li>
+        <strong>Svar:</strong> 2♦ er afventende og lover intet. Med
+        @(Grænser.PositivtSvar) og en god femfarve vises farven med det samme
+        (positivt svar): 2♥ eller 2♠ i en major, 3♣ eller 3♦ i en minor, fordi 2♦
+        er afventende.
+    </li>
+    <li>
+        <strong>Åbnerens genmelding:</strong> et positivt svar hæves med 3+
+        støtte. Ellers meldes UT eller egen farve. Efter 2♦ er 2UT
+        @(Grænser.ToKlørToUt) jævn, 3UT @(Grænser.ToKlørTreUt) jævn og ellers den længste farve.
+    </li>
+    <li>
+        <strong>Svarerens næste melding:</strong> 4 i en major med fit, 3UT med
+        en minorfit og hold i alle farver (ellers 5 i minoren), ellers 3UT, og
+        ellers udgang i en femkortsmajor eller i makkers farve. Efter
+        2♣–2♦–2UT meldes 4 i en seksfarve major eller 3UT.
+    </li>
+</ol>
+
+<h2>Indmeldinger</h2>
+<p>Prioriteret rækkefølge — den første der passer, gælder.</p>
+<ol class="regler">
+    <li>@(Grænser.EtUt), jævn og hold i deres farve → <strong>1UT</strong>.</li>
+    <li>@(Grænser.IndmeldingOplysning), højst to kort i deres farve og mindst tre i hver af de andre → <strong>oplysningsdobling</strong>.</li>
+    <li>@(Grænser.IndmeldingStærk), uanset fordeling → <strong>oplysningsdobling</strong>; farven vises bagefter.</li>
+    <li>@(Grænser.IndmeldingEtTrin) og en god femfarve → <strong>1 i farven</strong>.</li>
+    <li>@(Grænser.IndmeldingSpær) og en god sekskortfarve → <strong>spring</strong>, spærrende.</li>
+    <li>@(Grænser.IndmeldingToTrin) og en god femfarve → <strong>2 i farven</strong>.</li>
+</ol>
+<p>
+    En <em>god</em> farve har mindst to af de tre øverste honnører eller tre af
+    de fem.
+</p>
+
+<h3>Over modpartens UT</h3>
+<p>
+    Her er der ingen oplysningsdobling og ingen spærring. <strong>Kontra er
+    straf</strong> med @(Grænser.UtStraf). En naturlig indmelding kræver en god femfarve på
+    2-trinnet med @(Grænser.UtIndmelding). Efter makkers strafdobling passes der, eller
+    der flygtes til den billigste udgave af farven (normalt 2-trinnet) med
+    @(Grænser.DoblingFlugt) og en femfarve.
+</p>
+
+<h2>Svar på makkers oplysningsdobling</h2>
+<p>Doblingen beder om en farve, så pas er sjældent svaret.</p>
+<table class="tabel">
+    <thead>
+        <tr><th scope="col">Svar</th><th scope="col">Viser</th></tr>
+    </thead>
+    <tbody>
+        <tr><th scope="row">Farve billigst muligt</th><td>0-@(Grænser.DoblingSpring.Min - 1), normalt mindst firfarve</td></tr>
+        <tr><th scope="row">Spring i farve</th><td>@(Grænser.DoblingSpring), mindst firfarve</td></tr>
+        <tr><th scope="row">Dobbeltspring i farve</th><td>@(Grænser.DoblingSpring), mindst femfarve</td></tr>
+        <tr><th scope="row">Spring til 4 i major</th><td>@(Grænser.SvarUdgang), mindst femfarve</td></tr>
+        <tr><th scope="row">1UT</th><td>@(Grænser.SvarSvag) med hold i fjendens farve</td></tr>
+        <tr><th scope="row">2UT</th><td>@(Grænser.SvarInviterende) med godt hold</td></tr>
+        <tr><th scope="row">3UT</th><td>@(Grænser.SvarUdgang) med godt hold</td></tr>
+    </tbody>
+</table>
+
+<h2>Svar på spærreåbninger</h2>
+<ol class="regler">
+    <li>
+        @(Grænser.SpærSlem) med støtte → <strong>4UT</strong>, esspørgsmål. Støtten er tre kort over
+        for en svag to og to kort over for en spærring på 3-trinnet. Åbneren
+        svarer med sin egen farve som trumf.
+    </li>
+    <li>@(Grænser.SpærUdgang) med tre korts støtte i major → udgang i majoren.</li>
+    <li>@(Grænser.SpærUdgang.Min)+ med hold i alle farver → 3UT.</li>
+    <li>Højst @(Grænser.SpærHævning.Max) med fire korts støtte → udgang i majoren, spærrende.</li>
+    <li>Højst @(Grænser.SpærHævning.Max) med tre korts støtte → hæv ét trin, spærrende.</li>
+    <li>Ellers pas — makker har vist sin hånd.</li>
+</ol>
+
+<h2>Esspørgsmål: 4UT efter 1430</h2>
+<p>
+    Nøglekortene er de fire esser plus trumfkongen. Svarene er:
+</p>
+<table class="tabel">
+    <thead>
+        <tr><th scope="col">Svar</th><th scope="col">Nøglekort</th></tr>
+    </thead>
+    <tbody>
+        <tr><th scope="row">5♣</th><td>1 eller 4</td></tr>
+        <tr><th scope="row">5♦</th><td>0 eller 3</td></tr>
+        <tr><th scope="row">5♥</th><td>2 eller 5 uden trumfdamen</td></tr>
+        <tr><th scope="row">5♠</th><td>2 eller 5 med trumfdamen</td></tr>
+    </tbody>
+</table>
+<p>
+    Med fire af de fem nøglekort meldes lilleslem. Mangler der to, standses der
+    på 5-trinnet. Ved et tvetydigt svar (5♣ = 1 eller 4, 5♦ = 0 eller 3, 5♥/5♠ = 2 eller 5) vælges
+    det høje tal, når det lave er umuligt: modparten skulle da have flere
+    nøglekort (es = 4, konge = 3 point), end der er point tilbage til dem efter
+    40 minus egne point minus makkers viste minimum — eller hvis det høje tal
+    giver over fem nøglekort tilsammen. Ellers regnes der med det lave.
+</p>
+
+<h2>Genmeldinger</h2>
+<p>
+    Åbnerens anden melding placerer hånden i en styrke: @(Grænser.GenmeldingMinimum) er et minimum,
+    @(Grænser.GenmeldingMellem) giver en springmelding, og @(Grænser.GenmeldingStærk) melder udgangen. En reversering — en ny
+    farve der både rangerer højere end åbningsfarven og skal meldes på 2-trinnet
+    — lover mindst @(Grænser.GenmeldingMellem.Min). Svarerens anden melding lægger de to hænders styrke
+    sammen: @(Grænser.PointTilUdgang) point rækker til udgang, @(Grænser.PointTilUdgang - 2)-@(Grænser.PointTilUdgang - 1) til en invitation. Med en minorfit
+    og hold i alle farver vælges 3UT frem for fem i minoren.
+</p>
+
+<h2>Zone og sæde</h2>
+<p>
+    Zonen og sædet (1 = giveren) ændrer åbninger og indmeldinger. Svag to i zonen
+    viser @(Grænser.SvagToIZonen) og en god farve (uden for zonen @(Grænser.Spærring)). En spærring på
+    3-trinnet kræver i zonen en god farve. En spærrende spring-indmelding i zonen
+    viser @(Grænser.IndmeldingSpærIZonen) og en god farve (ellers @(Grænser.IndmeldingSpær)), og en indmelding på 2-trinnet i
+    zonen kræver @(Grænser.IndmeldingToTrinIZonen.Min)+ (ellers @(Grænser.IndmeldingToTrin)). I 3. hånd åbnes der let med
+    @(Grænser.TredjeHåndLet) og en god femfarve, 1 i farven. I 4. hånd gælder regel 15: med
+    @(Grænser.Regel15Område) point åbnes der kun, hvis point plus antal spar er mindst @(Grænser.Regel15Sum);
+    ellers passes spillet ud.
+</p>
+
+<h2>Negativ dobling og svar efter indmelding</h2>
+<p>
+    Efter 1♣/1♦/1♥/1♠ og en farveindmelding til og med 2♠ gælder (i denne
+    prioritet): cuebid i deres farve med @(Grænser.IndmeldingCuebid) og støtte (limit eller mere);
+    spærrende spring i støtte med mindst fire kort og @(Grænser.IndmeldingSpringHævning); simpel hævning med
+    @(Grænser.IndmeldingHævning) og støtte (tre kort til 1♠, fire til 1♥, fem til en minor); ny major på
+    1-trinnet med fem kort og @(Grænser.IndmeldingNyFarveEtTrin.Min)+ (krav en runde); ny farve på 2-trinnet med fem
+    kort og @(Grænser.IndmeldingNyFarveToTrin.Min)+; negativ dobling; og 1UT @(Grænser.IndmeldingEtUt), 2UT @(Grænser.IndmeldingToUt) og 3UT
+    @(Grænser.IndmeldingTreUt), alle med hold i deres farve. Med @(Grænser.NegativDoblingOpsamling.Min)+ og ingen anden
+    passende melding dobles der negativt som opsamling (styrke, næste melding afklarer); ellers pas.
+</p>
+<p>
+    Negativ dobling kræver @(Grænser.NegativDoblingEtTrin.Min)+ efter indmelding på 1-trinnet og @(Grænser.NegativDoblingToTrin.Min)+ på
+    2-trinnet. Den viser fire kort i den umeldte major (begge, hvis begge er
+    umeldte); efter 1m–(1♥) viser den præcis fire spar, mens 1♠ viser fem. Er
+    begge majors meldt, viser den begge minorfarver. Som opsamling kan den også vise
+    @(Grænser.NegativDoblingOpsamling.Min)+ uden fit, egen farve eller hold. Har svareren doblet med
+    @(Grænser.NegativDoblingOpsamling.Min)+, passes der ikke under udgang, heller ikke efter makkers pas:
+    4 i major med fit (tre kort er nok), ellers 3UT med hold, ellers cuebid eller egen farve som krav.
+</p>
+<p>
+    Åbneren svarer på negativ dobling med den umeldte major med fire kort (spring
+    med @(Grænser.NegativDoblingSpring)), ellers UT med hold, ellers egen sekskortfarve, ellers den
+    billigste firkortsfarve. Efter cuebid melder åbneren billigste udgave af egen farve med
+    et minimum og udgang med @(Grænser.TagInvitation)+ (med fordeling); svareren løfter til udgang med
+    @(Grænser.CuebidUdgang)+. Et spring i støtte i konkurrence er spærrende og lades stå uden ekstra styrke.
+</p>
+
+<h2>Genåbning</h2>
+<p>
+    Efter 1x–(indmelding)–pas–pas, når indmeldingen er på højst 2-trinnet,
+    genåbner åbneren med kontra, hvis han har højst @(Grænser.GenåbningKortIDeres) kort i deres farve og
+    @(Grænser.GenåbningKontra); ellers genmeldes en sekskortfarve, og med @(Grænser.GenåbningUt) jævn og hold meldes UT. Svareren
+    passer genåbningskontraen (straf) med @(Grænser.GenåbningStrafLængde)+ kort i deres farve og @(Grænser.GenåbningStraf);
+    ellers svares som på en oplysningsdobling.
+</p>
+
+<h2>Hvad systemet ikke kan</h2>
+<p>
+    Meldelogikken dækker åbning, indmelding, svar, genmelding og svarerens
+    genmelding, plus Stenberg, Stayman, overføringer, oplysningsdobling,
+    esspørgsmål og de faste forløb efter 2♣ og over modpartens UT. Længere ude i
+    forløbet bliver den bevidst forsigtig og passer hellere end at gætte. Der er
+    ingen kongespørgsmål efter 4UT eller spærremeldinger på 4-trinnet fra
+    svareren, og konkurrencemeldinger efter flere runders indblanding er holdt
+    enkle. Negativ dobling og cuebid dækker kun farveindmeldinger til og med 2♠
+    over en åbning på 1-trinnet. Efter 2♣ er der ingen trinsvar eller andre
+    konventioner end det positive svar. Gunst (kun zone) og matchpoint
+    indgår ikke.
+</p>

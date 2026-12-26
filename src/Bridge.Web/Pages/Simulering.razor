@@ -1,0 +1,127 @@
+@page "/simulering"
+@using CoreSimulering = Bridge.Core.Simulering
+
+<PageTitle>Bridge — simulering</PageTitle>
+
+<h1>Simulering</h1>
+
+<p class="intro">
+    Giv en masse spil i træk, lad systemet melde dem færdige, og se hvordan
+    åbningerne og slutkontrakterne fordeler sig. Der køres først når du trykker
+    på knappen.
+</p>
+
+<div class="handlinger">
+    <label class="felt">
+        Antal spil
+        <input type="number" min="1" max="100000" step="100" @bind="antalSpil" disabled="@kører" />
+    </label>
+    <button class="knap knap--primaer" @onclick="Kør" disabled="@kører">
+        @(kører ? "Kører ..." : "Kør simulering")
+    </button>
+    @if (resultat is not null && !kører)
+    {
+        <button class="knap" @onclick="Nulstil">Ryd</button>
+    }
+</div>
+
+@if (fejl is not null)
+{
+    <p class="fejl" role="alert">@fejl</p>
+}
+
+@if (resultat is not null)
+{
+    <p class="opsummering">
+        @Format.Integer(resultat.AntalSpil) spil ·
+        @Format.Percent(resultat.AndelPassetUd) passet ud ·
+        @Format.Number(resultat.GennemsnitligtAntalMeldinger, 1) meldinger i snit ·
+        giveren har gennemsnitligt @Format.Number(resultat.GennemsnitligtGiverpoint) HP
+    </p>
+
+    <h2>Giverens åbningsmelding</h2>
+    <Fordelingstabel Rækker="Åbningsrækker" AntalSpil="resultat.AntalSpil" Overskrift="Melding" />
+
+    <h2>Slutkontrakter</h2>
+    <Fordelingstabel Rækker="Kontraktrækker" AntalSpil="resultat.AntalSpil" Overskrift="Kontrakt" />
+
+    <h2>Honnørpoint på alle fire hænder</h2>
+    <div class="histogram">
+        @for (int hp = FørsteMedKort; hp <= SidsteMedKort; hp++)
+        {
+            var antal = resultat.HonnørpointFordeling[hp];
+            <div class="histogram__stolpe" title="@hp HP: @Format.Integer(antal) hænder">
+                <span class="histogram__fyld" style="height: @Format.Css((double)antal / Størst)"></span>
+                <span class="histogram__maerkat">@hp</span>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private int antalSpil = 1000;
+    private bool kører;
+    private string? fejl;
+    private Simuleringsresultat? resultat;
+
+    private IReadOnlyList<Tælling> Åbningsrækker => resultat is null
+        ? []
+        : resultat.Åbningsmeldinger
+            .Select(t => new Tælling(t.Nøgle.ToString(), t.Antal))
+            .ToList();
+
+    // Kontrakten vises uden spillefører, så samme kontrakt fra begge sider tælles sammen.
+    private IReadOnlyList<Tælling> Kontraktrækker => resultat is null
+        ? []
+        : resultat.Slutkontrakter
+            .GroupBy(t => Format.Kontrakt(t.Nøgle))
+            .Select(g => new Tælling(g.Key, g.Sum(t => t.Antal)))
+            .OrderByDescending(t => t.Antal)
+            .ThenBy(t => t.Nøgle, StringComparer.Ordinal)
+            .ToList();
+
+    private int FørsteMedKort => resultat is null
+        ? 0
+        : Enumerable.Range(0, resultat.HonnørpointFordeling.Count)
+            .FirstOrDefault(i => resultat.HonnørpointFordeling[i] > 0);
+
+    private int SidsteMedKort => resultat is null
+        ? 0
+        : Enumerable.Range(0, resultat.HonnørpointFordeling.Count)
+            .LastOrDefault(i => resultat.HonnørpointFordeling[i] > 0);
+
+    private int Størst => resultat is null
+        ? 1
+        : Math.Max(1, resultat.HonnørpointFordeling.Max());
+
+    private async Task Kør()
+    {
+        fejl = null;
+
+        if (antalSpil < 1 || antalSpil > 100_000)
+        {
+            fejl = "Vælg et antal spil mellem 1 og 100.000.";
+            return;
+        }
+
+        kører = true;
+        // Giv browseren et øjeblik til at tegne "Kører ..." inden den lange løkke
+        // låser tråden — Blazor WebAssembly kører alt på én tråd.
+        await Task.Delay(1);
+
+        try
+        {
+            resultat = CoreSimulering.Kør(antalSpil);
+        }
+        finally
+        {
+            kører = false;
+        }
+    }
+
+    private void Nulstil()
+    {
+        resultat = null;
+        fejl = null;
+    }
+}

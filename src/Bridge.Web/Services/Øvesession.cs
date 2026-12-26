@@ -1,0 +1,200 @@
+using Bridge.Core;
+
+namespace Bridge.Web.Services;
+
+/// <summary>Systemets dom over én melding fra eleven.</summary>
+public sealed record Retning(Melding Valgt, Melding Systemets, string Forklaring, bool Rigtig);
+
+/// <summary>Det systemet selv ville have meldt, med begrundelsen.</summary>
+public sealed record Systemforslag(Melding Melding, string Forklaring);
+
+/// <summary>
+/// En melding i forløbet. For elevens egen melding er <see cref="Alternativ"/>
+/// sat når den afviger fra systemet; så hører <see cref="Forklaring"/> ikke til
+/// elevens melding, men til systemets alternativ, og er derfor tom her.
+/// </summary>
+public sealed record Meldelinje(
+    Position Position,
+    Melding Melding,
+    string Forklaring,
+    bool FraEleven,
+    Systemforslag? Alternativ = null);
+
+/// <summary>
+/// Øvemodus: eleven sidder i syd og melder sin egen hånd, mens systemet melder
+/// de tre andre. Efter hver melding vurderes den mod det systemet selv ville
+/// have gjort.
+/// </summary>
+public sealed class Øvesession
+{
+    private readonly List<Meldelinje> linjer = [];
+
+    public Position Elev { get; } = Position.Syd;
+
+    public Kortgivning? Givning { get; private set; }
+
+    public Auktion? Auktion { get; private set; }
+
+    public Retning? Seneste { get; private set; }
+
+    /// <summary>Spilnummeret, så samme hånd kan prøves igen.</summary>
+    public int? Seed { get; private set; }
+
+    /// <summary>Zonen for det aktuelle spil.</summary>
+    public Zone Zone { get; private set; }
+
+    /// <summary>Bridgemappens nummer (1-16) for det aktuelle spil.</summary>
+    public int? Mappe => Seed is { } seed ? Zoner.Mappenummer(seed) : null;
+
+    public int Rigtige { get; private set; }
+
+    public int Forsøg { get; private set; }
+
+    public IReadOnlyList<Meldelinje> Linjer => linjer;
+
+    public bool ErIGang => Auktion is not null;
+
+    public bool ErSluttet => Auktion is { ErSluttet: true };
+
+    public bool MinTur => Auktion is { ErSluttet: false } a && a.ITur == Elev;
+
+    public bool KanFortryde => linjer.Any(l => l.FraEleven);
+
+    public Hånd? MinHånd => Givning?[Elev];
+
+    public Kontrakt? Kontrakt => Auktion?.ErSluttet == true ? Auktion.Kontrakt : null;
+
+    public double Andel => Forsøg == 0 ? 0 : (double)Rigtige / Forsøg;
+
+    public void NytSpil()
+    {
+        // Giver og zone følger bridgemappen, så eleven skiftevis åbner, svarer og melder ind.
+        int seed = Spillebord.NytSeed();
+        int mappe = Zoner.Mappenummer(seed);
+
+        Start(seed, Zoner.GiverForMappe(mappe), Zoner.ForMappe(mappe));
+    }
+
+    /// <summary>Samme hånd, samme giver og zone — fra start.</summary>
+    public void PrøvIgen()
+    {
+        if (Seed is { } seed && Givning is { } givning)
+        {
+            Start(seed, givning.Giver, Zone);
+        }
+    }
+
+    /// <summary>
+    /// Afgiver elevens melding. Meldingen bliver stående som den er — også når
+    /// den afviger fra systemet; det er sådan man opdager hvad afvigelsen fører til.
+    /// </summary>
+    public void Meld(Melding valgt)
+    {
+        if (Auktion is not { ErSluttet: false } auktion || auktion.ITur != Elev || !auktion.ErLovlig(valgt))
+        {
+            return;
+        }
+
+        var systemets = Meldesystem.Foreslå(auktion, MinHånd!, Zone);
+        bool rigtig = valgt == systemets.Melding;
+
+        Seneste = new Retning(valgt, systemets.Melding, systemets.Forklaring, rigtig);
+        Forsøg++;
+
+        if (rigtig)
+        {
+            Rigtige++;
+        }
+
+        auktion.Meld(valgt);
+        linjer.Add(rigtig
+            ? new Meldelinje(Elev, valgt, systemets.Forklaring, FraEleven: true)
+            : new Meldelinje(Elev, valgt, string.Empty, FraEleven: true,
+                new Systemforslag(systemets.Melding, systemets.Forklaring)));
+
+        KørIndtilMinTur();
+    }
+
+    /// <summary>
+    /// Fjerner elevens seneste melding og alt systemet har meldt efter den, og
+    /// ruller Rigtige/Forsøg tilbage tilsvarende.
+    /// </summary>
+    public void Fortryd()
+    {
+        int sidste = linjer.FindLastIndex(l => l.FraEleven);
+
+        if (sidste < 0 || Givning is null)
+        {
+            return;
+        }
+
+        bool varRigtig = linjer[sidste].Alternativ is null;
+
+        linjer.RemoveRange(sidste, linjer.Count - sidste);
+        Forsøg = Math.Max(0, Forsøg - 1);
+
+        if (varRigtig)
+        {
+            Rigtige = Math.Max(0, Rigtige - 1);
+        }
+
+        var auktion = new Auktion(Givning.Giver);
+
+        foreach (var linje in linjer)
+        {
+            auktion.Meld(linje.Melding);
+        }
+
+        Auktion = auktion;
+        Seneste = null;
+    }
+
+    /// <summary>Sætter statistikken, fx fra det der er gemt i browseren.</summary>
+    public void SætStatistik(int rigtige, int forsøg)
+    {
+        Forsøg = Math.Max(0, forsøg);
+        Rigtige = Math.Clamp(rigtige, 0, Forsøg);
+    }
+
+    public void NulstilStatistik()
+    {
+        Rigtige = 0;
+        Forsøg = 0;
+    }
+
+    public void Nulstil()
+    {
+        Givning = null;
+        Auktion = null;
+        Seneste = null;
+        Seed = null;
+        Zone = Zone.Ingen;
+        linjer.Clear();
+        NulstilStatistik();
+    }
+
+    /// <summary>Et bestemt spil, fra start.</summary>
+    public void Start(int seed, Position giver, Zone zone)
+    {
+        Seed = seed;
+        Zone = zone;
+        Givning = Kortgiver.Giv(seed, giver);
+        Auktion = new Auktion(giver);
+        Seneste = null;
+        linjer.Clear();
+
+        KørIndtilMinTur();
+    }
+
+    private void KørIndtilMinTur()
+    {
+        while (Auktion is { ErSluttet: false } auktion && auktion.ITur != Elev)
+        {
+            var forslag = Meldesystem.Foreslå(auktion, Givning![auktion.ITur], Zone);
+            var hvem = auktion.ITur;
+
+            auktion.Meld(forslag.Melding);
+            linjer.Add(new Meldelinje(hvem, forslag.Melding, forslag.Forklaring, FraEleven: false));
+        }
+    }
+}

@@ -1,0 +1,172 @@
+@implements IDisposable
+@inject IJSRuntime JS
+
+@if (Session.Spil is { } spil)
+{
+    var kontrakt = spil.Kontrakt;
+
+    <h2 class="visuelt-skjult">Kortspillet</h2>
+
+    <p class="kontrakt">
+        Kontrakt: <strong>@kontrakt.Trin<span class="@Kortvisning.CssKlasse(kontrakt.Farve)">@kontrakt.Farve.Symbol()</span></strong>@(kontrakt.Dobling == Dobling.Kontret ? " X" : null)@(kontrakt.Dobling == Dobling.Redoblet ? " XX" : null)
+        af @kontrakt.Spilfører.Navn(). @Hvemspiller(kontrakt)
+    </p>
+
+    <p class="visuelt-skjult" role="status" aria-live="polite" aria-atomic="true">@Meddelelse(spil)</p>
+
+    <div class="spilbord" id="spilbord">
+        @foreach (var position in Positioner.Alle)
+        {
+            <div class="spilbord__@Område(position)">
+                <SpilHaandView Navn="@Navnet(position)" Rolle="@Rolle(kontrakt, position)"
+                               Kort="spil.Hånd(position)" Åben="ErÅben(spil, position)"
+                               ITur="@(!spil.ErFærdigt && spil.ITur == position)"
+                               Klikbare="Klikbare(spil, position)" Bekræft="touch"
+                               OnVælg="Session.SpilKortAsync" />
+            </div>
+        }
+
+        <div class="spilbord__midte">
+            <div class="stik" role="group" aria-label="Aktuelt stik">
+                @foreach (var position in Positioner.Alle)
+                {
+                    var kort = KortFra(spil, position);
+                    <div class="stik__plads stik__plads--@Område(position) @(VinderFra(spil) == position ? "stik__plads--vinder" : null)">
+                        @if (kort is { } k)
+                        {
+                            <span class="kort kort--spil kort--stik @Kortvisning.CssKlasse(k.Farve)" role="img"
+                                  aria-label="@position.Navn(): @Kortvisning.Kortnavn(k)">@k.Farve.Symbol()@k.Værdi.Tekst()</span>
+                        }
+                    </div>
+                }
+            </div>
+            <p class="stikstilling">
+                <span>N/S <strong>@spil.StikFor(Position.Nord)</strong></span>
+                <span>Ø/V <strong>@spil.StikFor(Position.Øst)</strong></span>
+            </p>
+            <p class="tael">@kontrakt · stik @Math.Min(13, spil.Afsluttede.Count + 1)</p>
+        </div>
+    </div>
+
+    @if (Session.Resultat is { } resultat)
+    {
+        <p class="resultat" role="status">@resultat.Tekst</p>
+    }
+    else
+    {
+        <p class="tael" role="status">@Status(spil)</p>
+    }
+
+    <div class="handlinger">
+        <button type="button" class="knap" disabled="@spil.ErFærdigt"
+                @onclick="Session.SpilRestenAsync">Lad computeren spille resten</button>
+    </div>
+}
+
+@code {
+    private bool touch;
+
+    [Parameter, EditorRequired]
+    public Kortspilsession Session { get; set; } = default!;
+
+    protected override void OnInitialized() => Session.Ændret += Opdater;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            touch = await JS.InvokeAsync<bool>("bridge.erTouch");
+        }
+    }
+
+    public void Dispose() => Session.Ændret -= Opdater;
+
+    private void Opdater() => _ = InvokeAsync(StateHasChanged);
+
+    private IReadOnlyList<Kort> Klikbare(Spilforløb spil, Position position) =>
+        !spil.ErFærdigt && spil.ITur == position ? Session.KlikbareKort : [];
+
+    private static string Område(Position position) => position switch
+    {
+        Position.Nord => "nord",
+        Position.Øst => "oest",
+        Position.Syd => "syd",
+        _ => "vest",
+    };
+
+    private static string Navnet(Position position) =>
+        position == Kortspilsession.Bruger ? $"{position.Navn()} (dig)" : position.Navn();
+
+    private static string? Rolle(Spilkontrakt kontrakt, Position position) =>
+        position == kontrakt.Spilfører ? "Spilfører" : position == kontrakt.Blind ? "Blind" : null;
+
+    private string Hvemspiller(Spilkontrakt kontrakt) =>
+        kontrakt.ErSpilfører(Kortspilsession.Bruger)
+            ? "Du spiller både syd og nord."
+            : "Du spiller syd; computeren spiller nord, øst og vest.";
+
+    /// <summary>Egne hænder og blind (efter udspillet) vises åbne; resten er skjulte.</summary>
+    private bool ErÅben(Spilforløb spil, Position position) =>
+        Session.ErBrugerstyret(position) && position != spil.Kontrakt.Blind
+        || position == Kortspilsession.Bruger
+        || position == spil.Kontrakt.Blind && spil.ErBlindAfsløret
+        || spil.ErFærdigt;
+
+    private static Kort? KortFra(Spilforløb spil, Position position)
+    {
+        var kilde = spil.AktueltStik.Count > 0
+            ? spil.AktueltStik
+            : spil.SidsteStik?.Kort ?? [];
+
+        foreach (var spillet in kilde)
+        {
+            if (spillet.Position == position)
+            {
+                return spillet.Kort;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Vinderen af det stik der står på bordet, når det er færdigt.</summary>
+    private static Position? VinderFra(Spilforløb spil) =>
+        spil.AktueltStik.Count == 0 ? spil.SidsteStik?.Vinder : null;
+
+    private string Status(Spilforløb spil)
+    {
+        var tur = spil.ITur;
+
+        if (Session.ErBrugersTur)
+        {
+            return tur == Kortspilsession.Bruger
+                ? "Din tur: vælg et af de markerede kort."
+                : $"Din tur fra {tur.Navn()} (blind): vælg et af de markerede kort.";
+        }
+
+        return $"{tur.Navn()} spiller …";
+    }
+
+    private static string Meddelelse(Spilforløb spil)
+    {
+        if (spil.ErFærdigt)
+        {
+            return "Spillet er færdigt.";
+        }
+
+        if (spil.AktueltStik.Count > 0)
+        {
+            var sidste = spil.AktueltStik[^1];
+            return $"{sidste.Position.Navn()} spillede {Kortvisning.Kortnavn(sidste.Kort)}.";
+        }
+
+        if (spil.SidsteStik is { } stik)
+        {
+            var vinderkort = stik.Kort.First(k => k.Position == stik.Vinder).Kort;
+            return $"{stik.Vinder.Navn()} vandt stikket med {Kortvisning.Kortnavn(vinderkort)}. "
+                + $"Nord og syd har {spil.StikFor(Position.Nord)} stik, øst og vest {spil.StikFor(Position.Øst)}.";
+        }
+
+        return $"{spil.ITur.Navn()} skal spille ud.";
+    }
+}

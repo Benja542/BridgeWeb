@@ -1,0 +1,292 @@
+@page "/bordet"
+@inject Spillebord Bord
+@inject Kortspilsession Kortspil
+@inject NavigationManager Navigation
+
+<PageTitle>Bridge — bordet</PageTitle>
+
+<h1>Bordet</h1>
+
+<p class="intro">
+    Her giver systemet et spil og melder alle fire hænder. Du kan lade det melde
+    én melding ad gangen, eller melde resten på én gang. Vil du selv melde, så
+    gå til <NavLink href="oev">Øv meldinger</NavLink>.
+</p>
+
+@if (adresseAdvarsel is not null)
+{
+    <p class="fejl" role="alert">@adresseAdvarsel</p>
+}
+
+<div class="handlinger">
+    <label class="felt">
+        Giver
+        <select value="@GiverTekst" @onchange="VælgGiver">
+            <option value="">Efter mappen</option>
+            <option value="N">Nord</option>
+            <option value="Ø">Øst</option>
+            <option value="S">Syd</option>
+            <option value="V">Vest</option>
+        </select>
+    </label>
+    <label class="felt">
+        Zone
+        <select value="@ZoneTekst" @onchange="VælgZone">
+            <option value="">Efter mappen</option>
+            <option value="ingen">Ingen i zonen</option>
+            <option value="ns">Nord-syd i zonen</option>
+            <option value="øv">Øst-vest i zonen</option>
+            <option value="alle">Alle i zonen</option>
+        </select>
+    </label>
+    <button type="button" class="knap knap--primaer" @onclick="GivKort">Giv kort</button>
+    @if (Bord.HarKort)
+    {
+        <button type="button" class="knap" @onclick="GentagSpil">Gentag spil</button>
+        <button type="button" class="knap" @onclick="RydBordet">Ryd bordet</button>
+        <span class="tael">Spil givet: @Bord.AntalGivneSpil</span>
+    }
+</div>
+
+@if (!Bord.HarKort)
+{
+    <p class="tomt">
+        Bordet er tomt. Tryk <strong>Giv kort</strong> for at blande et spil, fordele
+        det på de fire hænder og lade systemet melde.
+    </p>
+}
+else
+{
+    var givning = Bord.Givning!;
+    var forløb = Bord.Forløb!;
+    var auktion = Bord.Auktion!;
+
+    <p class="spilnummer">
+        Spil <strong>@Bord.Seed</strong> · Mappe @Bord.Mappe · Giver: @givning.Giver.Navn() · @Bord.Zone.Navn()
+        <span class="tael">— adressen kan deles, så andre får samme spil.</span>
+    </p>
+
+    @if (!Kortspil.HørerTil(givning))
+    {
+        <div class="bord">
+            <div class="bord__nord">
+                <HaandView Navn="Nord" Hånd="givning[Position.Nord]" VisFordeling="true"
+                           Rolle="@Rolle(givning, Position.Nord)" IZonen="Bord.Zone.ErIZonen(Position.Nord)" />
+            </div>
+            <div class="bord__vest">
+                <HaandView Navn="Vest" Hånd="givning[Position.Vest]" VisFordeling="true"
+                           Rolle="@Rolle(givning, Position.Vest)" IZonen="Bord.Zone.ErIZonen(Position.Vest)" />
+            </div>
+            <div class="bord__midte" aria-hidden="true">♠ ♥ ♦ ♣</div>
+            <div class="bord__oest">
+                <HaandView Navn="Øst" Hånd="givning[Position.Øst]" VisFordeling="true"
+                           Rolle="@Rolle(givning, Position.Øst)" IZonen="Bord.Zone.ErIZonen(Position.Øst)" />
+            </div>
+            <div class="bord__syd">
+                <HaandView Navn="Syd" Hånd="givning[Position.Syd]" VisFordeling="true"
+                           Rolle="@Rolle(givning, Position.Syd)" IZonen="Bord.Zone.ErIZonen(Position.Syd)" />
+            </div>
+        </div>
+    }
+
+    <h2>Meldingerne</h2>
+
+    <div class="handlinger">
+        <button type="button" class="knap knap--primaer" disabled="@Bord.ErFærdigmeldt"
+                @onclick="Bord.NæsteMelding">Næste melding</button>
+        <button type="button" class="knap" disabled="@Bord.ErFærdigmeldt"
+                @onclick="Bord.MeldResten">Meld resten</button>
+        <span class="tael">@Bord.Vist af @Bord.Antal meldinger</span>
+    </div>
+
+    <AuktionView Auktion="auktion" />
+
+    @if (Bord.ErFærdigmeldt && auktion is { ErSluttet: true, ErPassetUd: false })
+    {
+        @if (Kortspil.HørerTil(givning))
+        {
+            <KortspilView Session="Kortspil" />
+        }
+        else
+        {
+            <div class="handlinger">
+                <button type="button" class="knap knap--primaer" @onclick="() => Kortspil.Start(givning, auktion, Bord.Zone)">Spil kortene</button>
+            </div>
+        }
+    }
+
+    @if (Bord.Vist > 0)
+    {
+        <h2>Hvorfor</h2>
+        <ol class="begrundelser">
+            @for (int i = 0; i < Bord.Vist; i++)
+            {
+                var post = forløb.Auktion.Poster[i];
+                <li>
+                    <span class="begrundelser__hvem">@post.Position.Navn()</span>
+                    <span class="begrundelser__bud">@post.Melding</span>
+                    <span class="begrundelser__hvorfor">@forløb.Forklaring(i)</span>
+                </li>
+            }
+        </ol>
+    }
+}
+
+@code {
+    [SupplyParameterFromQuery(Name = "spil")]
+    public string? SpilTekst { get; set; }
+
+    private string? adresseAdvarsel;
+    private bool ventNormalisering;
+
+    [SupplyParameterFromQuery(Name = "giver")]
+    public string? Giver { get; set; }
+
+    [SupplyParameterFromQuery(Name = "zone")]
+    public string? ZoneParam { get; set; }
+
+    private string GiverTekst => Bord.GiverValg is { } g ? Spillebord.Bogstav(g) : "";
+
+    private string ZoneTekst => Bord.ZoneValg is { } z ? Spillebord.ZoneKode(z) : "";
+
+    protected override void OnParametersSet()
+    {
+        if (string.IsNullOrWhiteSpace(SpilTekst) && string.IsNullOrWhiteSpace(Giver) && string.IsNullOrWhiteSpace(ZoneParam))
+        {
+            adresseAdvarsel = null;
+            ventNormalisering = false;
+            return;
+        }
+
+        var advarsler = new List<string>();
+        int seed;
+
+        if (string.IsNullOrWhiteSpace(SpilTekst))
+        {
+            // Giver eller zone uden spilnummer kan ikke give et bestemt spil.
+            if (Bord.Seed is { } nuværende)
+            {
+                seed = nuværende;
+            }
+            else
+            {
+                seed = Spillebord.NytSeed();
+                advarsler.Add("Spilnummer mangler i adressen – viser et nyt spil.");
+            }
+        }
+        else if (Spillebord.LæsSeed(SpilTekst) is { } læst)
+        {
+            seed = læst;
+        }
+        else
+        {
+            seed = Spillebord.NytSeed();
+            advarsler.Add("Ugyldigt spilnummer i adressen – viser et nyt spil.");
+        }
+
+        // Uden giver og zone i adressen følger de bridgemappen, så linket
+        // stadig giver det samme spil hver gang.
+        var læstGiver = Spillebord.LæsBogstav(Giver);
+        var læstZone = Spillebord.LæsZone(ZoneParam);
+
+        if (!string.IsNullOrWhiteSpace(Giver) && læstGiver is null)
+        {
+            advarsler.Add("Ugyldig giver i adressen – bruger mappens giver.");
+        }
+
+        if (!string.IsNullOrWhiteSpace(ZoneParam) && læstZone is null)
+        {
+            advarsler.Add("Ugyldig zone i adressen – bruger mappens zone.");
+        }
+
+        var giver = læstGiver ?? Zoner.GiverForMappe(Zoner.Mappenummer(seed));
+        var zone = læstZone ?? Spillebord.MappensZone(seed);
+
+        if (Bord.Seed != seed || Bord.Givning?.Giver != giver || Bord.Zone != zone)
+        {
+            Kortspil.Afslut();
+            Bord.ZoneValg = læstZone;
+            Bord.Giv(seed, giver, zone);
+        }
+
+        if (advarsler.Count > 0)
+        {
+            adresseAdvarsel = string.Join(" ", advarsler);
+        }
+        else if (!ventNormalisering)
+        {
+            adresseAdvarsel = null;
+        }
+
+        ventNormalisering = false;
+
+        // Adressen vises med de værdier, der faktisk bruges.
+        var normaliseretSpil = seed.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        var normaliseretGiver = Spillebord.Bogstav(giver);
+        var normaliseretZone = zone == Spillebord.MappensZone(seed) ? null : Spillebord.ZoneKode(zone);
+
+        if (SpilTekst != normaliseretSpil || Giver != normaliseretGiver || ZoneParam != normaliseretZone)
+        {
+            ventNormalisering = true;
+            OpdaterAdresse(erstat: true);
+        }
+    }
+
+    private void VælgGiver(ChangeEventArgs e) =>
+        Bord.GiverValg = Spillebord.LæsBogstav(e.Value?.ToString());
+
+    private void VælgZone(ChangeEventArgs e)
+    {
+        Bord.ZoneValg = Spillebord.LæsZone(e.Value?.ToString());
+
+        if (Bord.HarKort)
+        {
+            Kortspil.Afslut();
+            Bord.SkiftZone(Bord.ZoneValg ?? Spillebord.MappensZone(Bord.Seed!.Value));
+            OpdaterAdresse();
+        }
+    }
+
+    private void GivKort()
+    {
+        Kortspil.Afslut();
+        Bord.GivNyeKort();
+        OpdaterAdresse();
+    }
+
+    private void GentagSpil()
+    {
+        Kortspil.Afslut();
+        Bord.GentagSpil();
+        OpdaterAdresse();
+    }
+
+    private void RydBordet()
+    {
+        Kortspil.Afslut();
+        Bord.RydBordet();
+        Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+        {
+            ["spil"] = null,
+            ["giver"] = null,
+            ["zone"] = null,
+        }));
+    }
+
+    private void OpdaterAdresse(bool erstat = false)
+    {
+        if (Bord.Seed is { } seed && Bord.Givning is { } givning)
+        {
+            Navigation.NavigateTo(Navigation.GetUriWithQueryParameters(new Dictionary<string, object?>
+            {
+                ["spil"] = seed,
+                ["giver"] = Spillebord.Bogstav(givning.Giver),
+                // Standardzonen udelades, så adressen forbliver kort.
+                ["zone"] = Bord.Zone == Spillebord.MappensZone(seed) ? null : Spillebord.ZoneKode(Bord.Zone),
+            }), replace: erstat);
+        }
+    }
+
+    private static string? Rolle(Kortgivning givning, Position position) =>
+        position == givning.Giver ? "Giver" : null;
+}
