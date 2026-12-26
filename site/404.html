@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="da">
+<head>
+    <meta charset="utf-8" />
+    <title>BeeGames</title>
+    <script>
+        // Fanger /bridge (små bogstaver) og dybe links som /Bridge/bordet; alt andet går til forsiden.
+        const mål = /^\/bridge(\/|$)/i.test(location.pathname) ? '/Bridge/' : '/';
+        if (location.pathname !== mål) location.replace(mål + location.search);
+    </script>
+</head>
+<body><a href="/">BeeGames</a></body>
+</html>

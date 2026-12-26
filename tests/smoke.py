@@ -118,9 +118,20 @@ def afproev(browser, playwright, navn, url, ud, ignorer, uden_net):
     assert not fejl, f"{navn}: fejl i browseren: {fejl[:5]}"
 
 
+def afproev_forside(browser, url):
+    side = browser.new_page()
+    side.goto(url)
+    side.get_by_role("link", name="Bridge").click()
+    side.get_by_role("button", name="Giv kort").wait_for(timeout=90_000)
+    assert side.url.endswith("/Bridge/"), side.url
+    print("forsiden: knappen åbner Bridge")
+    side.close()
+
+
 def main():
     valg = argparse.ArgumentParser()
     valg.add_argument("--url", required=True)
+    valg.add_argument("--forside", help="forsidens adresse; knappen til Bridge afprøves")
     valg.add_argument("--browser", default="webkit", choices=["webkit", "chromium"])
     valg.add_argument("--ud", default="skaermbilleder")
     valg.add_argument("--enhed", action="append", choices=ENHEDER)
@@ -132,6 +143,8 @@ def main():
 
     with sync_playwright() as p:
         browser = getattr(p, a.browser).launch()
+        if a.forside:
+            afproev_forside(browser, a.forside)
         for navn in a.enhed or ENHEDER:
             afproev(browser, p, navn, a.url.rstrip("/"), ud, a.ignorer, a.uden_net)
         browser.close()

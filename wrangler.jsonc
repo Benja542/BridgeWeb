@@ -1,9 +1,0 @@
-// Udgivelse som statiske filer på Cloudflare Workers; ingen serverkode.
-{
-  "name": "bridge",
-  "compatibility_date": "2026-12-01",
-  "assets": {
-    "directory": "./publish/wwwroot",
-    "not_found_handling": "single-page-application"
-  }
-}
