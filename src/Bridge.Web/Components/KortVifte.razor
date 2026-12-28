@@ -5,6 +5,11 @@
         var iFarve = Kort.Where(k => k.Farve == farve).OrderByDescending(k => k.Værdi).ToList();
         if (iFarve.Count == 0)
         {
+            @* Renoncen vises kun, hvor hånden står som tekst (øst og vest). *@
+            <div class="kulor kulor--renonce">
+                <span class="kulor__symbol @Kortvisning.CssKlasse(farve)" role="img" aria-label="@farve.Navn()">@farve.Symbol()</span>
+                <span class="kulor__tom"><span aria-hidden="true">—</span><span class="visuelt-skjult">ingen</span></span>
+            </div>
             continue;
         }
 

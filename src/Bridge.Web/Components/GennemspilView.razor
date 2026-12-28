@@ -40,6 +40,11 @@
         }
     </p>
 
+    @if (Gennemspil.Udspilstekst() is { } udspil)
+    {
+        <p class="udspil"><strong>Udspillet.</strong> @udspil</p>
+    }
+
     @if (Handlinger is not null)
     {
         <div class="handlinger handlinger--gennemspil">@Handlinger</div>

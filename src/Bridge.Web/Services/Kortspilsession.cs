@@ -85,6 +85,32 @@ public sealed class Kortspilsession
 
     public bool ErBrugersTur => !hurtig && Spil is { ErFærdigt: false } spil && ErBrugerstyret(spil.ITur);
 
+    /// <summary>
+    /// Forklaringen på udspillet, når det er spillet. Under spillet bygger den kun på udspillerens
+    /// hånd, hvis det er brugerens egen; ellers på det, alle ved.
+    /// </summary>
+    public string? Udspilstekst
+    {
+        get
+        {
+            if (spillede.Count == 0 || givning is null || auktion is null)
+            {
+                return null;
+            }
+
+            var før = new Spilforløb(givning, auktion);
+            var udspiller = før.ITur;
+            bool serHånden = udspiller == Bruger || Spil is { ErFærdigt: true };
+            return Udspilsforklaring.Forklar(før, spillede[0], ValgAfUdspil(udspiller), serHånden);
+        }
+    }
+
+    /// <summary>Hvem der valgte udspillet: modparten spiller det bedste kort, ellers brugeren eller computerens gæt.</summary>
+    public Udspilsvalg ValgAfUdspil(Position udspiller) =>
+        !udspiller.SammeSide(Bruger) ? Udspilsvalg.Bedste
+        : brugerkort.Contains(0) ? Udspilsvalg.Bruger
+        : Udspilsvalg.Gæt;
+
     /// <summary>Computeren er ved at spille resten af kortene.</summary>
     public bool SpillerResten => hurtig && Spil is { ErFærdigt: false };
 
@@ -242,7 +268,7 @@ public sealed class Kortspilsession
     {
         if (spil is { ErFærdigt: true, Auktion: { } auktion } && givning is { } g)
         {
-            Gennemspil.Start(g, auktion, spillede);
+            Gennemspil.Start(g, auktion, spillede, ValgAfUdspil(spil.Kontrakt.Udspiller));
         }
     }
 

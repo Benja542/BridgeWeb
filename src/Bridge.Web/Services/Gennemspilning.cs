@@ -13,6 +13,7 @@ public sealed class Gennemspilning(IDoubleDummy? dd)
     private Kortgivning? givning;
     private Auktion? auktion;
     private Kort[] spillede = [];
+    private Udspilsvalg jeresUdspil;
     private CancellationTokenSource? kilde;
     private int? regnerFra;
 
@@ -54,11 +55,25 @@ public sealed class Gennemspilning(IDoubleDummy? dd)
     /// <summary>Det næste kort i linjen, hvis det kendes.</summary>
     public Kort? Næste => Trin < Kort.Count ? Kort[Trin] : null;
 
-    public void Start(Kortgivning nyGivning, Auktion nyAuktion, IReadOnlyList<Kort> kort)
+    /// <summary>Forklaringen på udspillet i den viste linje (alle hænder er synlige her).</summary>
+    public string? Udspilstekst()
+    {
+        if (givning is null || auktion is null || Kort.Count == 0)
+        {
+            return null;
+        }
+
+        var valg = Optimalt && Fra == 0 ? Udspilsvalg.Bedste : jeresUdspil;
+        return Udspilsforklaring.Forklar(new Spilforløb(givning, auktion), Kort[0], valg, serHånden: true);
+    }
+
+    /// <param name="udspil">Hvem der valgte udspillet i jeres spil.</param>
+    public void Start(Kortgivning nyGivning, Auktion nyAuktion, IReadOnlyList<Kort> kort, Udspilsvalg udspil = Udspilsvalg.Bedste)
     {
         Nulstil();
         givning = nyGivning;
         auktion = nyAuktion;
+        jeresUdspil = udspil;
         spillede = [.. kort];
         Trin = spillede.Length;
         Ændret?.Invoke();

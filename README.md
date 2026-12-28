@@ -30,6 +30,12 @@ analysen:
   alle fire spiller det bedste kort double dummy, fra start eller fra et af
   fejlkortene (*Se bedste spil herfra*). *Spil selv herfra* spiller videre fra
   stillingen på bordet.
+- *Udspillet* forklares under bordet: hvad kortet normalt viser efter
+  udspilsreglerne (top af sekvens, fjerdehøjeste, makkers farve …), og om
+  udspilleren har fulgt dem. Under spillet ser forklaringen kun på udspillerens
+  hånd, hvis det er din egen; i gennemspilningen nævner den holdingen og
+  reglernes kort.
+- Øst og vest står som i et bridgediagram: én linje pr. farve, renonce som —.
 - *Endte I i den rigtige kontrakt?* Jeres kontrakt mod systemets, par for den
   faktiske fordeling og P(hjem) og E[score] over 100 tilfældige Ø/V-fordelinger
   (N/S fast, evt. kun dem der passer til Ø/V's meldinger). Forskellen til den

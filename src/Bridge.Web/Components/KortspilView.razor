@@ -37,6 +37,11 @@
 
         <p class="tael" role="status">@Status(spil)</p>
 
+        @if (Session.Udspilstekst is { } udspil)
+        {
+            <p class="udspil"><strong>Udspillet.</strong> @udspil</p>
+        }
+
         <div class="handlinger">
             <button type="button" class="knap" disabled="@(!Session.KanFortryde)" @onclick="Session.Fortryd"
                     title="Tilbage til dit seneste valg: dit sidste kort, eller hvor du lod computeren spille">Fortryd</button>

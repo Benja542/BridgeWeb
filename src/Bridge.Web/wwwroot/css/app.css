@@ -1353,51 +1353,107 @@ kbd {
         .2rem);
 }
 
-.vifte .kulor + .kulor .kort:first-child {
+.vifte .kulor--renonce {
+    display: none;
+}
+
+.vifte .kulor:not(.kulor--renonce) ~ .kulor .kort:first-child {
     margin-left: calc(var(--farvemellemrum) + clamp(
         calc(var(--strimmel) - var(--kort-b)),
         calc((100% - var(--i-alt) * var(--kort-b) - (var(--grupper) - 1) * var(--farvemellemrum)) / max(var(--i-alt) - 1, 1)),
         .2rem));
 }
 
-/* Øst og vest: én række pr. farve, med den øverste del af kortene. */
+/* Øst og vest: hånden som i et bridgediagram, én linje pr. farve på et hvidt skilt.
+   Farverne står altid i samme rækkefølge; en renonce vises som en streg. */
 .spilbord__vest .vifte,
 .spilbord__oest .vifte {
-    --kort-h: 2.45rem;
+    --spar: #15181c;
+    --hjerter: #d1121f;
+    --ruder: #cf5a00;
+    --kloer: #13803a;
     flex-direction: column;
-    align-items: flex-start;
-    gap: .2rem;
+    gap: .05rem;
+    width: auto;
+    max-width: 100%;
+    margin-top: .3rem;
+    padding: .4rem .75rem .45rem .55rem;
+    background: #fff;
+    border-radius: .5rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .35);
+    color: #15181c;
+    font-size: 1.1rem;
+    line-height: 1.4;
 }
 
-.spilbord__vest .kort__pip,
-.spilbord__oest .kort__pip {
-    display: none;
+.spilbord__vest .vifte .kulor,
+.spilbord__oest .vifte .kulor {
+    display: flex;
+    align-items: baseline;
+    gap: .35rem;
+    padding: 0;
+}
+
+.spilbord__vest .vifte .kulor__symbol,
+.spilbord__oest .vifte .kulor__symbol {
+    display: inline-block;
+    width: 1.1em;
+    font-size: inherit;
+    font-weight: 700;
+    text-align: center;
+}
+
+.spilbord__vest .vifte .kulor__kort,
+.spilbord__oest .vifte .kulor__kort {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 .3rem;
+    font-size: inherit;
+}
+
+.spilbord__vest .kort--spil,
+.spilbord__oest .kort--spil {
+    width: auto;
+    height: auto;
+    padding: 0 .1rem;
+    background: none;
+    border: 0;
+    border-radius: .2rem;
+    box-shadow: none;
+    overflow: visible;
+    transform: none;
+    animation: none;
+}
+
+.spilbord__vest .vifte .kort + .kort,
+.spilbord__oest .vifte .kort + .kort,
+.spilbord__vest .vifte .kulor:not(.kulor--renonce) ~ .kulor .kort:first-child,
+.spilbord__oest .vifte .kulor:not(.kulor--renonce) ~ .kulor .kort:first-child {
+    margin-left: 0;
 }
 
 .spilbord__vest .kort--naeste,
 .spilbord__oest .kort--naeste {
-    transform: none;
+    box-shadow: 0 0 0 .15rem var(--tur);
 }
 
-.spilbord__vest .vifte .kulor,
-.spilbord__oest .vifte .kulor,
-.spilbord__vest .vifte .kulor__kort,
-.spilbord__oest .vifte .kulor__kort {
-    display: flex;
-    width: 100%;
+.spilbord__vest .kort__farve,
+.spilbord__vest .kort__pip,
+.spilbord__oest .kort__farve,
+.spilbord__oest .kort__pip {
+    display: none;
 }
 
-.spilbord__vest .vifte .kort + .kort,
-.spilbord__oest .vifte .kort + .kort {
-    margin-left: clamp(
-        calc(var(--strimmel) - var(--kort-b)),
-        calc((100% - var(--i-farve) * var(--kort-b)) / max(var(--i-farve) - 1, 1)),
-        calc(1.5rem - var(--kort-b)));
+.spilbord__vest .kort__vaerdi,
+.spilbord__oest .kort__vaerdi {
+    font-size: inherit;
+    font-weight: 700;
+    letter-spacing: -.02em;
 }
 
-.spilbord__vest .vifte .kulor + .kulor .kort:first-child,
-.spilbord__oest .vifte .kulor + .kulor .kort:first-child {
-    margin-left: 0;
+.spilbord__vest .kulor__tom,
+.spilbord__oest .kulor__tom {
+    color: #8a948d;
 }
 
 /* Skjulte hænder: en tæt vifte af rygge. */
@@ -1588,6 +1644,20 @@ kbd {
     text-align: center;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+}
+
+/* Forklaringen på udspillet, under bordet og i gennemspilningen. */
+.udspil {
+    max-width: 44rem;
+    margin: .5rem auto .6rem;
+    padding: .45rem .75rem;
+    border: 1px solid var(--kant);
+    border-left: .25rem solid var(--tur);
+    border-radius: .4rem;
+    background: var(--flade);
+    color: var(--tekst);
+    font-size: .9rem;
+    line-height: 1.45;
 }
 
 .gennemspil__tekst {
@@ -1923,77 +1993,34 @@ label {
         padding: .45rem .3rem .65rem;
     }
 
-    /* Øst og vest er smalle: farverne som tekst på hvide skilte, skjulte hænder som én bunke. */
+    /* Øst og vest er smalle: et mindre skilt, skjulte hænder som én bunke. */
     .spilbord__vest .vifte,
     .spilbord__oest .vifte {
-        gap: .2rem;
-        padding-top: .1rem;
+        margin-top: .1rem;
+        padding: .2rem .4rem .25rem .3rem;
+        border-radius: .35rem;
+        font-size: .9rem;
+        line-height: 1.3;
     }
 
     .spilbord__vest .vifte .kulor,
     .spilbord__oest .vifte .kulor {
-        --spar: #15181c;
-        --hjerter: #d1121f;
-        --ruder: #cf5a00;
-        --kloer: #13803a;
-        align-items: baseline;
-        gap: .25rem;
-        width: auto;
-        max-width: 100%;
-        padding: .1rem .35rem;
-        background: #fff;
-        border-radius: .3rem;
-        box-shadow: 0 1px 2px rgba(0, 0, 0, .3);
-        line-height: 1.15;
-    }
-
-    .spilbord__vest .vifte .kulor__symbol,
-    .spilbord__oest .vifte .kulor__symbol {
-        display: inline;
-        font-weight: 700;
+        gap: .15rem;
     }
 
     .spilbord__vest .vifte .kulor__kort,
     .spilbord__oest .vifte .kulor__kort {
-        flex-wrap: wrap;
-        gap: 0 .2rem;
-        width: auto;
+        gap: 0 .22rem;
     }
 
     .spilbord__vest .kort--spil,
     .spilbord__oest .kort--spil {
-        width: auto;
-        height: auto;
         padding: 0 .05rem;
-        background: none;
-        border: 0;
-        border-radius: .2rem;
-        box-shadow: none;
-        overflow: visible;
-        transform: none;
-    }
-
-    .spilbord__vest .vifte .kort + .kort,
-    .spilbord__oest .vifte .kort + .kort {
-        margin-left: 0;
-    }
-
-    .spilbord__vest .kort--naeste,
-    .spilbord__oest .kort--naeste {
-        box-shadow: 0 0 0 .15rem var(--tur);
-    }
-
-    .spilbord__vest .kort__farve,
-    .spilbord__vest .kort__pip,
-    .spilbord__oest .kort__farve,
-    .spilbord__oest .kort__pip {
-        display: none;
     }
 
     .spilbord__vest .kort__vaerdi,
     .spilbord__oest .kort__vaerdi {
-        font-size: .88rem;
-        letter-spacing: -.02em;
+        letter-spacing: -.06em;
     }
 
     .spilbord__vest .spilhaand__rygge .kort--ryg,
@@ -2031,6 +2058,30 @@ label {
 
     footer {
         display: none;
+    }
+}
+
+/* De smalleste telefoner (iPhone SE): øst og vest skal kunne have seks kort i en farve på én linje. */
+@media (max-width: 24rem) {
+    .spilbord__vest .vifte,
+    .spilbord__oest .vifte {
+        padding-right: .3rem;
+        padding-left: .2rem;
+    }
+
+    .spilbord__vest .vifte .kulor,
+    .spilbord__oest .vifte .kulor {
+        gap: .1rem;
+    }
+
+    .spilbord__vest .vifte .kulor__symbol,
+    .spilbord__oest .vifte .kulor__symbol {
+        width: .95em;
+    }
+
+    .spilbord__vest .vifte .kulor__kort,
+    .spilbord__oest .vifte .kulor__kort {
+        gap: 0 .14rem;
     }
 }
 
