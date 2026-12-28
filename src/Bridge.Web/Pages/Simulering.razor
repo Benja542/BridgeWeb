@@ -253,7 +253,7 @@ else
     private IReadOnlyList<Tælling> Doblingsrækker =>
     [
         new("Udoblet", Kontrakter.Where(t => t.Nøgle.Dobling == Dobling.Ingen).Sum(t => t.Antal)),
-        new("Kontra (X)", Kontrakter.Where(t => t.Nøgle.Dobling == Dobling.Kontret).Sum(t => t.Antal)),
+        new("Dobling (X)", Kontrakter.Where(t => t.Nøgle.Dobling == Dobling.Kontret).Sum(t => t.Antal)),
         new("Redobling (XX)", Kontrakter.Where(t => t.Nøgle.Dobling == Dobling.Redoblet).Sum(t => t.Antal)),
     ];
 

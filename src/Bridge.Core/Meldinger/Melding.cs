@@ -9,7 +9,7 @@ public enum Meldingstype
 }
 
 /// <summary>
-/// Én melding: enten et bud på et trin i en farve, eller pas, kontra eller redobling.
+/// Én melding: enten et bud på et trin i en farve, eller pas, dobling eller redobling.
 /// </summary>
 public readonly record struct Melding : IComparable<Melding>
 {
@@ -80,11 +80,11 @@ public readonly record struct Melding : IComparable<Melding>
         _ => $"{Trin}{Farve.Symbol()}",
     };
 
-    /// <summary>Meldingen læst op, fx "1 spar" eller "kontra".</summary>
+    /// <summary>Meldingen læst op, fx "1 spar" eller "dobling".</summary>
     public string Tekst => Type switch
     {
         Meldingstype.Pas => "pas",
-        Meldingstype.Kontra => "kontra",
+        Meldingstype.Kontra => "dobling",
         Meldingstype.Redobling => "redobling",
         _ => $"{Trin} {Farve.Navn()}",
     };

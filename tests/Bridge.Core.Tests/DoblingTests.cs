@@ -77,7 +77,7 @@ public class DoblingTests
     [Fact]
     public void Forklaringen_nævner_det_sikre_stik()
     {
-        Assert.Equal("Es mod 7UT er et sikkert stik — kontrakten går ned. Kontra.",
+        Assert.Equal("Es mod 7UT er et sikkert stik — kontrakten går ned. Dobling.",
             Hænder.Forklaring("B1087654.6.B7.EKB", "P", "P", "7UT"));
     }
 

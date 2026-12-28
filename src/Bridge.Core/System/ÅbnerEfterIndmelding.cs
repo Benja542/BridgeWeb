@@ -134,7 +134,7 @@ public static class ÅbnerEfterIndmelding
 
         if (Grænser.GenåbningKontra.Rummer(hp) && h.Længde(deres) <= Grænser.GenåbningKortIDeres
             && k.Forslag(Melding.Kontra,
-                $"{hp} point og højst {Grænser.GenåbningKortIDeres} {deres.Navn()}. Auktionen ender lavt; kontra genåbner for makker.") is { } kontra)
+                $"{hp} point og højst {Grænser.GenåbningKortIDeres} {deres.Navn()}. Auktionen ender lavt; dobling genåbner for makker.") is { } kontra)
         {
             return kontra;
         }
@@ -169,7 +169,7 @@ public static class ÅbnerEfterIndmelding
             if (h.Længde(deres) >= Grænser.GenåbningStrafLængde && Grænser.GenåbningStraf.Rummer(hp))
             {
                 return k.Pas(
-                    $"{hp} point og {h.Længde(deres)} {deres.Navn()}. Makkers genåbningskontra passes til straf.");
+                    $"{hp} point og {h.Længde(deres)} {deres.Navn()}. Makkers genåbningsdobling passes til straf.");
             }
         }
 

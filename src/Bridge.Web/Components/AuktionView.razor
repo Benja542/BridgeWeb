@@ -55,7 +55,7 @@
         @if (Synlig.Kontrakt is { } kontrakt)
         {
             <span>Kontrakt: <strong>@kontrakt.Trin<span class="@Kortvisning.CssKlasse(kontrakt.Farve)">@kontrakt.Farve.Symbol()</span></strong>
-                @(kontrakt.Dobling == Dobling.Kontret ? " kontret" : null)@(kontrakt.Dobling == Dobling.Redoblet ? " redoblet" : null)
+                @(kontrakt.Dobling == Dobling.Kontret ? " doblet (X)" : null)@(kontrakt.Dobling == Dobling.Redoblet ? " redoblet (XX)" : null)
                 spillet af @kontrakt.Spilfører.Navn()</span>
         }
         else

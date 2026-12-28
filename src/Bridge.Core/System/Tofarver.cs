@@ -209,7 +209,7 @@ public static class Tofarver
         }
 
         if (hp >= 10 && k.Forslag(Melding.Kontra,
-            $"{hp} point uden støtte. Kontra over tofarvemeldingen viser styrke.") is { } kontra)
+            $"{hp} point uden støtte. Dobling over tofarvemeldingen viser styrke.") is { } kontra)
         {
             return kontra;
         }

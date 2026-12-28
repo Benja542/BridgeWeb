@@ -6,12 +6,12 @@
         <button type="button" class="knap knap--primaer" aria-label="pas" aria-keyshortcuts="p"
                 disabled="@Låst"
                 @onclick="() => Vælg(Melding.Pas)">Pas</button>
-        <button type="button" class="knap" aria-label="kontra" aria-keyshortcuts="x"
+        <button type="button" class="knap" aria-label="dobling" aria-keyshortcuts="x"
                 disabled="@(Låst || !Auktion.ErLovlig(Melding.Kontra))"
-                @onclick="() => Vælg(Melding.Kontra)">Kontra</button>
+                @onclick="() => Vælg(Melding.Kontra)">Dobling <span class="vaelger__x">X</span></button>
         <button type="button" class="knap" aria-label="redobling" aria-keyshortcuts="z"
                 disabled="@(Låst || !Auktion.ErLovlig(Melding.Redobling))"
-                @onclick="() => Vælg(Melding.Redobling)">Redobling</button>
+                @onclick="() => Vælg(Melding.Redobling)">Redobling <span class="vaelger__x">XX</span></button>
     </div>
 
     <table class="vaelger__skema">
@@ -59,7 +59,7 @@
         <p class="tael">
             <strong>Tastaturgenveje:</strong> tal <kbd>1</kbd>–<kbd>7</kbd> og derefter farve:
             <kbd>k</kbd> klør, <kbd>r</kbd> ruder, <kbd>h</kbd> hjerter, <kbd>s</kbd> spar, <kbd>u</kbd> udtrumf.
-            <kbd>p</kbd> pas, <kbd>x</kbd> kontra, <kbd>z</kbd> redobling. Fx <kbd>3</kbd> <kbd>u</kbd> er 3 UT.
+            <kbd>p</kbd> pas, <kbd>x</kbd> dobling, <kbd>z</kbd> redobling. Fx <kbd>3</kbd> <kbd>u</kbd> er 3 UT.
         </p>
     </div>
 </div>

@@ -867,6 +867,13 @@ footer {
     flex-wrap: wrap;
 }
 
+/* X og XX efter Dobling og Redobling: det korte tegn, som det står i meldeforløbet. */
+.vaelger__x {
+    margin-left: .25rem;
+    font-weight: 700;
+    opacity: .65;
+}
+
 .vaelger__skema {
     border-collapse: collapse;
 }
