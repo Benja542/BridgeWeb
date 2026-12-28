@@ -1,27 +1,33 @@
 @page "/simulering"
-@using CoreSimulering = Bridge.Core.Simulering
+@using System.Diagnostics
+@using System.Text.Json
+@implements IDisposable
+@inject HttpClient Http
+@inject IJSRuntime JS
 
 <PageTitle>Bridge — simulering</PageTitle>
 
 <h1>Simulering</h1>
 
 <p class="intro">
-    Giv en masse spil i træk, lad systemet melde dem færdige, og se hvordan
-    åbningerne og slutkontrakterne fordeler sig. Der køres først når du trykker
-    på knappen.
+    Systemet har givet @Format.Integer(GemtAntal) tilfældige spil og meldt dem
+    færdige. Her kan du se, hvordan åbningerne og slutkontrakterne fordeler
+    sig. Du kan også køre en ny simulering selv.
 </p>
 
 <div class="handlinger">
     <label class="felt">
         Antal spil
-        <input type="number" min="1" max="100000" step="100" @bind="antalSpil" disabled="@kører" />
+        <input type="number" min="1" max="100000" step="100" @bind="antalSpil" disabled="@Kører" />
     </label>
-    <button class="knap knap--primaer" @onclick="Kør" disabled="@kører">
-        @(kører ? "Kører ..." : "Kør simulering")
-    </button>
-    @if (resultat is not null && !kører)
+    <button type="button" class="knap knap--primaer" @onclick="SpørgOmStart" disabled="@Kører">Kør ny simulering</button>
+    @if (Kører)
     {
-        <button class="knap" @onclick="Nulstil">Ryd</button>
+        <button type="button" class="knap" @onclick="Stop">Stop</button>
+    }
+    else if (visEgen && gemtResultat is not null)
+    {
+        <button type="button" class="knap" @onclick="VisGemt">Vis den gemte simulering</button>
     }
 </div>
 
@@ -30,98 +36,257 @@
     <p class="fejl" role="alert">@fejl</p>
 }
 
-@if (resultat is not null)
+@if (kørende is not null)
 {
-    <p class="opsummering">
-        @Format.Integer(resultat.AntalSpil) spil ·
-        @Format.Percent(resultat.AndelPassetUd) passet ud ·
-        @Format.Number(resultat.GennemsnitligtAntalMeldinger, 1) meldinger i snit ·
-        giveren har gennemsnitligt @Format.Number(resultat.GennemsnitligtGiverpoint) HP
-    </p>
-
-    <h2>Giverens åbningsmelding</h2>
-    <Fordelingstabel Rækker="Åbningsrækker" AntalSpil="resultat.AntalSpil" Overskrift="Melding" />
-
-    <h2>Slutkontrakter</h2>
-    <Fordelingstabel Rækker="Kontraktrækker" AntalSpil="resultat.AntalSpil" Overskrift="Kontrakt" />
-
-    <h2>Honnørpoint på alle fire hænder</h2>
-    <div class="histogram">
-        @for (int hp = FørsteMedKort; hp <= SidsteMedKort; hp++)
-        {
-            var antal = resultat.HonnørpointFordeling[hp];
-            <div class="histogram__stolpe" title="@hp HP: @Format.Integer(antal) hænder">
-                <span class="histogram__fyld" style="height: @Format.Css((double)antal / Størst)"></span>
-                <span class="histogram__maerkat">@hp</span>
-            </div>
-        }
+    <div class="fremdrift">
+        <progress max="@mål" value="@kørende.AntalSpil" aria-label="Simuleringens fremgang"></progress>
+        <span>Simulerer @Format.Integer(kørende.AntalSpil) af @Format.Integer(mål) spil …</span>
     </div>
 }
 
-@code {
-    private int antalSpil = 1000;
-    private bool kører;
-    private string? fejl;
-    private Simuleringsresultat? resultat;
+@if (indlæser)
+{
+    <p class="opsummering">Henter den gemte simulering …</p>
+}
+else if (Vist is null)
+{
+    <p class="opsummering">Den gemte simulering kunne ikke hentes. Du kan stadig køre en ny.</p>
+}
+else
+{
+    var vist = Vist;
+    <p class="kilde">
+        @if (visEgen)
+        {
+            <strong>Din simulering</strong>
+            @: · @Format.Integer(vist.AntalSpil) spil@(stoppet ? " (stoppet undervejs)" : "")
+        }
+        else if (gemt is not null)
+        {
+            <strong>Gemt simulering</strong>
+            @: · @Format.Integer(gemt.AntalSpil) spil · lavet @gemt.Lavet.ToString("d.M.yyyy", CultureInfo.InvariantCulture) · altid de samme spil
+        }
+    </p>
 
-    private IReadOnlyList<Tælling> Åbningsrækker => resultat is null
+    <p class="opsummering">
+        @Format.Percent(vist.AndelPassetUd) passet ud ·
+        @Format.Percent(AndelDoblet) af kontrakterne doblet ·
+        @Format.Number(vist.GennemsnitligtAntalMeldinger, 1) meldinger i snit ·
+        giveren har gennemsnitligt @Format.Number(vist.GennemsnitligtGiverpoint) HP
+    </p>
+
+    <div class="diagrammer">
+        <section class="diagram">
+            <h2>Slutkontraktens trin</h2>
+            <Søjlediagram Søjler="Trinsøjler" IAlt="AntalKontrakter" Enhed="spil" Overskrift="Trin"
+                          Mærkatendelse="-trinnet" Beskrivelse="Slutkontrakter fordelt på trin" VisAndele="true" />
+        </section>
+        <section class="diagram">
+            <h2>Trumffarve</h2>
+            <Søjlediagram Søjler="Farvesøjler" IAlt="AntalKontrakter" Enhed="spil" Overskrift="Farve"
+                          Beskrivelse="Slutkontrakter fordelt på trumffarve" VisAndele="true" />
+        </section>
+        <section class="diagram">
+            <h2>Doblinger</h2>
+            <Fordelingstabel Rækker="Doblingsrækker" AntalSpil="AntalKontrakter" Overskrift="Slutkontrakt" />
+            <p class="tael">Af de @Format.Integer(AntalKontrakter) spil, der ikke blev passet ud.</p>
+        </section>
+    </div>
+
+    <h2>Giverens åbningsmelding</h2>
+    <Fordelingstabel Rækker="Åbningsrækker" AntalSpil="vist.AntalSpil" Overskrift="Melding" />
+
+    <h2>Slutkontrakter</h2>
+    <Fordelingstabel Rækker="Kontraktrækker" AntalSpil="vist.AntalSpil" Overskrift="Kontrakt" />
+
+    <h2>Honnørpoint på alle fire hænder</h2>
+    <Søjlediagram Søjler="Honnørpointsøjler" IAlt="4 * vist.AntalSpil" Enhed="hænder" Overskrift="HP"
+                  Mærkatendelse=" HP" Beskrivelse="Hænder fordelt på honnørpoint" />
+
+    <h2>Meldinger pr. spil</h2>
+    <Søjlediagram Søjler="Meldingssøjler" IAlt="vist.AntalSpil" Enhed="spil" Overskrift="Meldinger"
+                  Mærkatendelse=" meldinger" Beskrivelse="Spil fordelt på antal meldinger i forløbet" />
+}
+
+<dialog @ref="dialog" class="dialog" aria-labelledby="ny-simulering-titel" aria-describedby="ny-simulering-tekst">
+    <form method="dialog">
+        <h2 id="ny-simulering-titel">Er du sikker på, at du vil starte en ny simulering?</h2>
+        <p id="ny-simulering-tekst">
+            Systemet giver og melder @Format.Integer(antalSpil ?? 0) nye spil. Store simuleringer
+            kan tage flere minutter, men du kan stoppe undervejs. Den gemte simulering
+            bliver ikke ændret.
+        </p>
+        <div class="handlinger">
+            <button class="knap knap--primaer" value="ja" @onclick="Start">Ja, start simuleringen</button>
+            <button class="knap" value="nej" autofocus>Annuller</button>
+        </div>
+    </form>
+</dialog>
+
+@code {
+    private const int GemtAntal = 100_000;
+
+    // Den gemte simulering hentes én gang og deles, når man skifter side og kommer tilbage.
+    private static Simuleringsdata? gemtCache;
+
+    private int? antalSpil = 1000;
+    private string? fejl;
+    private bool indlæser = true;
+    private Simuleringsdata? gemt;
+    private Simuleringsresultat? gemtResultat;
+    private Simuleringsresultat? egen;
+    private bool visEgen;
+    private bool stoppet;
+
+    private Simuleringsopgørelse? kørende;
+    private int mål;
+    private CancellationTokenSource? stop;
+    private ElementReference dialog;
+
+    private bool Kører => kørende is not null;
+
+    private Simuleringsresultat? Vist => visEgen ? egen : gemtResultat;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            gemtCache ??= Simuleringsdata.FraJson(await Http.GetStringAsync("data/simulering.json"));
+            gemt = gemtCache;
+            gemtResultat = gemt.TilResultat();
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or NotSupportedException)
+        {
+            Console.Error.WriteLine($"Den gemte simulering kunne ikke hentes: {e.Message}");
+        }
+        finally
+        {
+            indlæser = false;
+        }
+    }
+
+    private async Task SpørgOmStart()
+    {
+        fejl = null;
+
+        if (antalSpil is not (>= 1 and <= 100_000))
+        {
+            fejl = "Vælg et antal spil mellem 1 og 100.000.";
+            return;
+        }
+
+        await JS.InvokeVoidAsync("bridge.visDialog", dialog);
+    }
+
+    private async Task Start()
+    {
+        if (Kører || antalSpil is not (>= 1 and <= 100_000))
+        {
+            return;
+        }
+
+        stop = new CancellationTokenSource();
+        var token = stop.Token;
+        var opgørelse = kørende = new Simuleringsopgørelse();
+        mål = antalSpil.Value;
+        fejl = null;
+
+        // Lad dialogen lukke og fremgangen blive tegnet, før der regnes.
+        await Task.Delay(1);
+
+        var ur = Stopwatch.StartNew();
+        while (opgørelse.AntalSpil < mål && !token.IsCancellationRequested)
+        {
+            // Regn i bidder på ca. 50 ms. Blazor WebAssembly har kun én tråd, så
+            // pausen imellem er det, der lader siden tegne og tage imod klik.
+            ur.Restart();
+            while (opgørelse.AntalSpil < mål && ur.ElapsedMilliseconds < 50)
+            {
+                opgørelse.Simulér(1);
+            }
+
+            StateHasChanged();
+            await Task.Delay(1);
+        }
+
+        if (stop?.Token != token)
+        {
+            return; // Siden er lukket eller en anden kørsel har overtaget.
+        }
+
+        if (opgørelse.AntalSpil > 0)
+        {
+            egen = opgørelse.Resultat();
+            visEgen = true;
+            stoppet = opgørelse.AntalSpil < mål;
+        }
+
+        kørende = null;
+        stop.Dispose();
+        stop = null;
+    }
+
+    private void Stop() => stop?.Cancel();
+
+    private void VisGemt() => visEgen = false;
+
+    public void Dispose()
+    {
+        stop?.Cancel();
+        stop = null;
+    }
+
+    private int AntalKontrakter => Vist is null ? 0 : Vist.AntalSpil - Vist.AntalPassetUd;
+
+    private double AndelDoblet => AntalKontrakter == 0
+        ? 0
+        : (double)Vist!.Slutkontrakter.Where(t => t.Nøgle.Dobling != Dobling.Ingen).Sum(t => t.Antal) / AntalKontrakter;
+
+    private IReadOnlyList<Tælling> Trinsøjler => Enumerable.Range(1, 7)
+        .Select(trin => new Tælling(trin.ToString(), Kontrakter.Where(t => t.Nøgle.Bud!.Value.Trin == trin).Sum(t => t.Antal)))
+        .ToList();
+
+    private IReadOnlyList<Tælling> Farvesøjler => new[] { Farve.Klør, Farve.Ruder, Farve.Hjerter, Farve.Spar, Farve.UT }
+        .Select(farve => new Tælling(farve.Symbol(), Kontrakter.Where(t => t.Nøgle.Bud!.Value.Farve == farve).Sum(t => t.Antal)))
+        .ToList();
+
+    private IReadOnlyList<Tælling> Doblingsrækker =>
+    [
+        new("Udoblet", Kontrakter.Where(t => t.Nøgle.Dobling == Dobling.Ingen).Sum(t => t.Antal)),
+        new("Kontra (X)", Kontrakter.Where(t => t.Nøgle.Dobling == Dobling.Kontret).Sum(t => t.Antal)),
+        new("Redobling (XX)", Kontrakter.Where(t => t.Nøgle.Dobling == Dobling.Redoblet).Sum(t => t.Antal)),
+    ];
+
+    private IEnumerable<Tælling<Slutkontrakt>> Kontrakter =>
+        Vist?.Slutkontrakter.Where(t => !t.Nøgle.ErPassetUd) ?? [];
+
+    private IReadOnlyList<Tælling> Åbningsrækker => Vist is null
         ? []
-        : resultat.Åbningsmeldinger
+        : Vist.Åbningsmeldinger
             .Select(t => new Tælling(t.Nøgle.ToString(), t.Antal))
             .ToList();
 
     // Kontrakten vises uden spillefører, så samme kontrakt fra begge sider tælles sammen.
-    private IReadOnlyList<Tælling> Kontraktrækker => resultat is null
+    private IReadOnlyList<Tælling> Kontraktrækker => Vist is null
         ? []
-        : resultat.Slutkontrakter
+        : Vist.Slutkontrakter
             .GroupBy(t => Format.Kontrakt(t.Nøgle))
             .Select(g => new Tælling(g.Key, g.Sum(t => t.Antal)))
             .OrderByDescending(t => t.Antal)
             .ThenBy(t => t.Nøgle, StringComparer.Ordinal)
             .ToList();
 
-    private int FørsteMedKort => resultat is null
-        ? 0
-        : Enumerable.Range(0, resultat.HonnørpointFordeling.Count)
-            .FirstOrDefault(i => resultat.HonnørpointFordeling[i] > 0);
+    private IReadOnlyList<Tælling> Honnørpointsøjler => Vist is null ? [] : Søjlerfra(Vist.HonnørpointFordeling);
 
-    private int SidsteMedKort => resultat is null
-        ? 0
-        : Enumerable.Range(0, resultat.HonnørpointFordeling.Count)
-            .LastOrDefault(i => resultat.HonnørpointFordeling[i] > 0);
+    private IReadOnlyList<Tælling> Meldingssøjler => Vist is null ? [] : Søjlerfra(Vist.MeldingerPrSpil);
 
-    private int Størst => resultat is null
-        ? 1
-        : Math.Max(1, resultat.HonnørpointFordeling.Max());
-
-    private async Task Kør()
+    /// <summary>Én søjle pr. indeks fra den første til den sidste værdi, der forekommer.</summary>
+    private static IReadOnlyList<Tælling> Søjlerfra(IReadOnlyList<int> fordeling)
     {
-        fejl = null;
-
-        if (antalSpil < 1 || antalSpil > 100_000)
-        {
-            fejl = "Vælg et antal spil mellem 1 og 100.000.";
-            return;
-        }
-
-        kører = true;
-        // Giv browseren et øjeblik til at tegne "Kører ..." inden den lange løkke
-        // låser tråden — Blazor WebAssembly kører alt på én tråd.
-        await Task.Delay(1);
-
-        try
-        {
-            resultat = CoreSimulering.Kør(antalSpil);
-        }
-        finally
-        {
-            kører = false;
-        }
-    }
-
-    private void Nulstil()
-    {
-        resultat = null;
-        fejl = null;
+        int første = Enumerable.Range(0, fordeling.Count).FirstOrDefault(i => fordeling[i] > 0);
+        int sidste = Enumerable.Range(0, fordeling.Count).LastOrDefault(i => fordeling[i] > 0);
+        return Enumerable.Range(første, Math.Max(0, sidste - første + 1))
+            .Select(i => new Tælling(i.ToString(), fordeling[i]))
+            .ToList();
     }
 }

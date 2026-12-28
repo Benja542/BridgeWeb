@@ -1,0 +1,95 @@
+@* Lodrette søjler for en fordeling. Peg på eller tab til en søjle for at se tallet;
+   samme tal står i tabellen under "Vis som tabel". *@
+
+<figure class="soejlediagram">
+    <figcaption class="soejlediagram__aflaesning" aria-live="polite">
+        @if (aktiv is int valgt && valgt < Søjler.Count)
+        {
+            <strong>@Søjler[valgt].Nøgle@Mærkatendelse</strong>
+            <span>@Format.Integer(Søjler[valgt].Antal) @Enhed · @Format.Percent(Søjler[valgt].Andel(IAlt), 2)</span>
+        }
+        else
+        {
+            <span class="soejlediagram__hjaelp">Peg på eller tryk på en søjle for at se tallet.</span>
+        }
+    </figcaption>
+
+    <div class="soejlediagram__plot" role="list" aria-label="@Beskrivelse">
+        @for (int indeks = 0; indeks < Søjler.Count; indeks++)
+        {
+            var i = indeks;
+            var søjle = Søjler[i];
+            var andel = søjle.Andel(IAlt);
+            <div class="soejlediagram__soejle @(aktiv == i ? "soejlediagram__soejle--aktiv" : null)"
+                 role="listitem" tabindex="0"
+                 aria-label="@($"{søjle.Nøgle}{Mærkatendelse}: {Format.Integer(søjle.Antal)} {Enhed}, {Format.Percent(andel, 2)}")"
+                 @onmouseenter="() => aktiv = i" @onmouseleave="() => aktiv = null"
+                 @onfocus="() => aktiv = i" @onblur="() => aktiv = null">
+                @if (VisAndele)
+                {
+                    <span class="soejlediagram__vaerdi" aria-hidden="true">@(andel is > 0 and < 0.0005 ? "<0,1 %" : Format.Percent(andel, andel < 0.1 ? 1 : 0))</span>
+                }
+                <span class="soejlediagram__omraade" aria-hidden="true">
+                    <span class="soejlediagram__fyld" style="height: @Format.Css((double)søjle.Antal / Størst)"></span>
+                </span>
+                <span class="soejlediagram__maerkat" aria-hidden="true">@søjle.Nøgle</span>
+            </div>
+        }
+    </div>
+
+    <details class="soejlediagram__tabel">
+        <summary>Vis som tabel</summary>
+        <table class="tabel">
+            <thead>
+                <tr>
+                    <th scope="col">@Overskrift</th>
+                    <th scope="col" class="tal">Antal</th>
+                    <th scope="col" class="tal">Andel</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var søjle in Søjler)
+                {
+                    <tr>
+                        <th scope="row">@søjle.Nøgle</th>
+                        <td class="tal">@Format.Integer(søjle.Antal)</td>
+                        <td class="tal">@Format.Percent(søjle.Andel(IAlt), 2)</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </details>
+</figure>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Tælling> Søjler { get; set; } = [];
+
+    /// <summary>Det andelene regnes af, fx antal spil eller antal hænder.</summary>
+    [Parameter, EditorRequired]
+    public int IAlt { get; set; }
+
+    /// <summary>Hvad der tælles, fx "spil" eller "hænder".</summary>
+    [Parameter, EditorRequired]
+    public string Enhed { get; set; } = string.Empty;
+
+    /// <summary>Overskriften på tabellens første kolonne.</summary>
+    [Parameter, EditorRequired]
+    public string Overskrift { get; set; } = string.Empty;
+
+    /// <summary>Kort beskrivelse til skærmlæsere, fx "Honnørpoint pr. hånd".</summary>
+    [Parameter, EditorRequired]
+    public string Beskrivelse { get; set; } = string.Empty;
+
+    /// <summary>Tilføjes efter mærkatet i aflæsningen, fx " HP".</summary>
+    [Parameter]
+    public string Mærkatendelse { get; set; } = string.Empty;
+
+    /// <summary>Andelen over hver søjle — kun når der er få søjler.</summary>
+    [Parameter]
+    public bool VisAndele { get; set; }
+
+    private int? aktiv;
+
+    private int Størst => Søjler.Count == 0 ? 1 : Math.Max(1, Søjler.Max(s => s.Antal));
+}

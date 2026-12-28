@@ -11,7 +11,7 @@ Kræver [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```bash
 dotnet run --project src/Bridge.Web     # appen på http://localhost:5244
-dotnet test                             # 414 tests
+dotnet test                             # 450 tests
 ```
 
 ## Brugerfladen
@@ -43,9 +43,18 @@ Din egen melding bliver stående — også når den afviger — så du kan se hv
 fører hen. Når meldingerne er slut, afsløres alle fire hænder. Der tælles
 rigtige undervejs.
 
-**Simulering** kører et valgt antal spil igennem og opgør åbningsmeldinger,
-slutkontrakter og honnørpointfordeling. Den kører først når du trykker på
-knappen — intet simuleres af sig selv.
+**Simulering** viser en gemt simulering af 100.000 spil med grafer over
+slutkontrakternes trin og trumffarve, doblinger, åbningsmeldinger,
+slutkontrakter, honnørpoint og antal meldinger pr. spil. Du kan køre en ny
+simulering selv; den starter først, når du har bekræftet det i et vindue, kører
+i bidder med fremgang, så siden ikke fryser, og kan stoppes undervejs.
+
+Den gemte simulering ligger i `src/Bridge.Web/wwwroot/data/simulering.json`.
+Lav den igen, når meldesystemet er ændret (ca. 10 sekunder, altid de samme spil):
+
+```bash
+dotnet run --project tools/GemSimulering -c Release
+```
 
 **Meldelogik** beskriver hele systemet.
 
@@ -56,7 +65,8 @@ knappen — intet simuleres af sig selv.
 | `src/Bridge.Core` | Kort, meldeforløb og hele meldelogikken. Uafhængig af brugerfladen |
 | `src/Bridge.Web` | Blazor WebAssembly-appen |
 | `tests/Bridge.Core.Tests` | Tests af hånd-, melde-, spil- og analyselogikken |
-| `tests/smoke.py` | Et helt parti i telefon- og iPad-format (Playwright) |
+| `tests/smoke.py` | Et helt parti og simuleringssiden i pc-, telefon- og iPad-format (Playwright) |
+| `tools/GemSimulering` | Laver den gemte simulering, som simuleringssiden viser |
 | `dds/` | C-bro og byggescript til double dummy-motoren |
 
 `Bridge.Core` er delt i tre:
@@ -157,6 +167,16 @@ Over modpartens UT er kontra straf (15+), og en naturlig indmelding kræver en
 god femfarve på 2-trinnet med 8-15. Efter makkers strafdobling passes der, eller
 der flygtes til den billigste udgave af en femfarve med 0-4 point.
 
+Flygter modparten fra den doblede UT, er alle vores senere kontraer straf:
+doblingsmanden dobler flugten med fire kort i farven, makker med fire kort eller
+tre kort og 7+ point (ellers pas), og en kontra af flugten står.
+
+### Strafdobling af slem
+
+Modpartens slem dobles kun med sikre stik: 7UT med et es, 7 i en farve med
+trumf-esset, 6UT med to esser og 6 i en farve med trumf-esset og et es mere. Har
+makker strafdoblet slemmen, står kontraen.
+
 ### Svar på oplysningsdobling
 
 Farve billigst muligt (helst en umeldt farve), spring med 9-12 på lavt trin,
@@ -226,7 +246,9 @@ Konventionerne ovenfor gælder i uforstyrrede forløb (tofarvemeldinger og svar
 på indmelding dog i konkurrence). Længere ude i forløbet bliver systemet
 bevidst forsigtigt og passer hellere end at gætte. Der er ingen spærremeldinger
 på 4-trinnet fra svareren, ingen støttedoblinger eller responsive doblinger, og
-konkurrencemeldinger efter flere runders indblanding er holdt enkle. Robotterne
+konkurrencemeldinger efter flere runders indblanding er holdt enkle. Systemet
+melder aldrig redobling (hverken SOS eller straf), og andre modpartskontrakter
+end slem og flugt fra en doblet UT dobles ikke til straf. Robotterne
 læser ikke makkers markeringer. Negativ dobling og cuebid dækker kun farveindmeldinger til og med 2♠ over
 en åbning på 1-trinnet. Efter 2♣ er der kun det positive svar, ingen trinsvar.
 Systemet melder stadig minorudgange lidt oftere end en rutineret spiller ville.

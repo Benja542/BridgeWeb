@@ -16,4 +16,7 @@ builder.Services.AddSingleton<Kortspilsession>();
 builder.Services.AddSingleton<IDoubleDummy, DdsTjeneste>();
 builder.Services.AddSingleton<Partisession>();
 
+// Til filer fra appens egen adresse, fx den gemte simulering.
+builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
+
 await builder.Build().RunAsync();

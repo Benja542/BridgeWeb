@@ -16,7 +16,7 @@
                 <td class="tal">@Format.Integer(række.Antal)</td>
                 <td class="tal">@Format.Percent(andel, 2)</td>
                 <td class="soejle">
-                    <span class="soejle__fyld" style="width: @Format.Css(andel)"></span>
+                    <span class="soejle__fyld" style="width: @Format.Css((double)række.Antal / Størst)"></span>
                 </td>
             </tr>
         }
@@ -40,4 +40,7 @@
 
     [Parameter]
     public int Maks { get; set; } = 15;
+
+    // Søjlerne måles mod den største række, så forskellene kan ses; andelen står i tallet ved siden af.
+    private int Størst => Rækker.Count == 0 ? 1 : Math.Max(1, Rækker.Max(r => r.Antal));
 }

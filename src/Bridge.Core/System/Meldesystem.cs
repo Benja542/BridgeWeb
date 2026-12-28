@@ -21,7 +21,7 @@ public static class Meldesystem
 
         // Er der udgangskrav, må der aldrig passes på vores eget bud under udgang.
         if (forslag.Melding.ErPas && auktion.SidsteBud is { } top && top.Position.SammeSide(auktion.ITur)
-            && !auktion.ErKontret && Kravauktion.MåIkkePasse(kontekst, top.Melding)
+            && !auktion.ErKontret && !auktion.ErRedoblet && Kravauktion.MåIkkePasse(kontekst, top.Melding)
             && Kravauktion.TilUdgang(kontekst, Kravauktion.SidsteNaturlige(kontekst) ?? top.Melding) is { } krav)
         {
             forslag = krav;
@@ -47,10 +47,13 @@ public static class Meldesystem
 
     private static Meldingsforslag Vælg(Meldekontekst k) => k.Fase switch
     {
+        // Slemdoblinger går forud for alle faser.
+        _ when Fortsættelse.StrafAfSlem(k) is { } slemstraf => slemstraf,
         Meldefase.Åbning => Åbning.Vælg(k),
         Meldefase.SvarPåEsspørgsmål => Slem.Svar(k),
         Meldefase.EfterEsssvar => Slem.EfterSvar(k),
         _ when Slem.Kongeforløb(k) is { } konger => konger,
+        _ when SvarPåDobling.EfterUtFlugt(k) is { } flugtstraf => flugtstraf,
         _ when Konventioner.Vælg(k) is { } aftalt => aftalt,
         Meldefase.SvarPåDobling => SvarPåDobling.Vælg(k),
         Meldefase.Indmelding => Indmelding.Vælg(k),

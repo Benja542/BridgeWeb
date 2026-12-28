@@ -86,6 +86,63 @@ public static class SvarPåDobling
             ?? k.Pas($"{hp} point og intet at melde.");
     }
 
+    /// <summary>
+    /// Vi har strafdoblet modpartens UT, og de er flygtet: herefter er alle vores
+    /// kontraer straf. Null når der ikke er flygtet, eller når de almindelige
+    /// regler skal afgøre meldingen.
+    /// </summary>
+    public static Meldingsforslag? EfterUtFlugt(Meldekontekst k)
+    {
+        if (k.ViÅbnede)
+        {
+            return null;
+        }
+
+        var poster = k.Auktion.Poster.ToList();
+        int straf = Enumerable.Range(0, poster.Count).FirstOrDefault(i =>
+            poster[i].Melding.Type == Meldingstype.Kontra && poster[i].Position.SammeSide(k.Mig)
+            && poster.Take(i).Last(p => p.Melding.ErBud).Melding.Farve == Farve.UT, -1);
+        int sidsteBud = poster.FindLastIndex(p => p.Melding.ErBud);
+
+        // Intet bud efter kontraen: doblingen af UT står stadig.
+        if (straf < 0 || sidsteBud < straf)
+        {
+            return null;
+        }
+
+        var doblet = poster.Take(straf).Last(p => p.Melding.ErBud).Melding;
+        int dobling = poster.FindLastIndex(p => p.Melding.Type == Meldingstype.Kontra);
+
+        if (dobling > sidsteBud && poster[dobling].Position == k.Makker)
+        {
+            return k.Pas($"Makker har strafdoblet {doblet}; også kontraen af flugten er straf. Lad den stå.");
+        }
+
+        bool doblingsmand = poster[straf].Position == k.Mig;
+
+        if (poster[sidsteBud].Position.SammeSide(k.Mig) || (!doblingsmand && k.JegHarBudt))
+        {
+            return null;
+        }
+
+        var farve = poster[sidsteBud].Melding.Farve;
+        int længde = k.Længde(farve);
+        int hp = k.Point;
+
+        if ((længde >= 4 || (!doblingsmand && længde >= 3 && hp >= 7))
+            && k.Forslag(Melding.Kontra, doblingsmand
+                ? $"{længde} {farve.Navn()} efter strafdoblingen af {doblet}. Kontra af flugten er straf."
+                : $"Makker har strafdoblet {doblet}; X af flugten er også straf. {hp} point og {længde} {farve.Navn()}.") is { } kontra)
+        {
+            return kontra;
+        }
+
+        // Doblingsmanden har 15+ og følger ellers de almindelige regler.
+        return doblingsmand
+            ? null
+            : k.Pas($"{hp} point. Makker har strafdoblet {doblet} og kan selv handle over flugten.");
+    }
+
     /// <summary>Buddet makker doblede: det sidste bud før makkers kontra.</summary>
     private static Melding DoblesBud(Meldekontekst k)
     {

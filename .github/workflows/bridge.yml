@@ -28,12 +28,13 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install playwright==1.63.0
       - run: python -m playwright install --with-deps webkit chromium
-      - name: Afprøv i telefon- og iPad-format
+      - name: Afprøv i pc-, telefon- og iPad-format
         run: |
           python -m http.server 8080 --bind 127.0.0.1 --directory _site > http.log 2>&1 &
           SERVER=$!
           sleep 1
           python tests/smoke.py --url http://127.0.0.1:8080/Bridge --forside http://127.0.0.1:8080 --browser webkit --ud skaermbilleder
+          python tests/smoke.py --url http://127.0.0.1:8080/Bridge --browser chromium --enhed pc --ud skaermbilleder/chromium
           python tests/smoke.py --url http://127.0.0.1:8080/Bridge --browser chromium --enhed iphone --uden-net "$SERVER" --ud skaermbilleder
       - uses: actions/upload-artifact@v4
         if: always()

@@ -1,4 +1,4 @@
-"""Spiller et spil igennem i telefon- og iPad-format mod en kørende udgave af appen.
+"""Spiller et spil igennem i pc-, telefon- og iPad-format mod en kørende udgave af appen.
 
     python smoke.py --url http://127.0.0.1:8080 --browser webkit --ud skaermbilleder
 
@@ -15,7 +15,10 @@ import sys
 
 from playwright.sync_api import expect, sync_playwright
 
+# En enhed er enten et navn fra Playwrights liste eller indstillingerne selv.
+# "pc" er pladsen til siden i et Chrome-vindue på en almindelig 1366×768-skærm.
 ENHEDER = {
+    "pc": {"viewport": {"width": 1366, "height": 630}, "device_scale_factor": 1, "is_mobile": False, "has_touch": False},
     "iphone": "iPhone 13",
     "iphone-lille": "iPhone SE (3rd gen)",
     "ipad": "iPad (gen 7)",
@@ -50,7 +53,8 @@ def meld_pas(side, url):
 
 
 def afproev(browser, playwright, navn, url, ud, ignorer, uden_net):
-    enhed = dict(playwright.devices[ENHEDER[navn]])
+    valgt = ENHEDER[navn]
+    enhed = dict(valgt if isinstance(valgt, dict) else playwright.devices[valgt])
     enhed.pop("default_browser_type", None)
     kontekst = browser.new_context(**enhed, locale="da-DK")
     side = kontekst.new_page()
@@ -86,12 +90,13 @@ def afproev(browser, playwright, navn, url, ud, ignorer, uden_net):
     print(f"{navn}: spil {seed}, bordet går fra {bord['y']:.0f} til {bund:.0f} px, skærmen er {hoejde} px")
     assert bund <= hoejde, f"{navn}: bordet kan ikke ses uden at rulle"
 
-    # To tryk på berøringsskærme: første løfter kortet, andet spiller det.
+    # To tryk på berøringsskærme: første løfter kortet, andet spiller det. Med mus er ét klik nok.
     antal = side.locator(".spilbord__syd .haand__hp").inner_text()
     foer = side.locator(".spilbord [aria-label$='kort']").all_inner_texts()
     kort.first.click()
-    expect(side.locator("button.kort--valgt")).to_have_count(1)
-    side.locator("button.kort--valgt").click()
+    if enhed.get("has_touch"):
+        expect(side.locator("button.kort--valgt")).to_have_count(1)
+        side.locator("button.kort--valgt").click()
     expect(side.locator("button.kort--valgt")).to_have_count(0)
     side.wait_for_function(
         "f => [...document.querySelectorAll(\".spilbord [aria-label$='kort']\")].map(e => e.innerText).join() !== f",
@@ -114,8 +119,34 @@ def afproev(browser, playwright, navn, url, ud, ignorer, uden_net):
         foto("4-spil-om")
         print(f"{navn}: spillede om")
 
+    afproev_simulering(side, url, foto)
+    print(f"{navn}: simuleringssiden virker")
+
     kontekst.close()
     assert not fejl, f"{navn}: fejl i browseren: {fejl[:5]}"
+
+
+def afproev_simulering(side, url, foto):
+    """Den gemte simulering vises, og en ny starter først når man har sagt ja."""
+    side.goto(f"{url}/simulering")
+    side.get_by_role("heading", name="Doblinger").wait_for(timeout=90_000)
+    expect(side.locator(".kilde")).to_contain_text("Gemt simulering")
+    expect(side.locator(".soejlediagram")).to_have_count(4)
+    foto("5-simulering", hel=True)
+
+    dialog = side.get_by_role("dialog")
+    side.get_by_role("button", name="Kør ny simulering").click()
+    expect(dialog).to_be_visible()
+    dialog.get_by_role("button", name="Annuller").click()
+    expect(dialog).to_be_hidden()
+    expect(side.locator(".fremdrift")).to_have_count(0)
+
+    side.get_by_label("Antal spil").fill("50")
+    side.get_by_role("button", name="Kør ny simulering").click()
+    dialog.get_by_role("button", name="Ja, start simuleringen").click()
+    expect(side.locator(".kilde")).to_contain_text("Din simulering · 50 spil", timeout=60_000)
+    side.get_by_role("button", name="Vis den gemte simulering").click()
+    expect(side.locator(".kilde")).to_contain_text("Gemt simulering")
 
 
 def afproev_forside(browser, url):
@@ -133,6 +164,7 @@ def main():
     valg.add_argument("--url", required=True)
     valg.add_argument("--forside", help="forsidens adresse; knappen til Bridge afprøves")
     valg.add_argument("--browser", default="webkit", choices=["webkit", "chromium"])
+    valg.add_argument("--kanal", choices=["chrome", "msedge"], help="brug den installerede Chrome eller Edge (kun chromium)")
     valg.add_argument("--ud", default="skaermbilleder")
     valg.add_argument("--enhed", action="append", choices=ENHEDER)
     valg.add_argument("--uden-net", type=int, metavar="PID", help="serverens proces-id")
@@ -142,7 +174,7 @@ def main():
     ud.mkdir(parents=True, exist_ok=True)
 
     with sync_playwright() as p:
-        browser = getattr(p, a.browser).launch()
+        browser = getattr(p, a.browser).launch(**({"channel": a.kanal} if a.kanal else {}))
         if a.forside:
             afproev_forside(browser, a.forside)
         for navn in a.enhed or ENHEDER:

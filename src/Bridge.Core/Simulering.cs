@@ -35,6 +35,7 @@ public sealed record Slutkontrakt(Melding? Bud, Dobling Dobling, Makkerpar? Spil
     }
 }
 
+/// <param name="MeldingerPrSpil">Antal spil fordelt på hvor mange meldinger forløbet havde (indeks = antal meldinger).</param>
 public sealed record Simuleringsresultat(
     int AntalSpil,
     IReadOnlyList<Tælling<Melding>> Åbningsmeldinger,
@@ -43,7 +44,8 @@ public sealed record Simuleringsresultat(
     double GennemsnitligtGiverpoint,
     int AntalÅbninger,
     int AntalPassetUd,
-    double GennemsnitligtAntalMeldinger)
+    double GennemsnitligtAntalMeldinger,
+    IReadOnlyList<int> MeldingerPrSpil)
 {
     public double AndelÅbninger => AntalSpil == 0 ? 0 : (double)AntalÅbninger / AntalSpil;
 
@@ -63,61 +65,99 @@ public static class Simulering
             throw new ArgumentOutOfRangeException(nameof(antalSpil), "Der skal simuleres mindst ét spil.");
         }
 
-        tilfældig ??= Random.Shared;
+        var opgørelse = new Simuleringsopgørelse(tilfældig);
+        opgørelse.Simulér(antalSpil);
+        return opgørelse.Resultat();
+    }
+}
 
-        var åbninger = new Dictionary<Melding, int>();
-        var kontrakter = new Dictionary<Slutkontrakt, int>();
+/// <summary>
+/// Opgør spillene efterhånden som de simuleres, så en lang simulering kan køres
+/// i bidder — og browseren kan nå at tegne fremgangen ind imellem.
+/// </summary>
+public sealed class Simuleringsopgørelse(Random? tilfældig = null)
+{
+    private readonly Random tilfældig = tilfældig ?? Random.Shared;
+    private readonly Dictionary<Melding, int> åbninger = [];
+    private readonly Dictionary<Slutkontrakt, int> kontrakter = [];
 
-        // Alle fire hænder tælles med. Højest mulige honnørpoint på én hånd er
-        // 37, så indeks 0-37 dækker alt.
-        var hpFordeling = new int[38];
-        long hpIAlt = 0;
-        long meldingerIAlt = 0;
-        int antalÅbninger = 0;
-        int antalPassetUd = 0;
+    // Alle fire hænder tælles med. Højest mulige honnørpoint på én hånd er
+    // 37, så indeks 0-37 dækker alt.
+    private readonly int[] hpFordeling = new int[38];
+    private readonly List<int> meldingerPrSpil = [];
+    private long hpIAlt;
+    private long meldingerIAlt;
+    private int antalÅbninger;
+    private int antalPassetUd;
 
-        for (int i = 0; i < antalSpil; i++)
+    public int AntalSpil { get; private set; }
+
+    public void Simulér(int antal)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(antal);
+
+        for (int i = 0; i < antal; i++)
         {
-            // Standardrotationen: spil i er mappe (i % 16) + 1 med den mappes giver og zone.
-            int mappe = i % 16 + 1;
-            var givning = Kortgiver.Giv(tilfældig, Zoner.GiverForMappe(mappe));
-            var forløb = Meldemaskine.Meld(givning, Zoner.ForMappe(mappe));
-            var auktion = forløb.Auktion;
+            SimulérEt();
+        }
+    }
 
-            foreach (var position in Positioner.Alle)
-            {
-                hpFordeling[givning[position].Honnørpoint]++;
-            }
+    private void SimulérEt()
+    {
+        // Standardrotationen: spil i er mappe (i % 16) + 1 med den mappes giver og zone.
+        int mappe = AntalSpil % 16 + 1;
+        var givning = Kortgiver.Giv(tilfældig, Zoner.GiverForMappe(mappe));
+        var auktion = Meldemaskine.Meld(givning, Zoner.ForMappe(mappe)).Auktion;
+        AntalSpil++;
 
-            var giversHånd = givning[givning.Giver];
-            hpIAlt += giversHånd.Honnørpoint;
-            meldingerIAlt += auktion.Antal;
+        foreach (var position in Positioner.Alle)
+        {
+            hpFordeling[givning[position].Honnørpoint]++;
+        }
 
-            var førsteMelding = auktion.Poster.Count > 0 ? auktion.Poster[0].Melding : Melding.Pas;
-            Tæl(åbninger, førsteMelding);
+        hpIAlt += givning[givning.Giver].Honnørpoint;
+        meldingerIAlt += auktion.Antal;
 
-            var slutkontrakt = Slutkontrakt.Fra(auktion);
-            Tæl(kontrakter, slutkontrakt);
+        while (meldingerPrSpil.Count <= auktion.Antal)
+        {
+            meldingerPrSpil.Add(0);
+        }
 
-            if (slutkontrakt.ErPassetUd)
-            {
-                antalPassetUd++;
-            }
-            else if (auktion.Åbner is not null)
-            {
-                antalÅbninger++;
-            }
+        meldingerPrSpil[auktion.Antal]++;
+
+        var førsteMelding = auktion.Poster.Count > 0 ? auktion.Poster[0].Melding : Melding.Pas;
+        Tæl(åbninger, førsteMelding);
+
+        var slutkontrakt = Slutkontrakt.Fra(auktion);
+        Tæl(kontrakter, slutkontrakt);
+
+        if (slutkontrakt.ErPassetUd)
+        {
+            antalPassetUd++;
+        }
+        else if (auktion.Åbner is not null)
+        {
+            antalÅbninger++;
+        }
+    }
+
+    public Simuleringsresultat Resultat()
+    {
+        if (AntalSpil == 0)
+        {
+            throw new InvalidOperationException("Der er ikke simuleret nogen spil endnu.");
         }
 
         return new Simuleringsresultat(
-            antalSpil,
+            AntalSpil,
             Sortér(åbninger),
             Sortér(kontrakter),
-            hpFordeling,
-            (double)hpIAlt / antalSpil,
+            hpFordeling.ToArray(),
+            (double)hpIAlt / AntalSpil,
             antalÅbninger,
             antalPassetUd,
-            (double)meldingerIAlt / antalSpil);
+            (double)meldingerIAlt / AntalSpil,
+            meldingerPrSpil.ToArray());
     }
 
     private static void Tæl<TNøgle>(Dictionary<TNøgle, int> tælling, TNøgle nøgle) where TNøgle : notnull =>
