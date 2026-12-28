@@ -34,14 +34,9 @@ public static class Åbning
         {
             // Regel 15 i 4. hånd: ligger hånden omkring åbningsgrænsen, åbnes der kun
             // når point plus antal spar når 15 — ellers er det bedre at passe ud.
-            int spar = hånd.Længde(Farve.Spar);
-            if (k.Sæde == 4 && Grænser.Regel15Område.Rummer(hp) && hp + spar < Grænser.Regel15Sum)
-            {
-                return new Meldingsforslag(Melding.Pas,
-                    $"4. hånd: {hp} point og {spar} spar giver {hp + spar}, og regel 15 kræver {Grænser.Regel15Sum}. Pas spillet ud.");
-            }
-
-            return Énåbning(hånd, hp);
+            return Grænser.Regel15Område.Rummer(hp) && Regel15Pas(k, hånd, hp) is { } pas
+                ? pas
+                : Énåbning(hånd, hp);
         }
 
         // 3. hånd: en let åbning med en god femfarve, fordi makker allerede har passet.
@@ -57,7 +52,8 @@ public static class Åbning
         {
             if (Spærreåbning(k, hånd, hp) is { } spærring)
             {
-                return spærring;
+                // Regel 15 gælder også svag to og spærring i 4. hånd.
+                return Regel15Pas(k, hånd, hp) ?? spærring;
             }
         }
 
@@ -65,6 +61,17 @@ public static class Åbning
             hp < Grænser.Åbning.Min
                 ? $"Kun {hp} point og ingen lang farve at spærre med. Pas."
                 : $"{hp} point, men ingen åbning der passer. Pas.");
+    }
+
+    /// <summary>Pas efter regel 15, hvis jeg sidder i 4. hånd og point plus spar ikke rækker; ellers null.</summary>
+    private static Meldingsforslag? Regel15Pas(Meldekontekst k, Hånd hånd, int hp)
+    {
+        int spar = hånd.Længde(Farve.Spar);
+
+        return k.Sæde == 4 && hp + spar < Grænser.Regel15Sum
+            ? new Meldingsforslag(Melding.Pas,
+                $"4. hånd: {hp} point og {spar} spar giver {hp + spar}, og regel 15 kræver {Grænser.Regel15Sum}. Pas spillet ud.")
+            : null;
     }
 
     private static Meldingsforslag Énåbning(Hånd hånd, int hp)

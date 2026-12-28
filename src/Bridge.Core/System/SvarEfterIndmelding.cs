@@ -30,10 +30,12 @@ public static class SvarEfterIndmelding
             return cuebid;
         }
 
-        // 2. Spærrende spring i støtte: masser af trumf og få point.
+        // 2. Spærrende spring i støtte: masser af trumf og få point. Springet er ét
+        // trin over den billigste hævning.
         if (støtte >= 4 && Grænser.IndmeldingSpringHævning.Rummer(hp)
             && (hp < Grænser.IndmeldingHævning.Min || støtte > Konkurrence.MindsteStøtte(min))
-            && k.Forslag(3, min,
+            && k.BilligsteBud(min) is { Trin: <= 3 } under
+            && k.Forslag(under.Trin + 1, min,
                 $"{støtte} {min.Navn()} og kun {hp} point. Et spring i makkers farve er spærrende ({Grænser.IndmeldingSpringHævning}).") is { } spring)
         {
             return spring;
@@ -41,7 +43,7 @@ public static class SvarEfterIndmelding
 
         // 3. Simpel hævning.
         if (Grænser.IndmeldingHævning.Rummer(hp) && harStøtte
-            && k.BilligsteBud(min) is { Trin: 2 } hævning
+            && k.BilligsteBud(min) is { Trin: <= 3 } hævning
             && k.Forslag(hævning,
                 $"{støtte} {min.Navn()} og {hp} point. Simpel hævning viser {Grænser.IndmeldingHævning} med støtte.") is { } hæv)
         {

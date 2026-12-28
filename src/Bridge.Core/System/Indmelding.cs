@@ -92,15 +92,15 @@ public static class Indmelding
             }
         }
 
-        // 6. Indmelding på 2-trinnet koster mere og kræver derfor mere.
+        // 6. Indmelding på 2-trinnet koster mere og kræver derfor mere. Uden spring:
+        // kan farven meldes på 1-trinnet, ville 2 i farven blive læst som spærrende.
         var toTrinInterval = k.ViErIZonen ? Grænser.IndmeldingToTrinIZonen : Grænser.IndmeldingToTrin;
         if (toTrinInterval.Rummer(hp))
         {
             foreach (var farve in h.FarverMedMindst(5).Where(f => !DeresFarve(k, f)))
             {
-                bool nok = h.Længde(farve) >= 6 || h.ErGodFarve(farve);
-
-                if (nok && k.Forslag(2, farve,
+                if (h.ErGodFarve(farve) && k.BilligsteBud(farve) is { Trin: 2 } billigst
+                    && k.Forslag(billigst,
                     $"{hp} point og {h.Længde(farve)} {farve.Navn()}. En indmelding på 2-trinnet viser {toTrinInterval}{(k.ViErIZonen ? " i zonen" : "")}.") is { } toTrin)
                 {
                     return toTrin;
@@ -118,16 +118,18 @@ public static class Indmelding
         k.Modpartens.Any(p => p.Melding.ErBud && p.Melding.Farve == farve);
 
     /// <summary>
-    /// Indmelding over modpartens UT-åbning. Kontra er straf (15+), og en
-    /// naturlig indmelding kræver en god femfarve på 2-trinnet med 8-15 point.
-    /// Ingen oplysningsdobling og ingen spærring.
+    /// Indmelding over modpartens UT. Over 1UT er kontra straf (15+); højere UT
+    /// dobles ikke på point (slem følger reglen om sikre stik). En naturlig
+    /// indmelding kræver en god femfarve på 2-trinnet med 8-15 point. Ingen
+    /// oplysningsdobling og ingen spærring.
     /// </summary>
     private static Meldingsforslag OverUt(Meldekontekst k)
     {
         var h = k.Hånd;
         int hp = h.Honnørpoint;
+        bool overEtUt = k.ModpartensSidsteBud is { Trin: 1 };
 
-        if (Grænser.UtStraf.Rummer(hp) && k.Forslag(Melding.Kontra,
+        if (overEtUt && Grænser.UtStraf.Rummer(hp) && k.Forslag(Melding.Kontra,
             $"{hp} point over for modpartens UT. Dobling er straf og viser {Grænser.UtStraf}.") is { } straf)
         {
             return straf;
@@ -147,6 +149,8 @@ public static class Indmelding
 
         return k.Pas(hp < Grænser.UtIndmelding.Min
             ? $"Kun {hp} point. Der er ikke grundlag for at blande sig over UT."
-            : $"{hp} point, men ingen god femfarve. Over UT er dobling straf, så pas.");
+            : overEtUt
+                ? $"{hp} point, men ingen god femfarve. Over UT er dobling straf, så pas."
+                : $"{hp} point. Kun modpartens 1UT strafdobles på point, så pas.");
     }
 }

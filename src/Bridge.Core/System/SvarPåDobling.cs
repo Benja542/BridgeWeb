@@ -51,6 +51,17 @@ public static class SvarPåDobling
             return udgang;
         }
 
+        // Udgangsstyrke uden femfarve i major og uden hold: et billigt svar ville
+        // vise 0-8. Cuebid i den doblede farve er udgangskrav.
+        if (!k.ViÅbnede && Grænser.SvarUdgang.Rummer(medFordeling) && !h.HarHold(deres)
+            && h.LangMajorHøjestFørst(5) is null
+            && k.BilligsteBud(deres) is { Trin: <= 3 } cue
+            && k.Forslag(cue,
+                $"{medFordeling} point med fordeling uden femfarve i major og uden hold i {deres.Navn()}. Cuebid i modpartens farve er udgangskrav.") is { } cuebid)
+        {
+            return cuebid;
+        }
+
         var farve = Svarfarve(h, deres, [.. k.Modpartens.Where(p => p.Melding.ErBud).Select(p => p.Melding.Farve)]);
         var billigst = k.BilligsteBud(farve);
 

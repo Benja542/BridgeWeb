@@ -16,6 +16,17 @@ public static class SvarPåIndmelding
             return EfterDobling(k, åbning.Farve, vores[1].Melding);
         }
 
+        // Mit cuebid som svar på makkers oplysningsdobling er udgangskrav.
+        if (!k.ViÅbnede && vores.Count == 3 && åbning.Farve != Farve.UT
+            && vores[0].Position == k.Makker && vores[0].Melding == Melding.Kontra
+            && vores[1].Position == k.Mig && vores[1].Melding.ErBud
+            && vores[1].Melding.Farve == DobletBud(poster, k.Makker).Farve
+            && vores[2].Position == k.Makker && vores[2].Melding.ErBud
+            && k.Auktion.SidsteBud is { } top && top.Position == k.Makker)
+        {
+            return EfterEgetCuebid(k, top.Melding);
+        }
+
         if (vores.Count is 0 or > 2 || !vores[0].Melding.ErBud || åbning.Farve == Farve.UT)
         {
             return null;
@@ -53,6 +64,13 @@ public static class SvarPåIndmelding
     {
         var h = k.Hånd;
         int hp = h.Honnørpoint;
+        var doblet = DobletBud(k.Auktion.Poster, k.Mig).Farve;
+
+        // Makkers cuebid i den doblede farve skal besvares.
+        if (svar.Farve == doblet)
+        {
+            return EfterMakkersCuebid(k, doblet);
+        }
 
         if (svar.Farve == deres)
         {
@@ -107,6 +125,76 @@ public static class SvarPåIndmelding
         }
 
         return null;
+    }
+
+    /// <summary>Det bud <paramref name="dobler"/> doblede første gang.</summary>
+    private static Melding DobletBud(IReadOnlyList<Meldingspost> poster, Position dobler) => poster
+        .TakeWhile(p => p.Position != dobler || p.Melding != Melding.Kontra)
+        .Last(p => p.Melding.ErBud).Melding;
+
+    /// <summary>
+    /// Oplysningsdobleren svarer på makkers cuebid: firkortsmajor, ellers UT med
+    /// hold, ellers den længste umeldte farve — altid billigst muligt.
+    /// </summary>
+    private static Meldingsforslag? EfterMakkersCuebid(Meldekontekst k, Farve deres)
+    {
+        var h = k.Hånd;
+        var umeldte = Farver.Kulører
+            .Where(f => f != deres && !k.Modpartens.Any(p => p.Melding.ErBud && p.Melding.Farve == f))
+            .OrderByDescending(h.Længde)
+            .ThenByDescending(f => f)
+            .ToList();
+
+        foreach (var major in umeldte.Where(f => f.ErMajor() && h.Længde(f) >= 4))
+        {
+            if (k.BilligsteBud(major) is { Trin: <= 4 } bud
+                && k.Forslag(bud, $"{h.Længde(major)} {major.Navn()}. Makkers cuebid er udgangskrav; vis majoren.") is { } fit)
+            {
+                return fit;
+            }
+        }
+
+        if (h.HarHold(deres) && k.BilligsteBud(Farve.UT) is { Trin: <= 3 } ut
+            && k.Forslag(ut, $"Hold i {deres.Navn()}. Makkers cuebid er udgangskrav.") is { } utrumf)
+        {
+            return utrumf;
+        }
+
+        return umeldte.Count > 0 && k.BilligsteBud(umeldte[0]) is { } lang
+            ? k.Forslag(lang, $"{h.Længde(umeldte[0])} {umeldte[0].Navn()}. Makkers cuebid er udgangskrav; meld den længste farve.")
+            : null;
+    }
+
+    /// <summary>
+    /// Cuebidderens anden melding: udgangskravet indfries. 4 i makkers major med
+    /// tre kort, 5 i minoren med fire, ellers 3UT.
+    /// </summary>
+    private static Meldingsforslag EfterEgetCuebid(Meldekontekst k, Melding makkers)
+    {
+        var h = k.Hånd;
+        var farve = makkers.Farve;
+
+        if (makkers.Trin >= farve.Udgangstrin())
+        {
+            return k.Pas("Udgangen er nået. Lad den stå.");
+        }
+
+        if (farve.ErKulør() && h.Længde(farve) >= (farve.ErMajor() ? 3 : 4)
+            && k.Forslag(farve.Udgangstrin(), farve,
+                $"{h.Længde(farve)} {farve.Navn()} efter mit cuebid. Meld udgangen.") is { } fit)
+        {
+            return fit;
+        }
+
+        if (k.Forslag(3, Farve.UT, "Intet fit efter mit cuebid. 3UT er udgangen.") is { } treUt)
+        {
+            return treUt;
+        }
+
+        return farve.ErKulør() && k.Forslag(farve.Udgangstrin(), farve,
+            "Mit cuebid er udgangskrav, og 3UT er ikke længere muligt.") is { } udgang
+            ? udgang
+            : k.Pas("Der er ikke plads til en udgang.");
     }
 
     /// <summary>Indmelderen hæver makkers utrumf, når der er point til det.</summary>
