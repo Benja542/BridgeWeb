@@ -47,6 +47,9 @@ passer til meldingerne og spillet indtil nu, løser dem double dummy og vælger
 kortet med den bedste gennemsnitlige score. Mellem lige gode kort markeres der
 på makkers udspil: **lavt opfordrer, højt afviser**. Siden kan lægges på hjemmeskærmen og virker uden net.
 
+Under *Indstillinger* vælges tema: *Som enheden* (standard; følger telefonens
+eller computerens lyse/mørke tema), *Lys* eller *Mørk*. Valget gemmes på enheden.
+
 **Bordet** starter tomt. Tryk *Giv kort*, så blandes et spil, fordeles på nord,
 øst, syd og vest, og systemet melder hele forløbet igennem. Under meldeskemaet
 står begrundelsen for hver enkelt melding.

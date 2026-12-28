@@ -1,4 +1,5 @@
 :root {
+    color-scheme: light;
     --bg: #eef1ed;
     --flade: #ffffff;
     --kant: #d5dcd5;
@@ -23,28 +24,28 @@
     --skygge: 0 1px 2px rgba(16, 24, 32, .06), 0 4px 12px rgba(16, 24, 32, .06);
 }
 
-@media (prefers-color-scheme: dark) {
-    :root {
-        --bg: #12171d;
-        --flade: #1a212a;
-        --kant: #2d3742;
-        --tekst: #e8edf2;
-        --dæmpet: #9aa8b6;
-        --accent: #3fa87a;
-        --accent-tekst: #08130e;
-        --filt: #1b4d39;
-        --filtflade: radial-gradient(ellipse at 50% 40%, #236e49 0%, #1a5a3b 55%, #11412a 100%);
-        --trae: linear-gradient(155deg, #6e4a2e 0%, #4a2d18 45%, #2b1a0c 100%);
-        --topbar: #0f2b1f;
-        --roed: #ef7a6d;
-        --sort: #e8edf2;
-        --spar: #e8edf2;
-        --hjerter: #ff7b72;
-        --ruder: #ffa657;
-        --kloer: #56d364;
-        --fejl: #ef7a6d;
-        --skygge: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .3);
-    }
+/* Mørkt tema: valgt under Indstillinger, eller som enheden (js/tema.js sætter data-tema). */
+:root[data-tema="moerk"] {
+    color-scheme: dark;
+    --bg: #12171d;
+    --flade: #1a212a;
+    --kant: #2d3742;
+    --tekst: #e8edf2;
+    --dæmpet: #9aa8b6;
+    --accent: #3fa87a;
+    --accent-tekst: #08130e;
+    --filt: #1b4d39;
+    --filtflade: radial-gradient(ellipse at 50% 40%, #236e49 0%, #1a5a3b 55%, #11412a 100%);
+    --trae: linear-gradient(155deg, #6e4a2e 0%, #4a2d18 45%, #2b1a0c 100%);
+    --topbar: #0f2b1f;
+    --roed: #ef7a6d;
+    --sort: #e8edf2;
+    --spar: #e8edf2;
+    --hjerter: #ff7b72;
+    --ruder: #ffa657;
+    --kloer: #56d364;
+    --fejl: #ef7a6d;
+    --skygge: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .3);
 }
 
 * {
@@ -1775,6 +1776,40 @@ label {
     width: 1.15rem;
     height: 1.15rem;
     accent-color: var(--accent);
+}
+
+/* Indstillinger */
+.indstilling {
+    max-width: 36rem;
+    margin: 0 0 1rem;
+    padding: .75rem 1.1rem 1rem;
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    background: var(--flade);
+    box-shadow: var(--skygge);
+}
+
+.indstilling legend {
+    padding: 0 .35rem;
+    font-weight: 600;
+}
+
+.indstilling__valg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.5rem;
+}
+
+.indstilling__valg .valg {
+    color: var(--tekst);
+    font-size: 1rem;
+    cursor: pointer;
+}
+
+.indstilling__hjaelp {
+    margin: .25rem 0 0;
+    color: var(--dæmpet);
+    font-size: .875rem;
 }
 
 .spilnummer {
