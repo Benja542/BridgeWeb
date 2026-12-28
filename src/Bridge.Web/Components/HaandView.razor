@@ -13,6 +13,14 @@
         <span class="haand__hp" title="Honnørpoint">@Hånd.Honnørpoint HP</span>
     </div>
 
+    @if (SomKort)
+    {
+        <div class="haand__filt">
+            <KortVifte Kort="Hånd.Kort" />
+        </div>
+    }
+    else
+    {
     <div class="haand__kuloerer">
         @foreach (var farve in Kortvisning.Visningsrækkefølge)
         {
@@ -37,6 +45,7 @@
             </div>
         }
     </div>
+    }
 
     @if (VisFordeling)
     {
@@ -59,6 +68,10 @@
 
     [Parameter]
     public bool VisFordeling { get; set; }
+
+    /// <summary>Vis hånden som en vifte af spillekort på filt i stedet for et diagram.</summary>
+    [Parameter]
+    public bool SomKort { get; set; }
 
     /// <summary>Siden er i zonen; markeres med rødt og teksten "I zonen".</summary>
     [Parameter]

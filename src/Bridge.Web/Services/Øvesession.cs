@@ -27,7 +27,20 @@ public sealed record Meldelinje(
 /// </summary>
 public sealed class Øvesession
 {
+    /// <summary>Pause før hver af systemets meldinger vises, så de kommer én ad gangen.</summary>
+    public static readonly TimeSpan Meldepause = TimeSpan.FromMilliseconds(700);
+
     private readonly List<Meldelinje> linjer = [];
+    private CancellationTokenSource? visning;
+
+    /// <summary>Sker hver gang en af systemets meldinger bliver vist.</summary>
+    public event Action? Ændret;
+
+    /// <summary>Antal meldinger der er vist indtil nu; systemets vises én ad gangen.</summary>
+    public int Vist { get; private set; }
+
+    /// <summary>Systemets meldinger er ved at blive vist; eleven må vente.</summary>
+    public bool ViserMeldinger => Auktion is { } a && Vist < a.Poster.Count;
 
     public Position Elev { get; } = Position.Syd;
 
@@ -90,7 +103,7 @@ public sealed class Øvesession
     /// </summary>
     public void Meld(Melding valgt)
     {
-        if (Auktion is not { ErSluttet: false } auktion || auktion.ITur != Elev || !auktion.ErLovlig(valgt))
+        if (ViserMeldinger || Auktion is not { ErSluttet: false } auktion || auktion.ITur != Elev || !auktion.ErLovlig(valgt))
         {
             return;
         }
@@ -106,6 +119,7 @@ public sealed class Øvesession
             Rigtige++;
         }
 
+        int egen = auktion.Poster.Count;
         auktion.Meld(valgt);
         linjer.Add(rigtig
             ? new Meldelinje(Elev, valgt, systemets.Forklaring, FraEleven: true)
@@ -113,6 +127,7 @@ public sealed class Øvesession
                 new Systemforslag(systemets.Melding, systemets.Forklaring)));
 
         KørIndtilMinTur();
+        VisMeldinger(egen + 1);
     }
 
     /// <summary>
@@ -147,6 +162,7 @@ public sealed class Øvesession
 
         Auktion = auktion;
         Seneste = null;
+        VisMeldinger(auktion.Poster.Count);
     }
 
     /// <summary>Sætter statistikken, fx fra det der er gemt i browseren.</summary>
@@ -166,6 +182,7 @@ public sealed class Øvesession
     {
         Givning = null;
         Auktion = null;
+        VisMeldinger(0);
         Seneste = null;
         Seed = null;
         Zone = Zone.Ingen;
@@ -184,6 +201,38 @@ public sealed class Øvesession
         linjer.Clear();
 
         KørIndtilMinTur();
+        VisMeldinger(0);
+    }
+
+    /// <summary>Viser de første <paramref name="fra"/> meldinger med det samme og resten én ad gangen.</summary>
+    private void VisMeldinger(int fra)
+    {
+        visning?.Cancel();
+        visning = null;
+        Vist = fra;
+
+        if (ViserMeldinger)
+        {
+            visning = new CancellationTokenSource();
+            _ = VisAsync(visning.Token);
+        }
+    }
+
+    private async Task VisAsync(CancellationToken token)
+    {
+        try
+        {
+            while (Auktion is { } auktion && Vist < auktion.Poster.Count)
+            {
+                await Task.Delay(Meldepause, token);
+                Vist++;
+                Ændret?.Invoke();
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Nyt spil eller fortrudt.
+        }
     }
 
     private void KørIndtilMinTur()

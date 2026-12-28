@@ -1,0 +1,99 @@
+@* Bordet: de fire hænder rundt om stikket. Bruges både under spillet og i gennemspilningen. *@
+<div class="spilbord @Klasse" id="spilbord">
+    @foreach (var position in Positioner.Alle)
+    {
+        bool iTur = !Spil.ErFærdigt && Spil.ITur == position;
+
+        <div class="spilbord__@Område(position)">
+            <SpilHaandView Navn="@Navnet(position)" Rolle="@Rolle(position)"
+                           Kort="Spil.Hånd(position)" Åben="Åben(position)" ITur="iTur"
+                           Klikbare="@(iTur ? Klikbare : [])" Bekræft="Bekræft" OnVælg="OnVælg"
+                           Markeret="Markeret" />
+        </div>
+    }
+
+    <div class="spilbord__midte">
+        <div class="stik" role="group" aria-label="@(Spil.AktueltStik.Count > 0 || Spil.SidsteStik is null ? "Aktuelt stik" : "Sidste stik")">
+            @foreach (var position in Positioner.Alle)
+            {
+                <div class="stik__plads stik__plads--@Område(position) @(VinderFra() == position ? "stik__plads--vinder" : null)">
+                    @if (KortFra(position) is { } k)
+                    {
+                        <KortView @key="k" Kort="k" Klasse="kort--stik" />
+                    }
+                </div>
+            }
+            <span class="stik__nr">Stik @Stiknummer</span>
+        </div>
+        <p class="stikstilling">
+            <span>N/S <strong>@Spil.StikFor(Position.Nord)</strong></span>
+            <span>Ø/V <strong>@Spil.StikFor(Position.Øst)</strong></span>
+        </p>
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Spilforløb Spil { get; set; } = default!;
+
+    /// <summary>Hvilke hænder der vises med billedsiden opad.</summary>
+    [Parameter, EditorRequired]
+    public Func<Position, bool> Åben { get; set; } = _ => true;
+
+    /// <summary>Kort der kan klikkes på i den hånd der har tur.</summary>
+    [Parameter]
+    public IReadOnlyList<Kort> Klikbare { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<Kort> OnVælg { get; set; }
+
+    /// <summary>Kræv to tryk for at spille et kort (berøringsskærme).</summary>
+    [Parameter]
+    public bool Bekræft { get; set; }
+
+    /// <summary>Kortet der spilles næste gang, i en gennemspilning.</summary>
+    [Parameter]
+    public Kort? Markeret { get; set; }
+
+    [Parameter]
+    public string? Klasse { get; set; }
+
+    public static string Område(Position position) => position switch
+    {
+        Position.Nord => "nord",
+        Position.Øst => "oest",
+        Position.Syd => "syd",
+        _ => "vest",
+    };
+
+    private static string Navnet(Position position) =>
+        position == Kortspilsession.Bruger ? $"{position.Navn()} (dig)" : position.Navn();
+
+    private string? Rolle(Position position) =>
+        position == Spil.Kontrakt.Spilfører ? "Spilfører" : position == Spil.Kontrakt.Blind ? "Blind" : null;
+
+    private Kort? KortFra(Position position)
+    {
+        var kilde = Spil.AktueltStik.Count > 0
+            ? Spil.AktueltStik
+            : Spil.SidsteStik?.Kort ?? [];
+
+        foreach (var spillet in kilde)
+        {
+            if (spillet.Position == position)
+            {
+                return spillet.Kort;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Det stik der står på bordet: det igangværende, ellers det sidst vundne.</summary>
+    private int Stiknummer => Spil.AktueltStik.Count > 0 || Spil.Afsluttede.Count == 0
+        ? Spil.Afsluttede.Count + 1
+        : Spil.Afsluttede.Count;
+
+    /// <summary>Vinderen af det stik der står på bordet, når det er færdigt.</summary>
+    private Position? VinderFra() => Spil.AktueltStik.Count == 0 ? Spil.SidsteStik?.Vinder : null;
+}

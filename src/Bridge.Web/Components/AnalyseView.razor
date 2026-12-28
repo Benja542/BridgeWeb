@@ -20,6 +20,10 @@
                 − computer hos jer @computerens + modparten @gaver
             </p>
 
+            <div class="handlinger">
+                <button type="button" class="knap knap--lille" @onclick="() => VisBedste(0)">Se det optimale spil</button>
+            </div>
+
             @if (dine.Count == 0)
             {
                 <p>Ingen af dine kort kostede stik.</p>
@@ -35,7 +39,10 @@
                                 <strong>@Kort(f.Kort)</strong> kostede @f.Tab stik.
                                 Bedst: @string.Join(" ", f.Bedste.Select(Kort))
                             </span>
-                            <button type="button" class="knap knap--lille" @onclick="() => SpilOm(f.Stik)">Spil om herfra</button>
+                            <span class="fejlliste__knapper">
+                                <button type="button" class="knap knap--lille" @onclick="() => VisBedste(f.Nummer)">Se bedste spil herfra</button>
+                                <button type="button" class="knap knap--lille" @onclick="() => SpilOm(f.Stik)">Spil om herfra</button>
+                            </span>
                         </li>
                     }
                 </ul>
@@ -49,8 +56,11 @@
                         @foreach (var f in a.Fejl.Except(dine))
                         {
                             <li>
-                                Stik @f.Stik, @f.Position.Navn().ToLowerInvariant(): @Kort(f.Kort) (@f.Tab stik).
-                                Bedst: @string.Join(" ", f.Bedste.Select(Kort))
+                                <span>
+                                    Stik @f.Stik, @f.Position.Navn().ToLowerInvariant(): @Kort(f.Kort) (@f.Tab stik).
+                                    Bedst: @string.Join(" ", f.Bedste.Select(Kort))
+                                </span>
+                                <button type="button" class="knap knap--lille" @onclick="() => VisBedste(f.Nummer)">Se bedste spil herfra</button>
                             </li>
                         }
                     </ul>
@@ -176,9 +186,15 @@
     [Parameter]
     public EventCallback<int> OnSpilOm { get; set; }
 
+    /// <summary>Vis det optimale spil efter så mange af jeres kort.</summary>
+    [Parameter]
+    public EventCallback<int> OnVisBedste { get; set; }
+
     private Analysesession Analyse => Parti.Analyse;
 
     private Task SpilOm(int stik) => OnSpilOm.InvokeAsync(stik);
+
+    private Task VisBedste(int nummer) => OnVisBedste.InvokeAsync(nummer);
 
     private void SkiftFilter(ChangeEventArgs e)
     {

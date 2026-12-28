@@ -11,12 +11,15 @@
         </tr>
     </thead>
     <tbody>
-        @foreach (var runde in Auktion.Runder())
+        @for (int række = 0; række < Rækker; række++)
         {
             <tr>
-                @foreach (var celle in runde)
+                @for (int plads = 0; plads < 4; plads++)
                 {
-                    <td class="@(celle?.Position == Fremhæv ? "auktion__mig" : null)">
+                    int i = række * 4 + plads - (int)Auktion.Giver;
+                    Meldingspost? celle = i >= 0 && i < Synlig.Poster.Count ? Synlig.Poster[i] : null;
+
+                    <td class="@((Position)plads == Fremhæv ? "auktion__mig" : null)">
                         @if (celle is { } post)
                         {
                             var melding = post.Melding;
@@ -31,6 +34,10 @@
                                 <span class="bud bud--anden">@melding.ToString()</span>
                             }
                         }
+                        else if (Tænker && i == Synlig.Poster.Count)
+                        {
+                            <span class="bud bud--taenker" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span>
+                        }
                         else
                         {
                             <span class="visuelt-skjult">ingen melding</span>
@@ -42,10 +49,10 @@
     </tbody>
 </table>
 
-@if (Auktion.ErSluttet)
+@if (Synlig.ErSluttet)
 {
     <p class="kontrakt">
-        @if (Auktion.Kontrakt is { } kontrakt)
+        @if (Synlig.Kontrakt is { } kontrakt)
         {
             <span>Kontrakt: <strong>@kontrakt.Trin<span class="@Kortvisning.CssKlasse(kontrakt.Farve)">@kontrakt.Farve.Symbol()</span></strong>
                 @(kontrakt.Dobling == Dobling.Kontret ? " kontret" : null)@(kontrakt.Dobling == Dobling.Redoblet ? " redoblet" : null)
@@ -66,8 +73,35 @@
     [Parameter]
     public Position? Fremhæv { get; set; }
 
+    /// <summary>Vis kun de første meldinger; resten er ikke nået frem endnu.</summary>
+    [Parameter]
+    public int? Vist { get; set; }
+
+    private Auktion Synlig { get; set; } = default!;
+
+    /// <summary>Der kommer flere meldinger: den næste i rækken tænker.</summary>
+    private bool Tænker => Synlig.Poster.Count < Auktion.Poster.Count;
+
+    private int Rækker => ((int)Auktion.Giver + Synlig.Poster.Count + (Tænker ? 1 : 0) + 3) / 4;
+
+    protected override void OnParametersSet()
+    {
+        if (Vist is not { } antal || antal >= Auktion.Poster.Count)
+        {
+            Synlig = Auktion;
+            return;
+        }
+
+        Synlig = new Auktion(Auktion.Giver);
+
+        foreach (var post in Auktion.Poster.Take(Math.Max(0, antal)))
+        {
+            Synlig.Meld(post.Melding);
+        }
+    }
+
     private string SidsteMelding =>
-        Auktion.Poster.Count > 0
-            ? $"{Auktion.Poster[^1].Position.Navn()} meldte {Auktion.Poster[^1].Melding.Tekst}"
+        Synlig.Poster.Count > 0
+            ? $"{Synlig.Poster[^1].Position.Navn()} meldte {Synlig.Poster[^1].Melding.Tekst}"
             : string.Empty;
 }

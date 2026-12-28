@@ -40,12 +40,12 @@ else
             @if (!Parti.PassetUd)
             {
                 <div class="parti__bord">
-                    <HaandView Navn="Syd (dig)" Hånd="givning[Position.Syd]"
+                    <HaandView Navn="Syd (dig)" Hånd="givning[Position.Syd]" SomKort="true"
                                IZonen="meldinger.Zone.ErIZonen(Position.Syd)" />
                 </div>
             }
             <div class="parti__side">
-                <AuktionView Auktion="auktion" Fremhæv="Position.Syd" />
+                <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Vist="meldinger.Vist" />
 
                 @if (meldinger.MinTur)
                 {
@@ -53,9 +53,9 @@ else
                     {
                         <button type="button" class="knap knap--lille" @onclick="Parti.Fortryd">Fortryd</button>
                     }
-                    <MeldingVælger Auktion="auktion" PåValg="Parti.Meld" />
+                    <MeldingVælger Auktion="auktion" PåValg="Parti.Meld" Låst="meldinger.ViserMeldinger" />
                 }
-                else if (auktion is { ErSluttet: true, ErPassetUd: false })
+                else if (auktion is { ErSluttet: true, ErPassetUd: false } && !meldinger.ViserMeldinger)
                 {
                     <div class="handlinger">
                         <button type="button" class="knap knap--primaer" @onclick="SpilKortene">Spil kortene</button>
@@ -80,7 +80,7 @@ else
         @if (Parti.ErSlut)
         {
             <div class="parti__analyse">
-                <AnalyseView Parti="Parti" OnSpilOm="SpilOm" />
+                <AnalyseView Parti="Parti" OnSpilOm="SpilOm" OnVisBedste="VisBedste" />
 
                 <details class="kasse">
                     <summary>Alle fire hænder</summary>
@@ -210,6 +210,12 @@ else
     {
         visBordet = true;
         Parti.SpilOmFra(stik);
+    }
+
+    private void VisBedste(int nummer)
+    {
+        visBordet = true;
+        Parti.Kort.Gennemspil.VisOptimalt(nummer);
     }
 
     private async Task SkiftModspil(ChangeEventArgs e)

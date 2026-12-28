@@ -1,5 +1,6 @@
 @page "/oev"
 @inject Øvesession Session
+@implements IDisposable
 
 <PageTitle>Bridge — øv meldinger</PageTitle>
 
@@ -40,7 +41,7 @@ else
 
     <div class="oev">
         <div class="oev__hand">
-            <HaandView Navn="Syd" Hånd="Session.MinHånd!" Rolle="Dig" Fremhævet="true" VisFordeling="true"
+            <HaandView Navn="Syd" Hånd="Session.MinHånd!" Rolle="Dig" Fremhævet="true" VisFordeling="true" SomKort="true"
                        IZonen="Session.Zone.ErIZonen(Position.Syd)" />
             <p class="oev__noegletal">
                 @Session.MinHånd!.Honnørpoint honnørpoint ·
@@ -52,7 +53,7 @@ else
         </div>
 
         <div class="oev__auktion">
-            <AuktionView Auktion="auktion" Fremhæv="Session.Elev" />
+            <AuktionView Auktion="auktion" Fremhæv="Session.Elev" Vist="Session.Vist" />
         </div>
     </div>
 
@@ -76,9 +77,9 @@ else
     @if (Session.MinTur)
     {
         <h2>Din melding</h2>
-        <MeldingVælger Auktion="auktion" PåValg="Meld" />
+        <MeldingVælger Auktion="auktion" PåValg="Meld" Låst="Session.ViserMeldinger" />
     }
-    else if (Session.ErSluttet)
+    else if (Session.ErSluttet && !Session.ViserMeldinger)
     {
         <h2>Spillet er meldt færdigt</h2>
 
@@ -133,6 +134,12 @@ else
 
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
+
+    protected override void OnInitialized() => Session.Ændret += Opdater;
+
+    public void Dispose() => Session.Ændret -= Opdater;
+
+    private void Opdater() => _ = InvokeAsync(StateHasChanged);
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

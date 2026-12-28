@@ -1,0 +1,51 @@
+@* Ét spillekort: værdi og farve i hjørnet, et stort farvetegn nederst. *@
+@if (OnKlik.HasDelegate)
+{
+    <button type="button" class="@Klasser" aria-label="@Etiket" @onclick="() => OnKlik.InvokeAsync(Kort)">@Indhold</button>
+}
+else
+{
+    <span class="@Klasser" role="img" aria-label="@Etiket">@Indhold</span>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Kort Kort { get; set; }
+
+    /// <summary>Kan klikkes; uden denne er kortet kun et billede.</summary>
+    [Parameter]
+    public EventCallback<Kort> OnKlik { get; set; }
+
+    /// <summary>Løftet: næste tryk spiller kortet.</summary>
+    [Parameter]
+    public bool Valgt { get; set; }
+
+    /// <summary>Kan ikke spilles lige nu.</summary>
+    [Parameter]
+    public bool Inaktiv { get; set; }
+
+    /// <summary>Det kort der spilles næste gang i en gennemspilning.</summary>
+    [Parameter]
+    public bool Markeret { get; set; }
+
+    /// <summary>Ekstra CSS-klasser, fx kort--stik.</summary>
+    [Parameter]
+    public string? Klasse { get; set; }
+
+    private string Klasser => string.Join(' ', new[]
+    {
+        "kort kort--spil",
+        Kortvisning.CssKlasse(Kort.Farve),
+        OnKlik.HasDelegate ? "kort--aktiv" : null,
+        Valgt ? "kort--valgt" : null,
+        Inaktiv ? "kort--inaktiv" : null,
+        Markeret ? "kort--naeste" : null,
+        Klasse,
+    }.Where(k => k is not null));
+
+    private string Etiket => OnKlik.HasDelegate
+        ? $"{(Valgt ? "Bekræft" : "Spil")} {Kortvisning.Kortnavn(Kort)}"
+        : Markeret ? $"{Kortvisning.Kortnavn(Kort)}, spilles næste gang" : Kortvisning.Kortnavn(Kort);
+
+    private RenderFragment Indhold => @<text><span class="kort__vaerdi">@Kort.Værdi.Tekst()</span><span class="kort__farve" aria-hidden="true">@Kort.Farve.Symbol()</span><span class="kort__pip" aria-hidden="true">@Kort.Farve.Symbol()</span></text>;
+}

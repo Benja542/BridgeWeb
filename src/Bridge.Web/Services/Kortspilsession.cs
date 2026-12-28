@@ -7,23 +7,34 @@ namespace Bridge.Web.Services;
 /// Kortspillet på bordet. Brugeren sidder syd og spiller selv de kort, som er
 /// hans: spiller nord/syd kontrakten, både som spilfører og blind; ellers kun syd.
 /// Computeren spiller resten med en kort pause mellem kortene, uden at blokere.
+/// Brugeren kan fortryde tilbage til sit seneste valg: sit sidste kort, eller
+/// dér hvor han lod computeren spille resten.
 /// </summary>
 public sealed class Kortspilsession
 {
     public const Position Bruger = Position.Syd;
 
-    /// <summary>Pause før computerens kort.</summary>
-    public static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(400);
+    /// <summary>Pause før computerens kort; den varierer lidt, som ved et rigtigt bord.</summary>
+    public static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(700);
 
     /// <summary>Længere pause lige efter et stik, så det kan nå at blive set.</summary>
-    public static readonly TimeSpan PauseEfterStik = TimeSpan.FromMilliseconds(900);
+    public static readonly TimeSpan PauseEfterStik = TimeSpan.FromMilliseconds(1400);
+
+    /// <summary>Når computeren spiller resten, går det hurtigere, men ikke på et øjeblik.</summary>
+    public static readonly TimeSpan HurtigPause = TimeSpan.FromMilliseconds(350);
+
+    public static readonly TimeSpan HurtigPauseEfterStik = TimeSpan.FromMilliseconds(850);
 
     private readonly IDoubleDummy? dd;
     private readonly Simuleringsspiller? robot;
     private readonly List<Kort> spillede = [];
     private readonly HashSet<int> brugerkort = [];
 
+    // Antal spillede kort, hver gang brugeren lod computeren spille resten.
+    private readonly SortedSet<int> overdragelser = [];
+
     private Kortgivning? givning;
+    private Auktion? auktion;
     private CancellationTokenSource? annullering;
     private bool kører;
     private bool hurtig;
@@ -32,12 +43,20 @@ public sealed class Kortspilsession
     {
         this.dd = dd;
         robot = dd is null ? null : new Simuleringsspiller(dd);
+        Gennemspil = new Gennemspilning(dd);
+        Gennemspil.Ændret += () => Ændret?.Invoke();
     }
 
     /// <summary>Sker hver gang spillet har ændret sig, så visningen kan tegnes igen.</summary>
     public event Action? Ændret;
 
+    /// <summary>Sker når spillet startes, også forfra eller fra et tidligere kort.</summary>
+    public event Action? Startet;
+
     public Spilforløb? Spil { get; private set; }
+
+    /// <summary>Gennemgangen af spillet, når det er slut: jeres kort eller det optimale spil.</summary>
+    public Gennemspilning Gennemspil { get; }
 
     private Zone zone;
 
@@ -66,7 +85,17 @@ public sealed class Kortspilsession
             ? position.SammeSide(Bruger)
             : position == Bruger);
 
-    public bool ErBrugersTur => Spil is { ErFærdigt: false } spil && ErBrugerstyret(spil.ITur);
+    public bool ErBrugersTur => !hurtig && Spil is { ErFærdigt: false } spil && ErBrugerstyret(spil.ITur);
+
+    /// <summary>Computeren er ved at spille resten af kortene.</summary>
+    public bool SpillerResten => hurtig && Spil is { ErFærdigt: false };
+
+    /// <summary>Er der et valg at gå tilbage til?</summary>
+    public bool KanFortryde => Spil is not null && Fortrydmål is not null;
+
+    // Brugerens seneste valg: før hans sidste kort, eller hvor han overlod resten til computeren.
+    private int? Fortrydmål =>
+        brugerkort.Concat(overdragelser).Where(i => i <= spillede.Count).Select(i => (int?)i).Max();
 
     /// <summary>Kort brugeren kan klikke på lige nu.</summary>
     public IReadOnlyList<Kort> KlikbareKort =>
@@ -89,9 +118,11 @@ public sealed class Kortspilsession
         int[] valgte = [.. (forspillerBrugerkort ?? []).Where(i => i < tidligere.Length)];
 
         Afslut();
+        Startet?.Invoke();
 
         zone = spilZone;
         givning = nyGivning;
+        this.auktion = auktion;
         Spil = new Spilforløb(nyGivning, auktion);
 
         foreach (var kort in tidligere)
@@ -102,6 +133,7 @@ public sealed class Kortspilsession
 
         brugerkort.UnionWith(valgte);
         hurtig = false;
+        StartGennemspil(Spil);
         annullering = new CancellationTokenSource();
 
         Ændret?.Invoke();
@@ -118,8 +150,11 @@ public sealed class Kortspilsession
         hurtig = false;
         Spil = null;
         givning = null;
+        auktion = null;
         spillede.Clear();
         brugerkort.Clear();
+        overdragelser.Clear();
+        Gennemspil.Nulstil();
         Ændret?.Invoke();
     }
 
@@ -145,15 +180,72 @@ public sealed class Kortspilsession
             return Task.CompletedTask;
         }
 
+        overdragelser.Add(spillede.Count);
         hurtig = true;
+        Ændret?.Invoke();
         return KørAsync(kilde.Token);
+    }
+
+    /// <summary>Stopper "spil resten": computeren holder inde, når det er brugerens tur.</summary>
+    public void Stop()
+    {
+        if (hurtig)
+        {
+            hurtig = false;
+            Ændret?.Invoke();
+        }
+    }
+
+    /// <summary>Går tilbage til brugerens seneste valg og spiller videre derfra.</summary>
+    public void Fortryd()
+    {
+        if (Fortrydmål is { } mål)
+        {
+            SpilVidereFra(mål, spillede.Take(mål).ToList());
+        }
+    }
+
+    /// <summary>
+    /// Spiller videre efter de første kort i <paramref name="forspil"/>, fx en
+    /// stilling fra gennemspilningen. Brugerens tidligere valg tæller med, så
+    /// længe kortene er de samme som i spillet.
+    /// </summary>
+    public void SpilVidereFra(IReadOnlyList<Kort> forspil) => SpilVidereFra(forspil.Count, forspil);
+
+    private void SpilVidereFra(int antal, IReadOnlyList<Kort> forspil)
+    {
+        if (givning is not { } g || auktion is not { } a)
+        {
+            return;
+        }
+
+        int fælles = 0;
+        while (fælles < antal && fælles < spillede.Count && forspil[fælles] == spillede[fælles])
+        {
+            fælles++;
+        }
+
+        // Overdragelser før stedet bevares; den man går tilbage til, er brugt.
+        int[] tidligere = [.. overdragelser.Where(i => i < Math.Min(fælles, antal))];
+        Start(g, a, zone, forspil.Take(antal).ToList(), brugerkort.Where(i => i < fælles).ToList());
+        overdragelser.UnionWith(tidligere);
+        Ændret?.Invoke();
     }
 
     private void Læg(Spilforløb spil, Kort kort)
     {
         spil.Spil(kort);
         spillede.Add(kort);
+        StartGennemspil(spil);
         Ændret?.Invoke();
+    }
+
+    private void StartGennemspil(Spilforløb spil)
+    {
+        if (spil is { ErFærdigt: true, Auktion: { } auktion } && givning is { } g)
+        {
+            Gennemspil.Start(g, auktion, spillede);
+        }
     }
 
     // Spiller computerens kort ét ad gangen, til det er brugerens tur eller spillet er slut.
@@ -173,11 +265,7 @@ public sealed class Kortspilsession
                 && (hurtig || !ErBrugerstyret(spil.ITur)))
             {
                 // Pausen løber samtidig med at robotten tænker.
-                var pause = hurtig
-                    ? Task.CompletedTask
-                    : Task.Delay(spil.AktueltStik.Count == 0 && spil.Afsluttede.Count > 0
-                        ? PauseEfterStik
-                        : Pause, token);
+                var pause = Task.Delay(Ventetid(efterStik: spil.AktueltStik.Count == 0 && spil.Afsluttede.Count > 0), token);
 
                 var kort = await ComputerkortAsync(spil, token);
                 await pause;
@@ -185,6 +273,12 @@ public sealed class Kortspilsession
                 if (token.IsCancellationRequested)
                 {
                     return;
+                }
+
+                // Stoppet undervejs: brugeren spiller selv sit kort.
+                if (!hurtig && ErBrugerstyret(spil.ITur))
+                {
+                    break;
                 }
 
                 Læg(spil, kort);
@@ -201,6 +295,20 @@ public sealed class Kortspilsession
                 kører = false;
             }
         }
+    }
+
+    /// <summary>Pausen før computerens kort, ±20 %, så rytmen ikke virker mekanisk.</summary>
+    private TimeSpan Ventetid(bool efterStik)
+    {
+        var grund = (hurtig, efterStik) switch
+        {
+            (true, true) => HurtigPauseEfterStik,
+            (true, false) => HurtigPause,
+            (false, true) => PauseEfterStik,
+            _ => Pause,
+        };
+
+        return grund * (0.8 + 0.4 * Random.Shared.NextDouble());
     }
 
     private async Task<Kort> ComputerkortAsync(Spilforløb spil, CancellationToken token)

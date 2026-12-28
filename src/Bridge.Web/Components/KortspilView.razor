@@ -14,53 +14,43 @@
 
     <p class="visuelt-skjult" role="status" aria-live="polite" aria-atomic="true">@Meddelelse(spil)</p>
 
-    <div class="spilbord" id="spilbord">
-        @foreach (var position in Positioner.Alle)
+    @if (spil.ErFærdigt && Session.Gennemspil.ErStartet)
+    {
+        @if (Session.Resultat is { } resultat)
         {
-            <div class="spilbord__@Område(position)">
-                <SpilHaandView Navn="@Navnet(position)" Rolle="@Rolle(kontrakt, position)"
-                               Kort="spil.Hånd(position)" Åben="ErÅben(spil, position)"
-                               ITur="@(!spil.ErFærdigt && spil.ITur == position)"
-                               Klikbare="Klikbare(spil, position)" Bekræft="touch"
-                               OnVælg="Session.SpilKortAsync" />
-            </div>
+            <p class="resultat" role="status">@resultat.Tekst</p>
         }
 
-        <div class="spilbord__midte">
-            <div class="stik" role="group" aria-label="Aktuelt stik">
-                @foreach (var position in Positioner.Alle)
-                {
-                    var kort = KortFra(spil, position);
-                    <div class="stik__plads stik__plads--@Område(position) @(VinderFra(spil) == position ? "stik__plads--vinder" : null)">
-                        @if (kort is { } k)
-                        {
-                            <span class="kort kort--spil kort--stik @Kortvisning.CssKlasse(k.Farve)" role="img"
-                                  aria-label="@position.Navn(): @Kortvisning.Kortnavn(k)">@k.Farve.Symbol()@k.Værdi.Tekst()</span>
-                        }
-                    </div>
-                }
-            </div>
-            <p class="stikstilling">
-                <span>N/S <strong>@spil.StikFor(Position.Nord)</strong></span>
-                <span>Ø/V <strong>@spil.StikFor(Position.Øst)</strong></span>
-            </p>
-            <p class="tael">@kontrakt · stik @Math.Min(13, spil.Afsluttede.Count + 1)</p>
-        </div>
-    </div>
-
-    @if (Session.Resultat is { } resultat)
-    {
-        <p class="resultat" role="status">@resultat.Tekst</p>
+        <GennemspilView Gennemspil="Session.Gennemspil">
+            <Handlinger>
+                <button type="button" class="knap" disabled="@(!Session.KanFortryde)" @onclick="Session.Fortryd"
+                        title="Tilbage til dit seneste valg: dit sidste kort, eller hvor du lod computeren spille">Fortryd</button>
+                <button type="button" class="knap" disabled="@(Session.Gennemspil.Trin >= 52)" @onclick="SpilSelvHerfra"
+                        title="Spil videre fra stillingen på bordet">Spil selv herfra</button>
+            </Handlinger>
+        </GennemspilView>
     }
     else
     {
-        <p class="tael" role="status">@Status(spil)</p>
-    }
+        <Spilbord Spil="spil" Åben="p => ErÅben(spil, p)" Klikbare="Session.KlikbareKort"
+                  OnVælg="Session.SpilKortAsync" Bekræft="touch" />
 
-    <div class="handlinger">
-        <button type="button" class="knap" disabled="@spil.ErFærdigt"
-                @onclick="Session.SpilRestenAsync">Lad computeren spille resten</button>
-    </div>
+        <p class="tael" role="status">@Status(spil)</p>
+
+        <div class="handlinger">
+            <button type="button" class="knap" disabled="@(!Session.KanFortryde)" @onclick="Session.Fortryd"
+                    title="Tilbage til dit seneste valg: dit sidste kort, eller hvor du lod computeren spille">Fortryd</button>
+            @if (Session.SpillerResten)
+            {
+                <button type="button" class="knap knap--primaer" @onclick="Session.Stop">Stop, jeg spiller selv</button>
+            }
+            else
+            {
+                <button type="button" class="knap" disabled="@spil.ErFærdigt"
+                        @onclick="Session.SpilRestenAsync">Lad computeren spille resten</button>
+            }
+        </div>
+    }
 }
 
 @code {
@@ -83,22 +73,11 @@
 
     private void Opdater() => _ = InvokeAsync(StateHasChanged);
 
-    private IReadOnlyList<Kort> Klikbare(Spilforløb spil, Position position) =>
-        !spil.ErFærdigt && spil.ITur == position ? Session.KlikbareKort : [];
-
-    private static string Område(Position position) => position switch
+    private void SpilSelvHerfra()
     {
-        Position.Nord => "nord",
-        Position.Øst => "oest",
-        Position.Syd => "syd",
-        _ => "vest",
-    };
-
-    private static string Navnet(Position position) =>
-        position == Kortspilsession.Bruger ? $"{position.Navn()} (dig)" : position.Navn();
-
-    private static string? Rolle(Spilkontrakt kontrakt, Position position) =>
-        position == kontrakt.Spilfører ? "Spilfører" : position == kontrakt.Blind ? "Blind" : null;
+        var gennemspil = Session.Gennemspil;
+        Session.SpilVidereFra(gennemspil.Kort.Take(gennemspil.Trin).ToList());
+    }
 
     private string Hvemspiller(Spilkontrakt kontrakt) =>
         kontrakt.ErSpilfører(Kortspilsession.Bruger)
@@ -112,30 +91,14 @@
         || position == spil.Kontrakt.Blind && spil.ErBlindAfsløret
         || spil.ErFærdigt;
 
-    private static Kort? KortFra(Spilforløb spil, Position position)
-    {
-        var kilde = spil.AktueltStik.Count > 0
-            ? spil.AktueltStik
-            : spil.SidsteStik?.Kort ?? [];
-
-        foreach (var spillet in kilde)
-        {
-            if (spillet.Position == position)
-            {
-                return spillet.Kort;
-            }
-        }
-
-        return null;
-    }
-
-    /// <summary>Vinderen af det stik der står på bordet, når det er færdigt.</summary>
-    private static Position? VinderFra(Spilforløb spil) =>
-        spil.AktueltStik.Count == 0 ? spil.SidsteStik?.Vinder : null;
-
     private string Status(Spilforløb spil)
     {
         var tur = spil.ITur;
+
+        if (Session.SpillerResten)
+        {
+            return $"Computeren spiller resten … {tur.Navn().ToLowerInvariant()} er ved at spille.";
+        }
 
         if (Session.ErBrugersTur)
         {

@@ -1,0 +1,129 @@
+@* Spillet gennemgået kort for kort, når det er slut: jeres kort eller det optimale spil. *@
+@{
+    var stilling = Gennemspil.Stilling();
+    var kort = Gennemspil.Kort;
+    var stikliste = Gennemspil.Stikliste();
+}
+
+<section class="gennemspil" aria-label="Gennemspilning">
+    @if (Gennemspil.KanOptimalt)
+    {
+        <div class="faner" role="group" aria-label="Vis">
+            <button type="button" class="fane" aria-pressed="@(Gennemspil.Optimalt ? "false" : "true")" @onclick="Gennemspil.VisJeres">Jeres spil</button>
+            <button type="button" class="fane" aria-pressed="@(Gennemspil.Optimalt ? "true" : "false")" @onclick="() => Gennemspil.VisOptimalt()">Optimalt spil</button>
+        </div>
+    }
+
+    <Spilbord Spil="stilling" Åben="_ => true" Markeret="Gennemspil.Næste" Klasse="spilbord--gennemspil" />
+
+    <div class="styr" role="group" aria-label="Gå gennem spillet">
+        <button type="button" class="knap styr__knap" aria-label="Til start" title="Til start"
+                disabled="@(Gennemspil.Trin == 0)" @onclick="() => Gennemspil.GåTil(0)">⏮</button>
+        <button type="button" class="knap styr__knap" aria-label="Forrige stik" title="Forrige stik"
+                disabled="@(Gennemspil.Trin == 0)" @onclick="Gennemspil.ForrigeStik">«</button>
+        <button type="button" class="knap styr__knap" aria-label="Forrige kort" title="Forrige kort"
+                disabled="@(Gennemspil.Trin == 0)" @onclick="Gennemspil.ForrigeKort">‹</button>
+        <span class="styr__trin" aria-live="polite">@Trintekst(stilling)</span>
+        <button type="button" class="knap styr__knap" aria-label="Næste kort" title="Næste kort"
+                disabled="@(Gennemspil.Trin >= kort.Count)" @onclick="Gennemspil.NæsteKort">›</button>
+        <button type="button" class="knap styr__knap" aria-label="Næste stik" title="Næste stik"
+                disabled="@(Gennemspil.Trin >= kort.Count)" @onclick="Gennemspil.NæsteStik">»</button>
+        <button type="button" class="knap styr__knap" aria-label="Til slut" title="Til slut"
+                disabled="@(Gennemspil.Trin >= kort.Count)" @onclick="() => Gennemspil.GåTil(kort.Count)">⏭</button>
+    </div>
+
+    <p class="gennemspil__tekst" role="status">
+        @Forklaring(stilling)
+        @if (Gennemspil.Optimalt && Gennemspil.Fra > 0)
+        {
+            <button type="button" class="knap knap--lille" @onclick="() => Gennemspil.VisOptimalt()">Optimalt fra start</button>
+        }
+    </p>
+
+    @if (Handlinger is not null)
+    {
+        <div class="handlinger handlinger--gennemspil">@Handlinger</div>
+    }
+
+    @if (stikliste.Count > 0)
+    {
+        <details class="stikliste">
+            <summary>Alle stik</summary>
+            <ol>
+                @for (int i = 0; i < stikliste.Count; i++)
+                {
+                    int nr = i + 1;
+                    var stik = stikliste[i];
+                    bool aktuelt = (Gennemspil.Trin + 3) / 4 == nr;
+                    bool jeres = Gennemspil.Optimalt && nr * 4 <= Gennemspil.Fra;
+
+                    <li class="@(aktuelt ? "stikliste--aktuelt" : null) @(jeres ? "stikliste--jeres" : null)">
+                        <button type="button" class="stikliste__knap" aria-current="@(aktuelt ? "step" : null)"
+                                @onclick="() => Gennemspil.GåTil(nr * 4)">
+                            <span class="stikliste__nr">@nr</span>
+                            @foreach (var spillet in stik.Kort)
+                            {
+                                <span class="stikliste__kort @(spillet.Position == stik.Vinder ? "stikliste__kort--vinder" : null)">
+                                    <span class="stikliste__hvem">@Bogstav(spillet.Position)</span><span class="@Kortvisning.CssKlasse(spillet.Kort.Farve)">@spillet.Kort.Farve.Symbol()@spillet.Kort.Værdi.Tekst()</span>
+                                </span>
+                            }
+                        </button>
+                    </li>
+                }
+            </ol>
+        </details>
+    }
+</section>
+
+@code {
+    [Parameter, EditorRequired]
+    public Gennemspilning Gennemspil { get; set; } = default!;
+
+    /// <summary>Knapper under afspilleren, fx Fortryd og Spil selv herfra.</summary>
+    [Parameter]
+    public RenderFragment? Handlinger { get; set; }
+
+    private static string Bogstav(Position position) => position.Navn()[..1];
+
+    private string Trintekst(Spilforløb stilling)
+    {
+        if (Gennemspil.Trin == 0)
+        {
+            return "Start";
+        }
+
+        int stik = (Gennemspil.Trin + 3) / 4;
+        int nr = (Gennemspil.Trin - 1) % 4 + 1;
+        return $"Stik {stik} · kort {nr}";
+    }
+
+    private string Forklaring(Spilforløb stilling)
+    {
+        var kontrakt = stilling.Kontrakt;
+        string spilfører = kontrakt.Spilfører.Navn().ToLowerInvariant();
+        int faktisk = Gennemspil.JeresStik;
+
+        if (!Gennemspil.Optimalt)
+        {
+            return Gennemspil.LinjeFra(0) is { } optimal
+                ? $"Jeres spil: {spilfører} fik {faktisk} stik. Med optimalt spil fra alle fire: {optimal.Stik}."
+                : $"Jeres spil: {spilfører} fik {faktisk} stik.";
+        }
+
+        if (Gennemspil.Fejl is { } fejl)
+        {
+            return $"Det optimale spil kunne ikke beregnes: {fejl}";
+        }
+
+        if (Gennemspil.Linje is not { } linje)
+        {
+            return $"Beregner det optimale spil … kort {Gennemspil.Fremskridt} af 52.";
+        }
+
+        string fra = linje.Fra == 0
+            ? "Alle fire spiller det bedste kort hver gang (alle kort synlige)"
+            : $"Jeres kort til og med stik {(linje.Fra + 3) / 4}, derefter det bedste kort hver gang";
+
+        return $"{fra}: {spilfører} får {linje.Stik} stik. I spillet fik {spilfører} {faktisk}.";
+    }
+}

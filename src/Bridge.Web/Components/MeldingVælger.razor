@@ -1,15 +1,16 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
 
-<div class="vaelger">
+<div class="vaelger @(Låst ? "vaelger--laast" : null)" aria-busy="@(Låst ? "true" : "false")">
     <div class="vaelger__andre">
         <button type="button" class="knap knap--primaer" aria-label="pas" aria-keyshortcuts="p"
+                disabled="@Låst"
                 @onclick="() => Vælg(Melding.Pas)">Pas</button>
         <button type="button" class="knap" aria-label="kontra" aria-keyshortcuts="x"
-                disabled="@(!Auktion.ErLovlig(Melding.Kontra))"
+                disabled="@(Låst || !Auktion.ErLovlig(Melding.Kontra))"
                 @onclick="() => Vælg(Melding.Kontra)">Kontra</button>
         <button type="button" class="knap" aria-label="redobling" aria-keyshortcuts="z"
-                disabled="@(!Auktion.ErLovlig(Melding.Redobling))"
+                disabled="@(Låst || !Auktion.ErLovlig(Melding.Redobling))"
                 @onclick="() => Vælg(Melding.Redobling)">Redobling</button>
     </div>
 
@@ -38,7 +39,7 @@
                         var bud = Melding.Bud(niveau, farve);
                         <td>
                             <button type="button" class="bud-knap @Kortvisning.CssKlasse(farve)"
-                                    disabled="@(!Auktion.ErLovlig(bud))"
+                                    disabled="@(Låst || !Auktion.ErLovlig(bud))"
                                     aria-label="@bud.Tekst"
                                     title="@bud.Tekst"
                                     @onclick="() => Vælg(bud)">
@@ -74,6 +75,10 @@
 
     [Parameter, EditorRequired]
     public EventCallback<Melding> PåValg { get; set; }
+
+    /// <summary>De andre melder stadig: intet kan vælges endnu.</summary>
+    [Parameter]
+    public bool Låst { get; set; }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -149,7 +154,7 @@
     };
 
     private Task Vælg(Melding melding) =>
-        Auktion.ErLovlig(melding) ? PåValg.InvokeAsync(melding) : Task.CompletedTask;
+        !Låst && Auktion.ErLovlig(melding) ? PåValg.InvokeAsync(melding) : Task.CompletedTask;
 
     public async ValueTask DisposeAsync()
     {

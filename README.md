@@ -21,6 +21,15 @@ analysen:
 
 - *Kunne du have taget flere stik?* Jeres stik mod double dummy, de af dine
   kort der kostede stik, hvad der var bedst, og *Spil om herfra*.
+- *Fortryd* under kortspillet går tilbage til dit seneste valg: før dit sidste
+  kort, eller dér hvor du lod computeren spille resten. *Stop* tager over igen,
+  mens computeren spiller. Computerens meldinger og kort kommer med små,
+  varierende pauser.
+- *Gennemspilning:* når spillet er slut, bliver bordet til en afspiller. Gå kort
+  for kort eller stik for stik gennem *Jeres spil* eller *Optimalt spil*, hvor
+  alle fire spiller det bedste kort double dummy, fra start eller fra et af
+  fejlkortene (*Se bedste spil herfra*). *Spil selv herfra* spiller videre fra
+  stillingen på bordet.
 - *Endte I i den rigtige kontrakt?* Jeres kontrakt mod systemets, par for den
   faktiske fordeling og P(hjem) og E[score] over 100 tilfældige Ø/V-fordelinger
   (N/S fast, evt. kun dem der passer til Ø/V's meldinger). Forskellen til den

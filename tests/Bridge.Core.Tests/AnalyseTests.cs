@@ -158,6 +158,58 @@ public class AnalyseTests
     }
 
     [Fact]
+    public async Task Det_optimale_spil_vælger_et_bedste_kort_hver_gang()
+    {
+        var givning = Kortgiver.Giv(1, Position.Syd);
+        var auktion = Auktion(Melding.Bud(1, Farve.UT), Melding.Pas, Melding.Pas, Melding.Pas);
+        var dd = new HøjtErBedst();
+
+        var linje = await Optimalspil.LavAsync(dd, givning, auktion, []);
+
+        Assert.Equal(0, linje.Fra);
+        Assert.Equal(52, linje.Kort.Count);
+        Assert.Equal(52, linje.Kort.Distinct().Count());
+
+        var spil = new Spilforløb(givning, auktion);
+        int valg = 0;
+
+        foreach (var kort in linje.Kort)
+        {
+            var lovlige = spil.LovligeKort();
+            Assert.Equal(lovlige.MaxBy(k => (k.Værdi, k.Farve)), kort);
+            valg += lovlige.Count > 1 ? 1 : 0;
+            spil.Spil(kort);
+        }
+
+        Assert.Equal(valg, dd.Kald);
+        Assert.Equal(spil.StikSpilfører, linje.Stik);
+    }
+
+    [Fact]
+    public async Task Det_optimale_spil_kan_tage_over_midt_i_spillet()
+    {
+        var givning = Kortgiver.Giv(2, Position.Syd);
+        var auktion = Auktion(Melding.Bud(1, Farve.UT), Melding.Pas, Melding.Pas, Melding.Pas);
+        var spil = new Spilforløb(givning, auktion);
+        var forspil = new List<Kort>();
+
+        for (int i = 0; i < 6; i++)
+        {
+            var kort = spil.LovligeKort()[0];
+            forspil.Add(kort);
+            spil.Spil(kort);
+        }
+
+        int sidst = 0;
+        var linje = await Optimalspil.LavAsync(new HøjtErBedst(), givning, auktion, forspil, n => sidst = n);
+
+        Assert.Equal(6, linje.Fra);
+        Assert.Equal(forspil, linje.Kort.Take(6));
+        Assert.Equal(52, linje.Kort.Count);
+        Assert.Equal(52, sidst);
+    }
+
+    [Fact]
     public void Perfekt_spil_vælger_et_af_de_bedste_kort()
     {
         var givning = Kortgiver.Giv(3, Position.Syd);
