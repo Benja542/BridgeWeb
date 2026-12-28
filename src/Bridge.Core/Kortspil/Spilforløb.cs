@@ -36,6 +36,22 @@ public sealed class Spilforløb
     {
     }
 
+    private Spilforløb(Spilforløb kilde, IReadOnlyDictionary<Position, IReadOnlyList<Kort>> andre)
+    {
+        Kontrakt = kilde.Kontrakt;
+        Auktion = kilde.Auktion;
+        aktuelt = [.. kilde.aktuelt];
+        stik = [.. kilde.stik];
+
+        foreach (var position in Positioner.Alle)
+        {
+            hænder[position] = andre.TryGetValue(position, out var kort) ? [.. kort.Order()] : [.. kilde.hænder[position]];
+        }
+    }
+
+    /// <summary>Samme stilling, men med andre kort på de angivne pladser — til simulering af skjulte hænder.</summary>
+    public Spilforløb MedHænder(IReadOnlyDictionary<Position, IReadOnlyList<Kort>> andre) => new(this, andre);
+
     public Spilkontrakt Kontrakt { get; }
 
     /// <summary>Meldingerne, hvis de er kendt — bruges af kortspilleren til at se makkers farver.</summary>

@@ -151,9 +151,8 @@
         <tr><th scope="col">Svar</th><th scope="col">Viser</th></tr>
     </thead>
     <tbody>
-        <tr><th scope="row">Farve billigst muligt</th><td>0-@(Grænser.DoblingSpring.Min - 1), normalt mindst firfarve</td></tr>
-        <tr><th scope="row">Spring i farve</th><td>@(Grænser.DoblingSpring), mindst firfarve</td></tr>
-        <tr><th scope="row">Dobbeltspring i farve</th><td>@(Grænser.DoblingSpring), mindst femfarve</td></tr>
+        <tr><th scope="row">Farve billigst muligt</th><td>0-@(Grænser.DoblingSpring.Min - 1), helst en umeldt farve</td></tr>
+        <tr><th scope="row">Spring i farve</th><td>@(Grænser.DoblingSpring), kun på 2-3-trinnet</td></tr>
         <tr><th scope="row">Spring til 4 i major</th><td>@(Grænser.SvarUdgang), mindst femfarve</td></tr>
         <tr><th scope="row">1UT</th><td>@(Grænser.SvarSvag) med hold i fjendens farve</td></tr>
         <tr><th scope="row">2UT</th><td>@(Grænser.SvarInviterende) med godt hold</td></tr>
@@ -249,6 +248,34 @@
     @(Grænser.CuebidUdgang)+. Et spring i støtte i konkurrence er spærrende og lades stå uden ekstra styrke.
 </p>
 
+<h2>Konventioner</h2>
+<table class="tabel">
+    <thead>
+        <tr><th scope="col">Situation</th><th scope="col">Aftale</th></tr>
+    </thead>
+    <tbody>
+        <tr><th scope="row">1♥/1♠ – dobbeltspring i ny farve</th><td><strong>Splinter:</strong> fire trumf, højst ét kort i farven (ikke esset) og @(Grænser.Splinter). Åbneren spørger om esser med @(Grænser.SplinterSlem)+ brugbare point.</td></tr>
+        <tr><th scope="row">1M – 2M – ny farve</th><td><strong>Udgangsforsøg</strong> med @(Grænser.Udgangsforsøg) (med fordeling): her mangles hjælp.</td></tr>
+        <tr><th scope="row">Tre meldte farver – den fjerde</th><td><strong>Fjerde farve</strong>, udgangskrav. Åbneren viser støtte, hold eller fordeling.</td></tr>
+        <tr><th scope="row">1UT-genmelding – 2♣</th><td><strong>Checkback</strong> med @(Grænser.CheckbackEtUt)+: trekortsstøtte og firkortshjerter?</td></tr>
+        <tr><th scope="row">2UT-genmelding – 3♣</th><td><strong>Checkback</strong> med @(Grænser.CheckbackToUt)+, udgangskrav.</td></tr>
+        <tr><th scope="row">Majoren aftalt på 3-trinnet – ny farve</th><td><strong>Kontrolmelding:</strong> es, konge, singleton eller renonce.</td></tr>
+        <tr><th scope="row">4UT – svar – 5UT</th><td><strong>Kongespørg</strong> efter alle nøglekort og trumfdamen.</td></tr>
+        <tr><th scope="row">2 i åbnerens farve / 2UT over en åbning</th><td><strong>Tofarvemelding</strong> (Michaels: begge majors over en minor, den anden major og en minor over en major; 2UT: de to laveste umeldte), mindst 5-5 og @(Grænser.Tofarve.Min)+ (@(Grænser.TofarveIZonen.Min)+ i zonen).</td></tr>
+        <tr><th scope="row">Makkers indmelding – cuebid</th><td>Tre korts støtte og invitation eller bedre.</td></tr>
+    </tbody>
+</table>
+<p>Et cuebid fra makker passes aldrig.</p>
+
+<h2>Spilføring og modspil</h2>
+<p>
+    Robotterne ser ikke de skjulte hænder. De trækker fordelinger, der passer til
+    meldingerne og spillet indtil nu, løser dem double dummy og vælger kortet med
+    den bedste gennemsnitlige score. Mellem lige gode kort markeres der på makkers
+    udspil: <strong>lavt opfordrer, højt afviser</strong>. <em>Perfekt modspil</em>
+    lader i stedet øst og vest se alle kort.
+</p>
+
 <h2>Genåbning</h2>
 <p>
     Efter 1x–(indmelding)–pas–pas, når indmeldingen er på højst 2-trinnet,
@@ -260,14 +287,12 @@
 
 <h2>Hvad systemet ikke kan</h2>
 <p>
-    Meldelogikken dækker åbning, indmelding, svar, genmelding og svarerens
-    genmelding, plus Stenberg, Stayman, overføringer, oplysningsdobling,
-    esspørgsmål og de faste forløb efter 2♣ og over modpartens UT. Længere ude i
-    forløbet bliver den bevidst forsigtig og passer hellere end at gætte. Der er
-    ingen kongespørgsmål efter 4UT eller spærremeldinger på 4-trinnet fra
-    svareren, og konkurrencemeldinger efter flere runders indblanding er holdt
-    enkle. Negativ dobling og cuebid dækker kun farveindmeldinger til og med 2♠
-    over en åbning på 1-trinnet. Efter 2♣ er der ingen trinsvar eller andre
-    konventioner end det positive svar. Gunst (kun zone) og matchpoint
-    indgår ikke.
+    Konventionerne gælder i uforstyrrede forløb (tofarvemeldinger og svar på
+    indmelding dog i konkurrence). Længere ude i forløbet bliver systemet bevidst
+    forsigtigt og passer hellere end at gætte. Der er ingen spærremeldinger på
+    4-trinnet fra svareren, ingen støttedoblinger eller responsive doblinger, og
+    konkurrencemeldinger efter flere runders indblanding er holdt enkle.
+    Robotterne læser ikke makkers markeringer. Negativ dobling og cuebid dækker
+    kun farveindmeldinger til og med 2♠ over en åbning på 1-trinnet. Efter 2♣ er
+    der ingen trinsvar. Gunst (kun zone) og matchpoint indgår ikke.
 </p>

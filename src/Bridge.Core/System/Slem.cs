@@ -9,6 +9,60 @@ public static class Slem
 {
     public static readonly Melding Esspørgsmål = Melding.Bud(4, Farve.UT);
 
+    public static readonly Melding Kongespørg = Melding.Bud(5, Farve.UT);
+
+    /// <summary>
+    /// 5UT og det følgende. Svaret er den billigste sidekonge under 6 i trumf,
+    /// ellers 6 i trumf; spørgeren melder storslem med mindst to sidekonger.
+    /// </summary>
+    public static Meldingsforslag? Kongeforløb(Meldekontekst k)
+    {
+        if (k.MakkersSeneste is not { ErBud: true } makkers || Trumf(k) is not { } trumf)
+        {
+            return null;
+        }
+
+        var sidefarver = Farver.Kulører.Where(f => f != trumf).ToList();
+        bool HarKonge(Farve f) => k.Hånd.IFarve(f).Any(c => c.Værdi == KortVærdi.Konge);
+
+        // Makker spørger efter konger (jeg har netop vist mine nøglekort).
+        if (makkers == Kongespørg && k.MitSidsteBud is { Trin: 5 } mit && mit.Farve.ErKulør())
+        {
+            foreach (var f in sidefarver.Where(HarKonge).OrderBy(f => f))
+            {
+                var bud = Melding.Bud(6, f);
+                if (bud < Melding.Bud(6, trumf) && k.Forslag(bud, $"Konge i {f.Navn()}.") is { } svar)
+                {
+                    return svar;
+                }
+            }
+
+            return k.Forslag(6, trumf, "Ingen sidekonge at vise under lilleslem.");
+        }
+
+        // Makker har svaret på mit kongespørgsmål.
+        if (k.MitSidsteBud == Kongespørg && makkers.Trin == 6)
+        {
+            var konger = sidefarver.Where(HarKonge).ToHashSet();
+            if (makkers.Farve != trumf && makkers.Farve.ErKulør())
+            {
+                konger.Add(makkers.Farve);
+            }
+
+            if (konger.Count >= (makkers.Farve == trumf ? 3 : 2)
+                && k.Forslag(7, trumf, $"Alle nøglekort, trumfdamen og {konger.Count} sidekonger. Meld storeslem.") is { } stor)
+            {
+                return stor;
+            }
+
+            return makkers.Farve == trumf
+                ? k.Pas("Lilleslem er nok.")
+                : k.Forslag(6, trumf, "Ikke nok til storeslem. Spil lilleslem.");
+        }
+
+        return null;
+    }
+
     /// <summary>Er makkers seneste melding et esspørgsmål med aftalt trumf?</summary>
     public static bool ErEsspørgsmål(Meldekontekst k) =>
         k.MakkersSeneste == Esspørgsmål && Trumf(k) is not null;
@@ -109,6 +163,14 @@ public static class Slem
             return slem;
         }
 
+        // Alle nøglekort og trumfdamen: spørg efter konger med storslem for øje.
+        bool dame = k.Hånd.HarTrumfdame(trumf) || svar.Farve == Farve.Spar;
+        if (ialt >= 5 && dame && k.Hånd.SamledePoint + Konkurrence.MakkersMinimum(k) >= Grænser.Kongespørg
+            && k.Forslag(Kongespørg, "Alle nøglekort og trumfdamen. 5UT spørger efter konger.") is { } konger)
+        {
+            return konger;
+        }
+
         int udgang = Math.Max(5, trumf.Udgangstrin());
 
         if (k.Forslag(udgang, trumf,
@@ -135,8 +197,33 @@ public static class Slem
     /// </summary>
     public static Farve? Trumf(Meldekontekst k)
     {
-        var mineBud = k.Auktion.Fra(k.Mig).Where(m => m.ErBud).ToList();
-        var makkersBud = k.Auktion.Fra(k.Makker).Where(m => m.ErBud).ToList();
+        var vores = k.Uforstyrret;
+
+        if (vores is not null)
+        {
+            if (Aftaler.ErKvantitativ(vores))
+            {
+                return null;
+            }
+
+            if (Aftaler.AftaltMajor(vores) is { } aftalt)
+            {
+                return aftalt;
+            }
+        }
+
+        // Kun naturlige bud før selve esspørgsmålet siger noget om trumfen.
+        var kunstige = vores is null ? new HashSet<int>() : (IReadOnlySet<int>)Aftaler.Kunstige(vores);
+        var natur = k.Auktion.Poster
+            .Where(p => p.Position.SammeSide(k.Mig) && !p.Melding.ErPas)
+            .Select((p, i) => (Post: p, Indeks: i))
+            .TakeWhile(x => x.Post.Melding != Esspørgsmål)
+            .Where(x => x.Post.Melding.ErBud && !kunstige.Contains(x.Indeks))
+            .Select(x => x.Post)
+            .ToList();
+
+        var mineBud = natur.Where(p => p.Position == k.Mig).Select(p => p.Melding).ToList();
+        var makkersBud = natur.Where(p => p.Position == k.Makker).Select(p => p.Melding).ToList();
 
         // Stenbergs 2ut aftaler majoren som trumf med det samme.
         if (mineBud.FirstOrDefault() is { Trin: 1 } minÅbning && minÅbning.Farve.ErMajor()
@@ -175,24 +262,34 @@ public static class Slem
             return fælles;
         }
 
-        // Ellers makkers farve, hvis jeg har ægte støtte i den.
-        foreach (var farve in Enumerable.Reverse(makkers))
-        {
-            if (farve.ErKulør() && k.Hånd.Længde(farve) >= 4)
-            {
-                return farve;
-            }
-        }
-
-        // Eller min egen lange farve, hvis makker har støttet den.
-        foreach (var farve in Enumerable.Reverse(mine))
-        {
-            if (farve.ErKulør() && makkers.Contains(farve))
-            {
-                return farve;
-            }
-        }
-
-        return null;
+        // Ellers den sidst meldte naturlige farve før 4ut — begge spillere ser den ens.
+        return natur.Count > 0 && natur[^1].Melding.Farve.ErKulør() && ErSpurgt(k)
+            ? natur[^1].Melding.Farve
+            : null;
     }
+
+    /// <summary>
+    /// Kan makker se at 4UT spørger med <paramref name="trumf"/> som trumf? Ellers
+    /// må der ikke spørges, for så kan svaret og placeringen blive i en forkert farve.
+    /// </summary>
+    public static bool MakkerVilForstå(Meldekontekst k, Farve trumf)
+    {
+        var auktion = new Auktion(k.Auktion.Giver);
+        foreach (var post in k.Auktion.Poster)
+        {
+            auktion.Meld(post.Melding);
+        }
+
+        if (!auktion.ErLovlig(Esspørgsmål))
+        {
+            return false;
+        }
+
+        auktion.Meld(Esspørgsmål);
+        auktion.Meld(Melding.Pas);
+        return Trumf(new Meldekontekst(auktion, k.Hånd, k.Zone)) == trumf;
+    }
+
+    private static bool ErSpurgt(Meldekontekst k) =>
+        k.Auktion.Poster.Any(p => p.Position.SammeSide(k.Mig) && p.Melding == Esspørgsmål);
 }

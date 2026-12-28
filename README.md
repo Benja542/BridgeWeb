@@ -11,7 +11,7 @@ Kræver [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```bash
 dotnet run --project src/Bridge.Web     # appen på http://localhost:5244
-dotnet test                             # 396 tests
+dotnet test                             # 414 tests
 ```
 
 ## Brugerfladen
@@ -26,8 +26,11 @@ analysen:
   (N/S fast, evt. kun dem der passer til Ø/V's meldinger). Forskellen til den
   bedste kontrakt vurderes mod ± 2 standardfejl.
 
-*Perfekt modspil* lader Ø/V spille double dummy. Siden kan lægges på
-hjemmeskærmen og virker uden net.
+Robotterne ser ikke de skjulte hænder: de trækker op til 30 fordelinger, der
+passer til meldingerne og spillet indtil nu, løser dem double dummy og vælger
+kortet med den bedste gennemsnitlige score. Mellem lige gode kort markeres der
+på makkers udspil: **lavt opfordrer, højt afviser**. *Perfekt modspil* lader i
+stedet Ø/V se alle kort. Siden kan lægges på hjemmeskærmen og virker uden net.
 
 **Bordet** starter tomt. Tryk *Giv kort*, så blandes et spil, fordeles på nord,
 øst, syd og vest, og systemet melder hele forløbet igennem. Under meldeskemaet
@@ -64,7 +67,8 @@ knappen — intet simuleres af sig selv.
   styr på hvis tur det er, hvad der lovligt kan meldes, hvornår meldingerne er
   slut og hvilken kontrakt der endte med at stå.
 - **`System/`** — selve meldelogikken, delt op i `Åbning`, `Indmelding`, `Svar`,
-  `Genmelding`, `Svarersgenmelding`, `SvarPåDobling`, `Slem` og `Fortsættelse`.
+  `Genmelding`, `Svarersgenmelding`, `SvarPåDobling`, `Slem` og `Fortsættelse`;
+  de aftalte sekvenser ligger i `Konventioner` og `Aftaler`.
   `Meldekontekst` beregner meldefasen (`Meldefase`) ét sted, `Meldesystem.Foreslå`
   vælger modulet ud fra den, og hvert modul returnerer både meldingen og
   begrundelsen. Alle pointgrænser står i `Grænser`, og Stayman og overføringer
@@ -155,7 +159,7 @@ der flygtes til den billigste udgave af en femfarve med 0-4 point.
 
 ### Svar på oplysningsdobling
 
-Farve billigst muligt 0-8, spring 9-11, dobbeltspring med femfarve 9-12,
+Farve billigst muligt (helst en umeldt farve), spring med 9-12 på lavt trin,
 spring til 4 i major 13+. 1UT viser 6-9 med hold i fjendens farve, 2UT 10-12,
 3UT 13+.
 
@@ -177,6 +181,19 @@ invitation. Med minorfit og hold i alle farver vælges 3UT frem for fem i
 minoren.
 
 Det hele står udførligt på **Meldelogik**-siden i appen.
+
+### Konventioner
+
+| Situation | Aftale |
+| --- | --- |
+| 1♥/1♠ – dobbeltspring i ny farve | Splinter: fire trumf, højst ét kort (ikke es), 10-13 |
+| 1M – 2M – ny farve | Udgangsforsøg med 16-18: her mangles hjælp |
+| Tre meldte farver – den fjerde | Fjerde farve, udgangskrav |
+| 1UT-genmelding – 2♣ / 2UT-genmelding – 3♣ | Checkback efter trekortsstøtte og firkortshjerter |
+| Majoren aftalt på 3-trinnet – ny farve | Kontrolmelding (cuebid) |
+| 4UT – svar – 5UT | Kongespørg |
+| 2 i åbnerens farve (Michaels) / 2UT | Tofarvemelding, mindst 5-5 |
+| Makkers indmelding – cuebid | Støtte og invitation eller bedre |
 
 ### Zone og sæde
 
@@ -205,12 +222,12 @@ kontraen med 5+ i deres farve og 8+, ellers som på oplysningsdobling.
 
 ## Hvad systemet ikke kan
 
-Meldelogikken dækker åbning, indmelding, svar, genmelding og svarerens
-genmelding, plus Stenberg, Stayman, overføringer, oplysningsdobling og
-esspørgsmål og de faste forløb efter 2♣ og over modpartens UT. Længere ude i forløbet bliver den bevidst forsigtig og passer
-hellere end at gætte. Der er ingen kongespørgsmål efter 4UT eller spærremeldinger på 4-trinnet fra
-svareren, og konkurrencemeldinger efter flere runders indblanding er holdt
-enkle. Negativ dobling og cuebid dækker kun farveindmeldinger til og med 2♠ over
+Konventionerne ovenfor gælder i uforstyrrede forløb (tofarvemeldinger og svar
+på indmelding dog i konkurrence). Længere ude i forløbet bliver systemet
+bevidst forsigtigt og passer hellere end at gætte. Der er ingen spærremeldinger
+på 4-trinnet fra svareren, ingen støttedoblinger eller responsive doblinger, og
+konkurrencemeldinger efter flere runders indblanding er holdt enkle. Robotterne
+læser ikke makkers markeringer. Negativ dobling og cuebid dækker kun farveindmeldinger til og med 2♠ over
 en åbning på 1-trinnet. Efter 2♣ er der kun det positive svar, ingen trinsvar.
 Systemet melder stadig minorudgange lidt oftere end en rutineret spiller ville.
 Gunst og matchpoint indgår ikke; kun zonen.

@@ -59,8 +59,27 @@ public static class Genmelding
             }
         }
 
+        // 3♣/3♦ over 1UT er naturligt med en lang minor og udgangsstyrke.
+        if (grundtrin == 1 && svar.Trin == 3 && svar.Farve.ErMinor()
+            && k.Forslag(3, Farve.UT, $"Makker har en lang {svar.Farve.Navn()} og udgangsstyrke. 3UT.") is { } minorUdgang)
+        {
+            return minorUdgang;
+        }
+
+        // Kvantitativt 4UT.
+        if (svar == Slem.Esspørgsmål)
+        {
+            if (hp >= (grundtrin == 1 ? Grænser.EtUt.Max : Grænser.ToUt.Max)
+                && k.Forslag(6, Farve.UT, $"{hp} point er toppen af åbningen. Meld lilleslem.") is { } slem)
+            {
+                return slem;
+            }
+
+            return k.Pas($"{hp} point er ikke toppen. 4UT bliver stående.");
+        }
+
         // Invitationer i utrumf.
-        if (svar.Farve == Farve.UT && svar.Trin == grundtrin + 1)
+        if (grundtrin == 1 && svar == Melding.Bud(2, Farve.UT))
         {
             if (hp >= Grænser.TagUtInvitation(grundtrin) && k.Forslag(grundtrin + 2, Farve.UT,
                 $"{hp} point er toppen af åbningen. Tag imod invitationen.") is { } tag)

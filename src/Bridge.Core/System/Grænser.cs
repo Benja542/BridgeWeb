@@ -272,6 +272,43 @@ public static class Grænser
     /// <summary>Efter cuebid melder svareren udgang over åbnerens minimumsgenmelding med så mange point.</summary>
     public const int CuebidUdgang = 12;
 
+    // ---- Konventioner --------------------------------------------------------
+
+    /// <summary>Splinter: fire trumf og en kortfarve. Med flere point bruges Stenberg.</summary>
+    public static readonly Pointinterval Splinter = new(10, 13);
+
+    /// <summary>Åbnerens brugbare point over for splinter der giver et slemforsøg.</summary>
+    public const int SplinterSlem = 18;
+
+    /// <summary>Udgangsforsøg efter 1M–2M (point med fordeling).</summary>
+    public static readonly Pointinterval Udgangsforsøg = new(16, 18);
+
+    /// <summary>Checkback efter 1UT-genmelding: invitation eller bedre.</summary>
+    public const int CheckbackEtUt = 11;
+
+    /// <summary>Checkback efter 2UT-genmelding: udgangskrav.</summary>
+    public const int CheckbackToUt = 7;
+
+    /// <summary>Åbnerens maksimum efter 1UT-genmeldingen.</summary>
+    public const int CheckbackMaksimum = 14;
+
+    /// <summary>Slemforsøg med kontrolmeldinger efter en limithævning (point med fordeling).</summary>
+    public const int KontrolLimit = 19;
+
+    /// <summary>Slemforsøg efter åbnerens springhævning.</summary>
+    public const int KontrolSpring = 16;
+
+    /// <summary>Slemforsøg efter en stærk åbning over for Stenberg.</summary>
+    public const int KontrolStenberg = 17;
+
+    /// <summary>Kongespørgsmål når begge hænder tilsammen har mindst så meget.</summary>
+    public const int Kongespørg = 35;
+
+    /// <summary>Tofarvemelding over modpartens åbning (mindst 5-5).</summary>
+    public static readonly Pointinterval Tofarve = Pointinterval.Fra(8);
+
+    public static readonly Pointinterval TofarveIZonen = Pointinterval.Fra(10);
+
     // ---- Genåbning -----------------------------------------------------------
 
     /// <summary>Genåbning med kontra: højst så mange kort i deres farve.</summary>

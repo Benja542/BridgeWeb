@@ -1,0 +1,263 @@
+namespace Bridge.Core;
+
+/// <summary>Svar på makkers naturlige indmelding og indmelderens næste melding.</summary>
+public static class SvarPåIndmelding
+{
+    public static Meldingsforslag? Vælg(Meldekontekst k)
+    {
+        var poster = k.Auktion.Poster;
+        var vores = poster.Where(p => p.Position.SammeSide(k.Mig) && !p.Melding.ErPas).ToList();
+        var åbning = poster.First(p => p.Melding.ErBud).Melding;
+
+        // Min oplysningsdobling er besvaret: vis ekstra styrke.
+        if (vores.Count == 2 && vores[0].Position == k.Mig && vores[0].Melding == Melding.Kontra
+            && vores[1].Position == k.Makker && vores[1].Melding.ErBud && åbning.Farve != Farve.UT)
+        {
+            return EfterDobling(k, åbning.Farve, vores[1].Melding);
+        }
+
+        if (vores.Count is 0 or > 2 || !vores[0].Melding.ErBud || åbning.Farve == Farve.UT)
+        {
+            return null;
+        }
+
+        var indmelding = vores[0].Melding;
+
+        if (vores.Count == 1 && vores[0].Position == k.Makker)
+        {
+            return indmelding.Farve == Farve.UT
+                ? OverUt(k, indmelding)
+                : indmelding.Farve == åbning.Farve ? null : Støt(k, åbning.Farve, indmelding);
+        }
+
+        if (vores.Count == 2 && vores[0].Position == k.Mig && vores[1].Melding.ErBud
+            && vores[1].Melding.Farve == åbning.Farve && indmelding.Farve.ErKulør() && indmelding.Farve != åbning.Farve)
+        {
+            return EfterCuebid(k, indmelding.Farve);
+        }
+
+        if (vores.Count == 2 && vores[0].Position == k.Mig && vores[1].Position == k.Makker
+            && indmelding.Farve.ErKulør() && vores[1].Melding is { ErBud: true, Farve: Farve.UT } ut && ut.Trin <= 2)
+        {
+            return EfterUtSvar(k, ut);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Oplysningsdoblerens anden melding. Et billigt svar lover intet, et spring
+    /// 9-12. Null hvis der ikke er noget at vise ud over selve doblingen.
+    /// </summary>
+    private static Meldingsforslag? EfterDobling(Meldekontekst k, Farve deres, Melding svar)
+    {
+        var h = k.Hånd;
+        int hp = h.Honnørpoint;
+
+        if (svar.Farve == deres)
+        {
+            return null;
+        }
+
+        var før = k.Auktion.Poster
+            .TakeWhile(p => p.Position != k.Makker || p.Melding != svar)
+            .Last(p => p.Melding.ErBud).Melding;
+        bool spring = svar.Trin > (svar.Farve > før.Farve ? før.Trin : før.Trin + 1);
+        int makker = svar.Farve == Farve.UT ? (svar.Trin >= 2 ? 11 : 6) : spring ? 9 : 4;
+        bool fit = svar.Farve.ErKulør() && h.Længde(svar.Farve) >= 4;
+        int styrke = fit ? h.SamledePoint : hp;
+
+        if (styrke >= 14 && styrke + makker >= Grænser.PointTilUdgang)
+        {
+            if (fit && svar.Farve.ErMajor() && svar.Trin < 4
+                && k.Forslag(4, svar.Farve, $"{styrke} point med fit over for makkers svar. Meld udgangen.") is { } major)
+            {
+                return major;
+            }
+
+            if (h.HarHold(deres)
+                && k.Forslag(3, Farve.UT, $"{hp} point og hold i {deres.Navn()} over for makkers svar. 3UT.") is { } treUt)
+            {
+                return treUt;
+            }
+        }
+
+        if (styrke >= Grænser.GenmeldingMellem.Min && fit && k.BilligsteBud(svar.Farve) is { Trin: <= 3 } hæv
+            && k.Forslag(hæv, $"{styrke} point med fit. Hævning efter doblingen viser ekstra styrke.") is { } støtte)
+        {
+            return støtte;
+        }
+
+        if (hp >= Grænser.GenmeldingToUt.Min)
+        {
+            foreach (var egen in h.FarverMedMindst(5))
+            {
+                if (egen != deres && egen != svar.Farve && k.BilligsteBud(egen) is { Trin: <= 3 } bud
+                    && k.Forslag(bud, $"{hp} point og {h.Længde(egen)} {egen.Navn()}. Egen farve efter doblingen er stærk.") is { } ny)
+                {
+                    return ny;
+                }
+            }
+
+            if (h.HarHold(deres) && k.BilligsteBud(Farve.UT) is { Trin: <= 3 } ut
+                && k.Forslag(ut, $"{hp} point og hold i {deres.Navn()}. Utrumf efter doblingen er stærkt.") is { } stærk)
+            {
+                return stærk;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Indmelderen hæver makkers utrumf, når der er point til det.</summary>
+    private static Meldingsforslag? EfterUtSvar(Meldekontekst k, Melding ut)
+    {
+        int hp = k.Hånd.Honnørpoint;
+        int samlet = hp + (ut.Trin == 1 ? 8 : 10);
+
+        if (samlet >= Grænser.PointTilUdgang
+            && k.Forslag(3, Farve.UT, $"{hp} point over for makkers utrumf. Meld udgangen.") is { } udgang)
+        {
+            return udgang;
+        }
+
+        return ut.Trin == 1 && samlet >= Grænser.PointTilUdgang - 2
+            && k.Forslag(2, Farve.UT, $"{hp} point. 2UT inviterer.") is { } invit
+            ? invit
+            : null;
+    }
+
+    private static Meldingsforslag Støt(Meldekontekst k, Farve deres, Melding indmelding)
+    {
+        var h = k.Hånd;
+        int hp = h.Honnørpoint;
+        var farve = indmelding.Farve;
+        int støtte = h.Længde(farve);
+        int samlet = h.SamledePoint;
+        bool spring = indmelding.Trin >= 2 && poster(k).Any(p => p.Melding.ErBud && p.Melding.Trin == 1 && p.Melding < Melding.Bud(1, farve))
+            && indmelding.Trin > (farve > deres ? 1 : 2);
+
+        if (spring)
+        {
+            // Spærrende indmelding: kun udgang med fit og styrke, eller flere trumf.
+            if (farve.ErMajor() && støtte >= 3 && (samlet >= 15 || (støtte >= 4 && samlet < 10))
+                && k.Forslag(4, farve, $"{støtte} {farve.Navn()} over for makkers spærrende indmelding.") is { } op)
+            {
+                return op;
+            }
+
+            return k.Pas($"{hp} point. Makkers spring er spærrende — lad det stå.");
+        }
+
+        // Indmelding på 2-trinnet lover mere end på 1-trinnet.
+        int rabat = indmelding.Trin >= 2 ? 2 : 0;
+
+        if (støtte >= 3)
+        {
+            if (farve.ErMajor() && samlet >= 14 - rabat
+                && k.Forslag(4, farve, $"{samlet} point og {støtte} {farve.Navn()}. Meld udgangen.") is { } udgang)
+            {
+                return udgang;
+            }
+
+            if (samlet >= 11 - rabat && k.BilligsteBud(deres) is { Trin: <= 3 } cue
+                && k.Forslag(cue,
+                    $"{samlet} point og {støtte} {farve.Navn()}. Cuebid i modpartens farve viser en invitation eller bedre.") is { } cuebid)
+            {
+                return cuebid;
+            }
+
+            // Har modparten meldt videre, koster støtten mere.
+            int mindst = k.Post(1) is { Melding.ErBud: true } ? Grænser.Konkurrence.Min : 6;
+
+            if (hp >= mindst && k.BilligsteBud(farve) is { Trin: <= 3 } hæv
+                && k.Forslag(hæv, $"{støtte} {farve.Navn()} og {hp} point. Simpel støtte.") is { } støttet)
+            {
+                return støttet;
+            }
+        }
+
+        if (h.HarHold(deres))
+        {
+            if (hp >= 14 - rabat && k.Forslag(3, Farve.UT, $"{hp} point og hold i {deres.Navn()}. 3UT.") is { } treUt)
+            {
+                return treUt;
+            }
+
+            if (hp >= 8 && k.BilligsteBud(Farve.UT) is { Trin: <= 2 } billigst
+                && k.Forslag(hp >= 12 - rabat ? 2 : billigst.Trin, Farve.UT,
+                    $"{hp} point og hold i {deres.Navn()}. Utrumf over makkers indmelding.") is { } ut)
+            {
+                return ut;
+            }
+        }
+
+        if (hp >= 10)
+        {
+            foreach (var egen in h.FarverMedMindst(5))
+            {
+                if (egen != farve && egen != deres && k.BilligsteBud(egen) is { Trin: <= 3 } bud
+                    && k.Forslag(bud, $"{hp} point og {h.Længde(egen)} {egen.Navn()}. Egen farve.") is { } ny)
+                {
+                    return ny;
+                }
+            }
+        }
+
+        return k.Pas($"{hp} point og {støtte} {farve.Navn()}. Ikke nok til at svare på indmeldingen.");
+
+        static IReadOnlyList<Meldingspost> poster(Meldekontekst k) => k.Auktion.Poster;
+    }
+
+    private static Meldingsforslag OverUt(Meldekontekst k, Melding indmelding)
+    {
+        var h = k.Hånd;
+        int hp = h.Honnørpoint;
+
+        // 2UT-indmelding er en tofarvemelding og håndteres der.
+        if (indmelding.Trin != 1)
+        {
+            return k.Pas($"{hp} point. Lad makkers utrumf stå.");
+        }
+
+        if (h.LangMajorHøjestFørst(6) is { } lang && hp >= 9
+            && k.Forslag(4, lang, $"{h.Længde(lang)} {lang.Navn()} og {hp} point. Meld udgangen.") is { } major)
+        {
+            return major;
+        }
+
+        if (hp >= 10 && k.Forslag(3, Farve.UT, $"{hp} point over for {Grænser.EtUt}. 3UT.") is { } treUt)
+        {
+            return treUt;
+        }
+
+        if (hp >= 8 && k.Forslag(2, Farve.UT, $"{hp} point. 2UT inviterer.") is { } invit)
+        {
+            return invit;
+        }
+
+        return k.Pas($"{hp} point. 1UT er et fint sted at stoppe.");
+    }
+
+    private static Meldingsforslag EfterCuebid(Meldekontekst k, Farve min)
+    {
+        var h = k.Hånd;
+        int samlet = h.SamledePoint;
+
+        if (samlet >= 13 && min.ErMajor()
+            && k.Forslag(4, min, $"{samlet} point over for makkers cuebid. Meld udgangen.") is { } udgang)
+        {
+            return udgang;
+        }
+
+        if (samlet >= 14 && k.Forslag(3, Farve.UT, $"{samlet} point over for makkers cuebid. 3UT.") is { } treUt)
+        {
+            return treUt;
+        }
+
+        return k.BilligsteBud(min) is { } bud
+            && k.Forslag(bud, $"Minimum over for makkers cuebid: {min.Navn()} billigst muligt.") is { } minimum
+            ? minimum
+            : k.Pas("Minimum. Lad det stå.");
+    }
+}

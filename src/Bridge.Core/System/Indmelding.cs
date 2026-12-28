@@ -24,6 +24,12 @@ public static class Indmelding
             return OverUt(k);
         }
 
+        // 0. Fem-fem: tofarvemelding.
+        if (Tofarver.Indmeld(k, deresBud) is { } tofarve)
+        {
+            return tofarve;
+        }
+
         // 1. Jævn hånd med hold i deres farve.
         if (h.ErJævn && Grænser.EtUt.Rummer(hp) && h.HarHold(deres)
             && k.Forslag(1, Farve.UT,
@@ -32,8 +38,15 @@ public static class Indmelding
             return ut;
         }
 
+        // Har jeg allerede doblet, er hånden vist. Kun med 18+ dobles der igen på lavt niveau.
+        bool harDoblet = k.Mine.Contains(Melding.Kontra);
+        if (harDoblet && (deresBud.Trin > 2 || !Grænser.IndmeldingStærk.Rummer(hp)))
+        {
+            return k.Pas($"{hp} point. Jeg har allerede vist hånden med min dobling.");
+        }
+
         // 2. Oplysningsdobling: kort i deres farve og støtte i alle de andre.
-        if (Grænser.IndmeldingOplysning.Rummer(hp) && h.Længde(deres) <= 2
+        if (deresBud.Trin < 5 && Grænser.IndmeldingOplysning.Rummer(hp) && h.Længde(deres) <= 2
             && Farver.Kulører.Where(f => f != deres).All(f => h.Længde(f) >= 3)
             && k.Forslag(Melding.Kontra,
                 $"{hp} point, kun {h.Længde(deres)} {deres.Navn()} og mindst tre i hver af de andre farver. " +
@@ -43,7 +56,7 @@ public static class Indmelding
         }
 
         // 3. Med 18+ dobles der uanset fordeling; farven vises bagefter.
-        if (Grænser.IndmeldingStærk.Rummer(hp)
+        if (deresBud.Trin < 5 && Grænser.IndmeldingStærk.Rummer(hp)
             && k.Forslag(Melding.Kontra,
                 $"{hp} point. Så stærk en hånd dobles først, uanset fordelingen — ellers bliver den aldrig fortalt.") is { } stærk)
         {
@@ -53,7 +66,7 @@ public static class Indmelding
         // 4. Naturlig indmelding på 1-trinnet med en god femfarve.
         if (Grænser.IndmeldingEtTrin.Rummer(hp))
         {
-            foreach (var farve in h.FarverMedMindst(5))
+            foreach (var farve in h.FarverMedMindst(5).Where(f => !DeresFarve(k, f)))
             {
                 if (h.ErGodFarve(farve) && k.KanMelde(1, farve) && k.Forslag(1, farve,
                     $"{hp} point og en god {h.Længde(farve)}-farve i {farve.Navn()}. En indmelding på 1-trinnet viser {Grænser.IndmeldingEtTrin}.") is { } etTrin)
@@ -67,9 +80,10 @@ public static class Indmelding
         var spærInterval = k.ViErIZonen ? Grænser.IndmeldingSpærIZonen : Grænser.IndmeldingSpær;
         if (spærInterval.Rummer(hp))
         {
-            foreach (var farve in h.FarverMedMindst(6))
+            foreach (var farve in h.FarverMedMindst(6).Where(f => !DeresFarve(k, f)))
             {
-                if (h.ErGodFarve(farve) && k.BilligsteBud(farve) is { } billigst && billigst.Trin < 7
+                if (h.ErGodFarve(farve) && k.BilligsteBud(farve) is { } billigst
+                    && billigst.Trin + 1 <= (h.Længde(farve) >= 7 ? 4 : 3)
                     && k.Forslag(billigst.Trin + 1, farve,
                         $"En god {h.Længde(farve)}-farve i {farve.Navn()} og kun {hp} point. Et spring tager plads fra modparten.") is { } spær)
                 {
@@ -82,7 +96,7 @@ public static class Indmelding
         var toTrinInterval = k.ViErIZonen ? Grænser.IndmeldingToTrinIZonen : Grænser.IndmeldingToTrin;
         if (toTrinInterval.Rummer(hp))
         {
-            foreach (var farve in h.FarverMedMindst(5))
+            foreach (var farve in h.FarverMedMindst(5).Where(f => !DeresFarve(k, f)))
             {
                 bool nok = h.Længde(farve) >= 6 || h.ErGodFarve(farve);
 
@@ -98,6 +112,10 @@ public static class Indmelding
             ? $"Kun {hp} point. Der er ikke grundlag for at blande sig."
             : $"{hp} point, men hverken en god femfarve at melde eller fordelingen til en oplysningsdobling.");
     }
+
+    /// <summary>Har modparten budt farven? Så kan den ikke meldes naturligt — makker læser den som cuebid.</summary>
+    private static bool DeresFarve(Meldekontekst k, Farve farve) =>
+        k.Modpartens.Any(p => p.Melding.ErBud && p.Melding.Farve == farve);
 
     /// <summary>
     /// Indmelding over modpartens UT-åbning. Kontra er straf (15+), og en
@@ -117,7 +135,7 @@ public static class Indmelding
 
         if (Grænser.UtIndmelding.Rummer(hp))
         {
-            foreach (var farve in h.FarverMedMindst(5))
+            foreach (var farve in h.FarverMedMindst(5).Where(f => !DeresFarve(k, f)))
             {
                 if (h.ErGodFarve(farve) && k.Forslag(2, farve,
                     $"{hp} point og en god {h.Længde(farve)}-farve i {farve.Navn()}. Over UT viser en indmelding på 2-trinnet {Grænser.UtIndmelding}.") is { } naturlig)

@@ -19,6 +19,19 @@ public static class Meldesystem
         var kontekst = new Meldekontekst(auktion, hånd, zone);
         var forslag = Vælg(kontekst);
 
+        // Er der udgangskrav, må der aldrig passes på vores eget bud under udgang.
+        if (forslag.Melding.ErPas && auktion.SidsteBud is { } top && top.Position.SammeSide(auktion.ITur)
+            && !auktion.ErKontret && Kravauktion.MåIkkePasse(kontekst, top.Melding)
+            && Kravauktion.TilUdgang(kontekst, Kravauktion.SidsteNaturlige(kontekst) ?? top.Melding) is { } krav)
+        {
+            forslag = krav;
+        }
+
+        if (forslag.Melding.ErPas && Kravauktion.SvarPåCuebid(kontekst) is { } cuesvar)
+        {
+            forslag = cuesvar;
+        }
+
         // Sikkerhedsnet. En regel kan i en usædvanlig meldesituation nå frem til
         // et bud der ikke er lovligt; så er pas det eneste rigtige. Forslaget
         // mærkes som tvunget, så fejlen kan opdages i testene.
@@ -37,6 +50,8 @@ public static class Meldesystem
         Meldefase.Åbning => Åbning.Vælg(k),
         Meldefase.SvarPåEsspørgsmål => Slem.Svar(k),
         Meldefase.EfterEsssvar => Slem.EfterSvar(k),
+        _ when Slem.Kongeforløb(k) is { } konger => konger,
+        _ when Konventioner.Vælg(k) is { } aftalt => aftalt,
         Meldefase.SvarPåDobling => SvarPåDobling.Vælg(k),
         Meldefase.Indmelding => Indmelding.Vælg(k),
         Meldefase.Svar => Svar.Vælg(k),

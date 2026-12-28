@@ -326,6 +326,12 @@ public static class Svar
             return null;
         }
 
+        // Splinter går forud for Stenberg, når hånden har en kortfarve og ikke for meget.
+        if (Splinter.Svar(k, åbning) is { } splinter)
+        {
+            return splinter;
+        }
+
         // Stenbergs 2ut: udgangskrav med ægte støtte.
         if (Grænser.Stenberg.Rummer(hp) && støtte >= 4
             && k.Forslag(2, Farve.UT,

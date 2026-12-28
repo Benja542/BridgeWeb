@@ -1,7 +1,7 @@
 namespace Bridge.Core;
 
 /// <summary>
-/// Simpel, deterministisk computerspiller. Den ser sin egen hånd, blind (når den
+/// Simpel, deterministisk computerspiller — reserve når double dummy ikke er til rådighed. Den ser sin egen hånd, blind (når den
 /// er lagt frem, eller når den selv er spilfører) og de kort der er spillet — ikke
 /// modpartens skjulte hænder. Spilføreren bruger samme heuristik som forsvaret.
 /// </summary>
@@ -42,6 +42,80 @@ public static class Kortspiller
             : kandidater.OrderBy(k => k.Farve == spil.Kontrakt.Trumf).ThenBy(k => k.Værdi).ThenBy(k => k.Farve).First();
     }
 
+    /// <summary>
+    /// Vælger mellem kort der er lige gode double dummy: konventionelle udspil,
+    /// billigste vinder, markering når der lægges til på makkers udspil, og
+    /// ellers det mindst værdifulde kort.
+    /// </summary>
+    public static Kort VælgBlandt(Spilforløb spil, IReadOnlyList<Kort> kandidater)
+    {
+        if (kandidater.Count == 1)
+        {
+            return kandidater[0];
+        }
+
+        var normalt = Vælg(spil);
+        var position = spil.ITur;
+        var trumf = spil.Kontrakt.Trumf;
+        bool forsvar = !position.SammeSide(spil.Kontrakt.Spilfører);
+        var stik = spil.AktueltStik;
+
+        if (stik.Count == 0)
+        {
+            if (kandidater.Contains(normalt))
+            {
+                return normalt;
+            }
+
+            // Samme farve som reglerne ville vælge, ellers den med flest ligeværdige kort.
+            var farve = kandidater.Any(k => k.Farve == normalt.Farve)
+                ? normalt.Farve
+                : kandidater.GroupBy(k => k.Farve).OrderBy(g => g.Key == trumf).ThenByDescending(g => g.Count()).First().Key;
+            var iFarven = IFarve(kandidater, farve);
+            return ErSekvens(IFarve(spil.Hånd(position), farve)) ? iFarven[0] : iFarven[^1];
+        }
+
+        var udspil = stik[0].Kort.Farve;
+        var bedst = Spilforløb.Bedst(trumf, stik);
+        var tabende = kandidater.Where(k => !Spilforløb.Slår(k, bedst.Kort, trumf)).ToList();
+
+        if (tabende.Count == 0)
+        {
+            // Alle vinder indtil videre: billigste vinder.
+            return kandidater.OrderBy(k => k.Værdi).ThenBy(k => k.Farve).First();
+        }
+
+        if (tabende[0].Farve == udspil && tabende.All(k => k.Farve == udspil))
+        {
+            var lavt = IFarve(tabende, udspil);
+
+            // Markering på makkers udspil: lavt opfordrer, højt afviser.
+            if (forsvar && stik.Count < 4 && stik[0].Position.ErMakkerTil(position))
+            {
+                bool kanLide = spil.Hånd(position).Any(k => k.Farve == udspil && k.Værdi >= KortVærdi.Dame);
+                var småkort = lavt.Where(k => k.Værdi <= KortVærdi.Ni).ToList();
+
+                return kanLide || småkort.Count == 0 ? lavt[^1] : småkort[0];
+            }
+
+            return lavt[^1];
+        }
+
+        // Afkast eller trumfning: helst ikke trumf, og fra den farve der har færrest honnører.
+        var kast = tabende.OrderBy(k => k.Farve == trumf).ThenBy(k => IFarve(spil.Hånd(position), k.Farve).Sum(x => x.Honnørpoint))
+            .ThenBy(k => k.Værdi >= KortVærdi.Ti)
+            .First();
+        var samme = IFarve(tabende, kast.Farve);
+        var spot = samme.Where(k => k.Værdi <= KortVærdi.Ni).ToList();
+
+        // En høj småkort-afkastning afviser farven.
+        return forsvar && kast.Farve != trumf && spot.Count > 0 ? spot[0] : samme[^1];
+    }
+
+    /// <summary>Har hånden kortet lige under i samme farve? Så koster det intet at dække med det øverste.</summary>
+    private static bool ErSekvensUnder(IReadOnlyList<Kort> hånd, Kort kort) =>
+        hånd.Any(k => k.Farve == kort.Farve && (int)k.Værdi == (int)kort.Værdi - 1);
+
     // Udspil ------------------------------------------------------------------
 
     private static Kort Udspil(Spilforløb spil, IReadOnlyList<Kort> hånd)
@@ -52,6 +126,19 @@ public static class Kortspiller
             .ToList();
 
         var sidefarver = farver.Where(f => f != trumf).ToList();
+
+        // Spilføreren trækker trumf, så længe modparten har nogen og vi har flest.
+        if (trumf is { } t && spil.ITur.SammeSide(spil.Kontrakt.Spilfører) && farver.Contains(t))
+        {
+            var usete = Usete(spil, spil.ITur).Where(k => k.Farve == t).ToList();
+            var egne = IFarve(hånd, t);
+            var makkers = spil.Hånd(spil.ITur.Makker()).Count(k => k.Farve == t);
+
+            if (usete.Count > 0 && egne.Count + makkers > usete.Count)
+            {
+                return egne[0].Værdi > usete.Max(k => k.Værdi) ? egne[0] : egne[^1];
+            }
+        }
 
         if (sidefarver.Count == 0)
         {
@@ -173,8 +260,12 @@ public static class Kortspiller
 
             switch (stik.Count)
             {
-                case 1: // anden hånd lavt
-                    return lavest;
+                case 1: // anden hånd lavt, men dæk en honnør med en honnør
+                    return stik[0].Kort.Værdi >= KortVærdi.Knægt && stik[0].Kort.Værdi < KortVærdi.Es
+                        && slående.Count > 0 && slående[^1].Værdi >= KortVærdi.Dame
+                        && ErSekvensUnder(lovlige, slående[^1])
+                        ? slående[^1]
+                        : lavest;
 
                 case 2: // tredje hånd højt, men billigst vindende
                     if (makkerVinder && ErSikkerVinder(spil, position, bedst.Kort))

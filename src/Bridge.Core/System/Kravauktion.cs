@@ -1,7 +1,7 @@
 namespace Bridge.Core;
 
 /// <summary>
-/// Auktioner der åbnes med 2♣ er udgangskrav: parret må ikke stoppe under udgang.
+/// Udgangskrav (2♣-åbningen og de konventionelle krav): parret må ikke stoppe under udgang.
 /// Eneste undtagelse er 2♣–2♦–2UT (22-24 jævn), som svareren må passe med 0-2 point.
 /// </summary>
 public static class Kravauktion
@@ -21,7 +21,17 @@ public static class Kravauktion
     /// </summary>
     public static bool MåIkkePasse(Meldekontekst k, Melding bud)
     {
-        if (!ErKravauktion(k) || !bud.ErBud || bud.Trin >= bud.Farve.Udgangstrin())
+        if (!bud.ErBud || bud.Trin >= bud.Farve.Udgangstrin() || bud == Slem.Esspørgsmål)
+        {
+            return false;
+        }
+
+        if (k.Uforstyrret is { } v && Aftaler.ErUdgangskrav(v))
+        {
+            return true;
+        }
+
+        if (!ErKravauktion(k))
         {
             return false;
         }
@@ -31,6 +41,85 @@ public static class Kravauktion
             .Select(p => p.Melding);
 
         return !vores.SequenceEqual(UtUndtagelsen);
+    }
+
+    /// <summary>
+    /// Makkers bud i modpartens farve er et cuebid og må aldrig passes. Null hvis
+    /// det øverste bud ikke er et cuebid fra makker.
+    /// </summary>
+    public static Meldingsforslag? SvarPåCuebid(Meldekontekst k)
+    {
+        var poster = k.Auktion.Poster;
+        var deresFørste = poster.FirstOrDefault(p => !p.Position.SammeSide(k.Mig) && p.Melding.ErBud);
+
+        // Over deres UT og stærke 2♣ siger farverne intet om hvad de har.
+        if (k.Auktion.SidsteBud is not { } top || top.Position != k.Makker
+            || !deresFørste.Melding.ErBud || deresFørste.Melding.Farve == Farve.UT
+            || deresFørste.Melding == Melding.Bud(2, Farve.Klør)
+            || !top.Melding.Farve.ErKulør() || top.Melding.Trin > 4)
+        {
+            return null;
+        }
+
+        // Et cuebid er modpartens første farve. Har de vist to farver, tæller også dem
+        // de byder bagefter. Farver vi selv har nævnt først, er vores.
+        var førsteIFarven = poster.First(p => p.Melding.ErBud && p.Melding.Farve == top.Melding.Farve);
+        var vores = poster.FirstOrDefault(p => p.Position.SammeSide(k.Mig) && p.Melding.ErBud);
+        bool deresTofarve = vores.Melding.ErBud
+            && (deresFørste.Melding == Melding.Bud(2, vores.Melding.Farve) || deresFørste.Melding == Melding.Bud(2, Farve.UT));
+
+        if (førsteIFarven.Position.SammeSide(k.Mig) || (top.Melding.Farve != deresFørste.Melding.Farve && !deresTofarve))
+        {
+            return null;
+        }
+
+        var h = k.Hånd;
+        var deres = top.Melding.Farve;
+        const string Grund = "Makkers bud i modpartens farve er et cuebid og må ikke passes.";
+
+        List<Farve> Farverne(Position p) =>
+        [
+            .. poster.Where(x => x.Position == p && x.Melding.ErBud && x.Melding.Farve.ErKulør() && x.Melding.Farve != deres)
+                .Select(x => x.Melding.Farve),
+        ];
+
+        foreach (var f in Farverne(k.Makker))
+        {
+            if (h.Længde(f) >= 3 && k.BilligsteBud(f) is { } støtte && k.Forslag(støtte, $"{Grund} Fit i {f.Navn()}.") is { } fit)
+            {
+                return fit;
+            }
+        }
+
+        if (h.HarHold(deres) && k.BilligsteBud(Farve.UT) is { } billigstUt
+            && k.Forslag(billigstUt, $"{Grund} Hold i {deres.Navn()}.") is { } ut)
+        {
+            return ut;
+        }
+
+        var egen = Farverne(k.Mig).Concat(Farver.Kulører.Where(f => f != deres).OrderByDescending(h.Længde)).First();
+        return k.BilligsteBud(egen) is { } bud ? k.Forslag(bud, $"{Grund} Bedste farve er {egen.Navn()}.") : null;
+    }
+
+    /// <summary>Makkers seneste bud der faktisk siger noget om den farve det nævner.</summary>
+    public static Melding? SidsteNaturlige(Meldekontekst k)
+    {
+        if (k.Uforstyrret is not { } v)
+        {
+            return null;
+        }
+
+        var kunstige = Aftaler.Kunstige(v);
+
+        for (int i = v.Count - 1; i >= 0; i -= 2)
+        {
+            if (!kunstige.Contains(i))
+            {
+                return v[i];
+            }
+        }
+
+        return null;
     }
 
     /// <summary>

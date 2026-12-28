@@ -41,7 +41,13 @@ public static class ÅbnerEfterIndmelding
             }
         }
 
-        // 2. Utrumf med hold i deres farve.
+        // 2. Utrumf med hold i deres farve; med 18+ meldes udgangen direkte.
+        if (h.ErJævn && h.HarHold(deres.Farve) && hp >= Grænser.GenmeldingToUt.Min && k.Forslag(3, Farve.UT,
+            $"{hp} point, jævn hånd og hold i {deres.Farve.Navn()}. 3UT over for makkers negative dobling.") is { } stor)
+        {
+            return stor;
+        }
+
         if (h.HarHold(deres.Farve) && k.BilligsteBud(Farve.UT) is { Trin: <= 2 } ut
             && k.Forslag(ut,
                 $"{hp} point og hold i {deres.Farve.Navn()}. Utrumf er billigste beskrivelse efter den negative dobling.") is { } utForslag)

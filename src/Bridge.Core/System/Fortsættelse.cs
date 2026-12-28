@@ -33,8 +33,10 @@ public static class Fortsættelse
                 return k.Pas("Udgangen er meldt. Lad den stå.");
             }
 
-            if (bud.Farve.ErKulør() && h.Længde(bud.Farve) >= 3
-                && hp + h.Fordelingspoint >= Grænser.FortsætTilUdgang)
+            // Kun makkers farve hæves, og kun når de viste point tilsammen rækker.
+            if (top.Value.Position == k.Makker && bud.Farve.ErKulør() && h.Længde(bud.Farve) >= 3
+                && hp + h.Fordelingspoint >= Grænser.FortsætTilUdgang
+                && hp + h.Fordelingspoint + MakkersLøfte(k) >= Grænser.PointTilUdgang)
             {
                 // Med en minorfit og hold overalt er ni stik i utrumf lettere
                 // end elleve i farven.
@@ -67,5 +69,22 @@ public static class Fortsættelse
         }
 
         return k.Pas($"{hp} point. Modparten har buddet, og der er ikke nok til at gå videre.");
+    }
+
+    /// <summary>Hvor mange point makker mindst har lovet, også i konkurrenceforløb.</summary>
+    private static int MakkersLøfte(Meldekontekst k)
+    {
+        if (k.ViÅbnede)
+        {
+            return Konkurrence.MakkersMinimum(k);
+        }
+
+        // Makker har svaret på min oplysningsdobling: et billigt svar lover intet.
+        if (k.Mine.Contains(Melding.Kontra))
+        {
+            return 0;
+        }
+
+        return k.Makkers.Contains(Melding.Kontra) ? Grænser.IndmeldingOplysning.Min : Grænser.IndmeldingEtTrin.Min;
     }
 }

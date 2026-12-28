@@ -79,6 +79,12 @@ public sealed class Meldekontekst
 
     public Melding? ModpartensSidsteBud { get; }
 
+    /// <summary>Vores sides meldinger uden pas, hvis modparten kun har passet; ellers null.</summary>
+    public IReadOnlyList<Melding>? Uforstyrret =>
+        Modpartens.Any(p => !p.Melding.ErPas)
+            ? null
+            : [.. Auktion.Poster.Where(p => p.Position.SammeSide(Mig) && !p.Melding.ErPas).Select(p => p.Melding)];
+
     /// <summary>Har modparten blandet sig med et bud?</summary>
     public bool ModpartHarBudt => Modpartens.Any(p => p.Melding.ErBud);
 

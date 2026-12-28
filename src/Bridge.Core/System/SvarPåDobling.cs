@@ -51,7 +51,7 @@ public static class SvarPåDobling
             return udgang;
         }
 
-        var farve = Svarfarve(h, deres);
+        var farve = Svarfarve(h, deres, [.. k.Modpartens.Where(p => p.Melding.ErBud).Select(p => p.Melding.Farve)]);
         var billigst = k.BilligsteBud(farve);
 
         if (billigst is not { } bud)
@@ -59,18 +59,24 @@ public static class SvarPåDobling
             return k.Pas($"{hp} point, men der er ikke plads til at svare på doblingen.");
         }
 
-        // Dobbeltspring med femfarve og 9-12.
-        if (Grænser.DoblingSpring.Rummer(medFordeling) && h.Længde(farve) >= 5
-            && k.Forslag(bud.Trin + 2, farve,
-                $"{medFordeling} point og {h.Længde(farve)} {farve.Navn()}. Et dobbeltspring viser farven og styrken.") is { } dobbeltspring)
+        // Har makkers makker meldt over doblingen, er der ikke længere svarpligt.
+        bool fri = k.Auktion.SidsteBud is { } top && top.Melding != DoblesBud(k);
+        if (fri && (hp < 6 || (bud.Trin >= 4 && (hp < 9 || h.Længde(farve) < 5))))
         {
-            return dobbeltspring;
+            return k.Pas($"{hp} point. Modparten har meldt over doblingen, så jeg må gerne passe.");
         }
 
-        // Enkeltspring med 9-11.
-        if (Grænser.DoblingSpring.Rummer(medFordeling)
+        // En dobling på 4-trinnet passes normalt, medmindre hånden har en lang farve.
+        if (!fri && DoblesBud(k).Trin >= 4 && h.Længde(farve) < 6 && (h.Længde(farve) < 5 || hp < 9))
+        {
+            return k.Pas($"{hp} point. Over en melding på {DoblesBud(k).Trin}-trinnet lader jeg doblingen stå.");
+        }
+
+        // Spring med 9-12, aldrig forbi udgangen og kun når der er plads under den.
+        if (Grænser.DoblingSpring.Rummer(medFordeling) && !fri && bud.Trin + 1 < farve.Udgangstrin() + (farve.ErMajor() ? 1 : 0)
+            && bud.Trin <= 2
             && k.Forslag(bud.Trin + 1, farve,
-                $"{medFordeling} point og {h.Længde(farve)} {farve.Navn()}. Et spring viser 9-11.") is { } spring)
+                $"{medFordeling} point og {h.Længde(farve)} {farve.Navn()}. Et spring viser {Grænser.DoblingSpring}.") is { } spring)
         {
             return spring;
         }
@@ -112,9 +118,11 @@ public static class SvarPåDobling
     /// Den farve doblingen beder om: den længste umeldte, og ved lige længde en
     /// major frem for en minor.
     /// </summary>
-    private static Farve Svarfarve(Hånd hånd, Farve deres) => Farver.Kulører
+    /// <summary>Længste farve modparten ikke har budt; majorer og højere farver foretrækkes.</summary>
+    private static Farve Svarfarve(Hånd hånd, Farve deres, IReadOnlyList<Farve> budte) => Farver.Kulører
         .Where(f => f != deres)
-        .OrderByDescending(hånd.Længde)
+        .OrderBy(f => budte.Contains(f) && hånd.Længde(f) < 5)
+        .ThenByDescending(hånd.Længde)
         .ThenByDescending(f => f.ErMajor())
         .ThenByDescending(f => f)
         .First();

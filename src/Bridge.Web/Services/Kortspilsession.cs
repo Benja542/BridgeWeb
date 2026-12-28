@@ -19,6 +19,7 @@ public sealed class Kortspilsession
     public static readonly TimeSpan PauseEfterStik = TimeSpan.FromMilliseconds(900);
 
     private readonly IDoubleDummy? dd;
+    private readonly Simuleringsspiller? robot;
     private readonly List<Kort> spillede = [];
     private readonly HashSet<int> brugerkort = [];
 
@@ -27,7 +28,11 @@ public sealed class Kortspilsession
     private bool kører;
     private bool hurtig;
 
-    public Kortspilsession(IDoubleDummy? dd = null) => this.dd = dd;
+    public Kortspilsession(IDoubleDummy? dd = null)
+    {
+        this.dd = dd;
+        robot = dd is null ? null : new Simuleringsspiller(dd);
+    }
 
     /// <summary>Sker hver gang spillet har ændret sig, så visningen kan tegnes igen.</summary>
     public event Action? Ændret;
@@ -36,7 +41,7 @@ public sealed class Kortspilsession
 
     private Zone zone;
 
-    /// <summary>Lad modstanderne spille perfekt (double dummy) i stedet for efter tommelfingerregler.</summary>
+    /// <summary>Lad modstanderne se alle kort (double dummy) i stedet for at gætte de skjulte hænder.</summary>
     public bool PerfektModspil { get; set; }
 
     /// <summary>De spillede kort i rækkefølge.</summary>
@@ -167,19 +172,15 @@ public sealed class Kortspilsession
             while (spil is { ErFærdigt: false } && ReferenceEquals(spil, Spil)
                 && (hurtig || !ErBrugerstyret(spil.ITur)))
             {
-                if (!hurtig)
-                {
-                    await Task.Delay(spil.AktueltStik.Count == 0 && spil.Afsluttede.Count > 0
+                // Pausen løber samtidig med at robotten tænker.
+                var pause = hurtig
+                    ? Task.CompletedTask
+                    : Task.Delay(spil.AktueltStik.Count == 0 && spil.Afsluttede.Count > 0
                         ? PauseEfterStik
                         : Pause, token);
-                }
 
-                if (token.IsCancellationRequested)
-                {
-                    return;
-                }
-
-                var kort = await ComputerkortAsync(spil);
+                var kort = await ComputerkortAsync(spil, token);
+                await pause;
 
                 if (token.IsCancellationRequested)
                 {
@@ -202,13 +203,21 @@ public sealed class Kortspilsession
         }
     }
 
-    private async Task<Kort> ComputerkortAsync(Spilforløb spil)
+    private async Task<Kort> ComputerkortAsync(Spilforløb spil, CancellationToken token)
     {
-        if (PerfektModspil && dd is not null && !spil.ITur.SammeSide(Bruger) && spil.LovligeKort().Count > 1)
+        if (dd is not null && robot is not null && spil.LovligeKort().Count > 1)
         {
             try
             {
-                return Kortspiller.VælgBedste(spil, await dd.LøsAsync(spil));
+                if (PerfektModspil && !spil.ITur.SammeSide(Bruger))
+                {
+                    return Kortspiller.VælgBedste(spil, await dd.LøsAsync(spil));
+                }
+
+                // "Spil resten" må gerne være hurtigt, så der simuleres mindre.
+                return hurtig
+                    ? await robot.VælgAsync(spil, zone, 8, TimeSpan.FromMilliseconds(250), token)
+                    : await robot.VælgAsync(spil, zone, token: token);
             }
             catch (JSException)
             {
