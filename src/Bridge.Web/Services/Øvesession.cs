@@ -27,6 +27,9 @@ public sealed record Meldelinje(
 /// </summary>
 public sealed class Øvesession
 {
+    /// <summary>Nøglen til Øv-sidens eget kortspil i tjenesterne.</summary>
+    public const string Kortspilnøgle = "øv";
+
     /// <summary>Pause før hver af systemets meldinger vises, så de kommer én ad gangen.</summary>
     public static readonly TimeSpan Meldepause = TimeSpan.FromMilliseconds(700);
 

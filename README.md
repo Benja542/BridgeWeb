@@ -49,7 +49,8 @@ står begrundelsen for hver enkelt melding.
 gang turen er din vælger du selv en melding i skemaet. Bagefter får du at vide
 om den passer med systemet, og hvad systemet ellers ville have meldt og hvorfor.
 Din egen melding bliver stående — også når den afviger — så du kan se hvor den
-fører hen. Når meldingerne er slut, afsløres alle fire hænder. Der tælles
+fører hen. Når meldingerne er slut, kan du spille kontrakten (med samme bord,
+Fortryd og gennemspilning som på *Spil*) eller se alle fire hænder. Der tælles
 rigtige undervejs.
 
 **Simulering** viser en gemt simulering af 100.000 spil med grafer over

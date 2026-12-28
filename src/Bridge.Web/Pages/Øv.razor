@@ -83,25 +83,25 @@ else
     {
         <h2>Spillet er meldt færdigt</h2>
 
-        <div class="bord">
-            <div class="bord__nord">
-                <HaandView Navn="Nord" Hånd="Session.Givning![Position.Nord]" VisFordeling="true"
-                           IZonen="Session.Zone.ErIZonen(Position.Nord)" />
+        @if (auktion.ErPassetUd)
+        {
+            @FireHænder
+        }
+        else if (Kortspil.HørerTil(Session.Givning))
+        {
+            <KortspilView Session="Kortspil" />
+        }
+        else
+        {
+            <div class="handlinger">
+                <button type="button" class="knap knap--primaer" @onclick="SpilKortene">Spil kortene</button>
             </div>
-            <div class="bord__vest">
-                <HaandView Navn="Vest" Hånd="Session.Givning![Position.Vest]" VisFordeling="true"
-                           IZonen="Session.Zone.ErIZonen(Position.Vest)" />
-            </div>
-            <div class="bord__midte" aria-hidden="true">♠ ♥ ♦ ♣</div>
-            <div class="bord__oest">
-                <HaandView Navn="Øst" Hånd="Session.Givning![Position.Øst]" VisFordeling="true"
-                           IZonen="Session.Zone.ErIZonen(Position.Øst)" />
-            </div>
-            <div class="bord__syd">
-                <HaandView Navn="Syd" Hånd="Session.Givning![Position.Syd]" Rolle="Dig" Fremhævet="true" VisFordeling="true"
-                           IZonen="Session.Zone.ErIZonen(Position.Syd)" />
-            </div>
-        </div>
+
+            <details class="kasse">
+                <summary>Vis alle fire hænder</summary>
+                @FireHænder
+            </details>
+        }
 
         <h2>Hele forløbet</h2>
         <ol class="begrundelser">
@@ -135,6 +135,32 @@ else
     [Inject]
     private IJSRuntime JS { get; set; } = default!;
 
+    [Inject(Key = Øvesession.Kortspilnøgle)]
+    private Kortspilsession Kortspil { get; set; } = default!;
+
+    private bool visBordet;
+
+    /// <summary>Alle fire hænder som diagram på bordet.</summary>
+    private RenderFragment FireHænder => @<div class="bord">
+        <div class="bord__nord">
+            <HaandView Navn="Nord" Hånd="Session.Givning![Position.Nord]" VisFordeling="true"
+                       IZonen="Session.Zone.ErIZonen(Position.Nord)" />
+        </div>
+        <div class="bord__vest">
+            <HaandView Navn="Vest" Hånd="Session.Givning![Position.Vest]" VisFordeling="true"
+                       IZonen="Session.Zone.ErIZonen(Position.Vest)" />
+        </div>
+        <div class="bord__midte" aria-hidden="true">♠ ♥ ♦ ♣</div>
+        <div class="bord__oest">
+            <HaandView Navn="Øst" Hånd="Session.Givning![Position.Øst]" VisFordeling="true"
+                       IZonen="Session.Zone.ErIZonen(Position.Øst)" />
+        </div>
+        <div class="bord__syd">
+            <HaandView Navn="Syd" Hånd="Session.Givning![Position.Syd]" Rolle="Dig" Fremhævet="true" VisFordeling="true"
+                       IZonen="Session.Zone.ErIZonen(Position.Syd)" />
+        </div>
+    </div>;
+
     protected override void OnInitialized() => Session.Ændret += Opdater;
 
     public void Dispose() => Session.Ændret -= Opdater;
@@ -143,6 +169,12 @@ else
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
+        if (visBordet)
+        {
+            visBordet = false;
+            await JS.InvokeVoidAsync("bridge.scrollTil", "spilbord");
+        }
+
         // Sessionen lever videre mellem siderne; hent kun fra browseren første gang.
         if (!firstRender || Session.Forsøg > 0)
         {
@@ -178,11 +210,22 @@ else
 
     private async Task NytSpil()
     {
+        Kortspil.Afslut();
         Session.NytSpil();
         await Gem();
     }
 
-    private void PrøvIgen() => Session.PrøvIgen();
+    private void PrøvIgen()
+    {
+        Kortspil.Afslut();
+        Session.PrøvIgen();
+    }
+
+    private void SpilKortene()
+    {
+        visBordet = true;
+        Kortspil.Start(Session.Givning!, Session.Auktion!, Session.Zone);
+    }
 
     private async Task Meld(Melding melding)
     {
@@ -192,6 +235,7 @@ else
 
     private async Task Fortryd()
     {
+        Kortspil.Afslut();
         Session.Fortryd();
         await Gem();
     }
