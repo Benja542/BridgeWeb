@@ -68,6 +68,21 @@ public sealed class Øvesession
 
     public IReadOnlyList<Meldelinje> Linjer => linjer;
 
+    /// <summary>Hvad melding nummer i betyder; for brugerens afvigende melding også hvad systemet ville have meldt.</summary>
+    public string? Forklaring(int i)
+    {
+        if (i >= linjer.Count)
+        {
+            return null;
+        }
+
+        var linje = linjer[i];
+
+        return linje.Alternativ is { } systemets
+            ? $"Din melding afviger fra systemet. Systemet ville melde {systemets.Melding.Tekst}: {systemets.Forklaring}"
+            : linje.Forklaring;
+    }
+
     public bool ErIGang => Auktion is not null;
 
     public bool ErSluttet => Auktion is { ErSluttet: true };

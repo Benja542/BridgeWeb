@@ -41,7 +41,7 @@ else
                 </div>
             }
             <div class="parti__side">
-                <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Vist="meldinger.Vist" />
+                <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Vist="meldinger.Vist" Forklaring="meldinger.Forklaring" />
 
                 @if (meldinger.MinTur)
                 {
@@ -68,7 +68,7 @@ else
             <div class="parti__side">
                 <details class="kasse">
                     <summary>Meldinger</summary>
-                    <AuktionView Auktion="auktion" Fremhæv="Position.Syd" />
+                    <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Forklaring="meldinger.Forklaring" />
                 </details>
             </div>
         }

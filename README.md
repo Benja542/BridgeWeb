@@ -19,6 +19,8 @@ dotnet test                             # 450 tests
 **Spil** (forsiden) er et helt parti: du er syd, melder, spiller kortene og får
 analysen:
 
+- Tryk på en melding i meldeforløbet for at se, hvad den betyder, også under
+  kortspillet.
 - *Kunne du have taget flere stik?* Jeres stik mod double dummy, de af dine
   kort der kostede stik, hvad der var bedst, og *Spil om herfra*.
 - *Fortryd* under kortspillet går tilbage til dit seneste valg: før dit sidste

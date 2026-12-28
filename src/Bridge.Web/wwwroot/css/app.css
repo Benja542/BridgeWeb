@@ -1473,6 +1473,12 @@ kbd {
     justify-content: flex-start;
 }
 
+/* Øst og vest skjult: en tæt bunke rygge, omtrent så bred som skiltet med en åben hånd. */
+.spilbord__vest .spilhaand__rygge .kort + .kort:not(.spilhaand__stak),
+.spilbord__oest .spilhaand__rygge .kort + .kort:not(.spilhaand__stak) {
+    margin-left: calc(.35rem - var(--kort-b));
+}
+
 .spilhaand__stak {
     display: none;
 }
