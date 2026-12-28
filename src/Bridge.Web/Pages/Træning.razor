@@ -2,6 +2,8 @@
 @* Den gamle adresse, så gemte links stadig virker. *@
 @page "/oev"
 @inject Øvesession Session
+@inject Meldetolkninger Tolkninger
+@inject Fejlbank Fejl
 @implements IDisposable
 
 <PageTitle>Bridge — træning</PageTitle>
@@ -16,8 +18,21 @@
 </p>
 
 <div class="handlinger">
-    <button type="button" class="knap knap--primaer" @onclick="NytSpil">
-        @(Session.ErIGang ? "Nyt spil" : "Start")
+    <label class="valg traening__emne">
+        Emne
+        <select @bind="Session.Emne" disabled="@finder">
+            @foreach (var emne in Meldeemner.Alle)
+            {
+                <option value="@emne">@emne.Navn()</option>
+            }
+        </select>
+    </label>
+    <button type="button" class="knap knap--primaer" disabled="@finder" @onclick="NytSpil">
+        @(finder ? "Finder et spil …" : Session.ErIGang ? "Nyt spil" : "Start")
+    </button>
+    <button type="button" class="knap" disabled="@(finder || Fejl.Klar == 0)" @onclick="ØvFejl"
+            title="Spil du har meldt forkert: øves igen med det samme og efter 1, 3 og 7 dage">
+        Øv fejl (@Fejl.Klar@(Fejl.Poster.Count > Fejl.Klar ? $" af {Fejl.Poster.Count}" : ""))
     </button>
     @if (Session.ErIGang)
     {
@@ -32,6 +47,34 @@
         <button type="button" class="knap" @onclick="NulstilStatistik">Nulstil statistik</button>
     }
 </div>
+
+@if (Session.FandtIkkeEmne)
+{
+    <p class="tael">Fandt ikke et spil med emnet „@Session.Emne.Navn()“ i tide — her er et tilfældigt.</p>
+}
+else if (fraFejlbank && Session.ErIGang)
+{
+    <p class="tael">Fra fejlbanken: du meldte forkert i dette spil sidst.</p>
+}
+
+@if (Session.Emnestatistik.Count > 0)
+{
+    <details class="kasse">
+        <summary>Statistik pr. emne</summary>
+        <table class="tabel">
+            <thead>
+                <tr><th scope="col">Emne</th><th scope="col" class="tal">Rigtige</th><th scope="col" class="tal">Andel</th></tr>
+            </thead>
+            <tbody>
+                @foreach (var emne in Meldeemner.Alle.Where(Session.Emnestatistik.ContainsKey))
+                {
+                    var (r, f) = Session.Emnestatistik[emne];
+                    <tr><td>@emne.Navn()</td><td class="tal">@r af @f</td><td class="tal">@Format.Percent(f == 0 ? 0 : (double)r / f, 0)</td></tr>
+                }
+            </tbody>
+        </table>
+    </details>
+}
 
 @if (!Session.ErIGang)
 {
@@ -55,7 +98,9 @@ else
         </div>
 
         <div class="oev__auktion">
-            <AuktionView Auktion="auktion" Fremhæv="Session.Elev" Vist="Session.Vist" Forklaring="Session.Forklaring" />
+            <AuktionView Auktion="auktion" Fremhæv="Session.Elev" Vist="Session.Vist"
+                         Forklaring="i => Session.Forklaring(i, AlleSynlige)"
+                         Viser="i => Tolkninger.TekstAsync(Session.Givning!, auktion, i, Session.Elev, Session.Zone)" />
         </div>
     </div>
 
@@ -73,6 +118,10 @@ else
                 }
             </p>
             <p class="dom__hvorfor">@svar.Forklaring</p>
+            @if (makker is not null)
+            {
+                <p class="dom__makker">@makker</p>
+            }
         </div>
     }
 
@@ -105,29 +154,18 @@ else
             </details>
         }
 
-        <h2>Hele forløbet</h2>
-        <ol class="begrundelser">
-            @foreach (var linje in Session.Linjer)
-            {
-                <li class="@(linje.FraEleven ? "begrundelser--mig" : null)">
-                    <span class="begrundelser__hvem">@linje.Position.Navn()</span>
-                    <span class="begrundelser__bud">@linje.Melding</span>
-                    <span class="begrundelser__hvorfor">
-                        @if (linje.Alternativ is { } alternativ)
-                        {
-                            <span class="begrundelser__din"><strong>Din melding:</strong> @linje.Melding.Tekst (afviger fra systemet)</span>
-                            <span class="begrundelser__system">
-                                <strong>Systemet ville melde @alternativ.Melding.Tekst:</strong> @alternativ.Forklaring
-                            </span>
-                        }
-                        else
-                        {
-                            @linje.Forklaring
-                        }
-                    </span>
-                </li>
-            }
-        </ol>
+        @if (AlleSynlige)
+        {
+            <h2>Hele forløbet</h2>
+            @Forløb
+        }
+        else
+        {
+            <details class="kasse">
+                <summary>Hele forløbet med begrundelser (afslører de andres hænder)</summary>
+                @Forløb
+            </details>
+        }
     }
 }
 
@@ -140,7 +178,42 @@ else
     [Inject(Key = Øvesession.Kortspilnøgle)]
     private Kortspilsession Kortspil { get; set; } = default!;
 
+    private const string Emnenøgle = "bridge.emnestatistik";
+
     private bool visBordet;
+    private bool finder;
+    private bool fraFejlbank;
+    private bool fejlNoteret;
+    private string? makker;
+
+    /// <summary>Kan man se alle fire hænder? Så må begrundelserne, der bygger på hænderne, vises.</summary>
+    private bool AlleSynlige =>
+        Session.Auktion is { ErSluttet: true, ErPassetUd: true }
+        || Kortspil.HørerTil(Session.Givning) && Kortspil.Resultat is not null;
+
+    /// <summary>Hele meldeforløbet med systemets begrundelser.</summary>
+    private RenderFragment Forløb => @<ol class="begrundelser">
+        @foreach (var linje in Session.Linjer)
+        {
+            <li class="@(linje.FraEleven ? "begrundelser--mig" : null)">
+                <span class="begrundelser__hvem">@linje.Position.Navn()</span>
+                <span class="begrundelser__bud">@linje.Melding</span>
+                <span class="begrundelser__hvorfor">
+                    @if (linje.Alternativ is { } alternativ)
+                    {
+                        <span class="begrundelser__din"><strong>Din melding:</strong> @linje.Melding.Tekst (afviger fra systemet)</span>
+                        <span class="begrundelser__system">
+                            <strong>Systemet ville melde @alternativ.Melding.Tekst:</strong> @alternativ.Forklaring
+                        </span>
+                    }
+                    else
+                    {
+                        @linje.Forklaring
+                    }
+                </span>
+            </li>
+        }
+    </ol>;
 
     /// <summary>Alle fire hænder som diagram på bordet.</summary>
     private RenderFragment FireHænder => @<div class="bord">
@@ -177,6 +250,12 @@ else
             await JS.InvokeVoidAsync("bridge.scrollTil", "spilbord");
         }
 
+        if (firstRender)
+        {
+            await Fejl.IndlæsAsync();
+            StateHasChanged();
+        }
+
         // Sessionen lever videre mellem siderne; hent kun fra browseren første gang.
         if (!firstRender || Session.Forsøg > 0)
         {
@@ -203,8 +282,16 @@ else
                 Session.SætStatistik(rigtige, forsøg);
                 StateHasChanged();
             }
+
+            var emner = await JS.InvokeAsync<string?>("localStorage.getItem", Emnenøgle);
+            if (emner is not null && Session.Forsøg > 0
+                && System.Text.Json.JsonSerializer.Deserialize<Dictionary<Meldeemne, int[]>>(emner) is { } tal)
+            {
+                Session.SætEmnestatistik(tal.Where(t => t.Value.Length == 2).ToDictionary(t => t.Key, t => (t.Value[0], t.Value[1])));
+                StateHasChanged();
+            }
         }
-        catch (Exception e) when (e is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException)
+        catch (Exception e) when (e is JSException or InvalidOperationException or JSDisconnectedException or TaskCanceledException or System.Text.Json.JsonException)
         {
             // Browseren nægter adgang til lageret; statistikken gælder så kun denne gang.
         }
@@ -213,14 +300,43 @@ else
     private async Task NytSpil()
     {
         Kortspil.Afslut();
-        Session.NytSpil();
+        NytForsøg(fejlbank: false);
+        finder = true;
+
+        try
+        {
+            await Session.NytSpilAsync();
+        }
+        finally
+        {
+            finder = false;
+        }
+
         await Gem();
+    }
+
+    private void ØvFejl()
+    {
+        if (Fejl.NæsteKlar is { } post)
+        {
+            Kortspil.Afslut();
+            NytForsøg(fejlbank: true);
+            Session.StartMedSeed(post.Seed);
+        }
     }
 
     private void PrøvIgen()
     {
         Kortspil.Afslut();
+        NytForsøg(fraFejlbank);
         Session.PrøvIgen();
+    }
+
+    private void NytForsøg(bool fejlbank)
+    {
+        fraFejlbank = fejlbank;
+        fejlNoteret = false;
+        makker = null;
     }
 
     private void SpilKortene()
@@ -231,14 +347,34 @@ else
 
     private async Task Meld(Melding melding)
     {
+        int nr = Session.Auktion?.Antal ?? 0;
         Session.Meld(melding);
+        makker = null;
         await Gem();
+
+        // Spillet er meldt færdigt: med fejl i fejlbanken, rigtigt et skridt videre i den.
+        if (!fejlNoteret && Session is { ErSluttet: true, Seed: { } seed })
+        {
+            fejlNoteret = true;
+            await Fejl.NoterAsync(seed, Session.AlleRigtige);
+        }
+
+        // Hvad makker nu tror, du har.
+        if (Session is { Givning: { } givning, Auktion: { } auktion } && nr < auktion.Antal && auktion.Poster[nr].Position == Session.Elev)
+        {
+            var tekst = await Tolkninger.TekstAsync(givning, auktion, nr, Session.Elev, Session.Zone);
+            if (ReferenceEquals(Session.Auktion, auktion) && auktion.Antal > nr)
+            {
+                makker = tekst;
+            }
+        }
     }
 
     private async Task Fortryd()
     {
         Kortspil.Afslut();
         Session.Fortryd();
+        makker = null;
         await Gem();
     }
 
@@ -253,6 +389,8 @@ else
         try
         {
             await JS.InvokeVoidAsync("localStorage.setItem", Nøgle, $"{Session.Rigtige}/{Session.Forsøg}");
+            await JS.InvokeVoidAsync("localStorage.setItem", Emnenøgle, System.Text.Json.JsonSerializer.Serialize(
+                Session.Emnestatistik.ToDictionary(e => e.Key, e => new[] { e.Value.Rigtige, e.Value.Forsøg })));
         }
         catch (Exception e) when (e is JSException or InvalidOperationException)
         {

@@ -38,6 +38,29 @@
                                 Stik @f.Stik@(f.Position == Kortspilsession.Bruger ? "" : " (nord)"):
                                 <strong>@Kort(f.Kort)</strong> kostede @f.Tab stik.
                                 Bedst: @string.Join(" ", f.Bedste.Select(Kort))
+                                @if (Analyse.Procent.TryGetValue(f.Nummer, out var vurdering) && vurdering?.For(f.Kort) is { } din)
+                                {
+                                    var bedst = vurdering.Bedste;
+                                    string mål = viErSpilfører ? "hjem" : "ned";
+                                    <span class="fejlliste__procent">
+                                        @if (din.Andel < bedst.Andel - 0.03)
+                                        {
+                                            <text>I procent: @Kort(f.Kort) får kontrakten @mål i @Pct(din.Andel) af fordelingerne, der passer til meldingerne; @Kort(bedst.Kort) i @Pct(bedst.Andel).</text>
+                                        }
+                                        else if (din.Stik < bedst.Stik - 0.15)
+                                        {
+                                            <text>I procent går kontrakten @mål lige ofte (@Pct(din.Andel) af fordelingerne, der passer til meldingerne), men @Kort(f.Kort) giver i snit @Format.Number(din.Stik, 1) stik til jer mod @Format.Number(bedst.Stik, 1) med @Kort(bedst.Kort).</text>
+                                        }
+                                        else
+                                        {
+                                            <text>I procent var det et godt kort: kontrakten går @mål i @Pct(din.Andel) af fordelingerne, der passer til meldingerne (bedst @Pct(bedst.Andel)). Det var kortenes placering, der kostede.</text>
+                                        }
+                                    </span>
+                                }
+                                else if (Analyse.RegnerProcent && !Analyse.Procent.ContainsKey(f.Nummer))
+                                {
+                                    <span class="fejlliste__procent">Regner kortet i procent …</span>
+                                }
                             </span>
                             <span class="fejlliste__knapper">
                                 <button type="button" class="knap knap--lille" @onclick="() => VisBedste(f.Nummer)">Se bedste spil herfra</button>
@@ -67,7 +90,11 @@
                 </details>
             }
 
-            <p class="tael">Double dummy ser alle kort: en tabt knibning tæller, selv om den var rigtigt spillet.</p>
+            <p class="tael">
+                Double dummy ser alle kort: en tabt knibning tæller, selv om den var rigtigt spillet.
+                Procenten viser i stedet, hvor ofte kortet virker på de fordelinger, der passer til
+                meldingerne og spillet indtil da, sådan som du kunne se det ved bordet.
+            </p>
         }
         else if (Analyse.SpilFejl is { } fejl)
         {

@@ -32,6 +32,30 @@
                 disabled="@(Gennemspil.Trin >= kort.Count)" @onclick="() => Gennemspil.GåTil(kort.Count)">⏭</button>
     </div>
 
+    @if (Gennemspil.KanOptimalt && !stilling.ErFærdigt)
+    {
+        <div class="stikprkort" aria-live="polite">
+            @if (Gennemspil.StikPrKort() is { } værdier)
+            {
+                <span class="stikprkort__hoved">Stik til spilføreren, hvis @stilling.ITur.Navn().ToLowerInvariant() spiller:</span>
+                @foreach (var (antal, gruppe) in Grupper(stilling, værdier))
+                {
+                    <span class="stikprkort__gruppe">
+                        @foreach (var k in gruppe)
+                        {
+                            <span class="@Kortvisning.CssKlasse(k.Farve) @(Gennemspil.Næste == k ? "stikprkort__naeste" : null)">@k.Farve.Symbol()@k.Værdi.Tekst()</span>
+                        }
+                        <span class="stikprkort__antal">→ @antal</span>
+                    </span>
+                }
+            }
+            else
+            {
+                <span class="tael">Regner stik for hvert kort …</span>
+            }
+        </div>
+    }
+
     <p class="gennemspil__tekst" role="status">
         @Forklaring(stilling)
         @if (Gennemspil.Optimalt && Gennemspil.Fra > 0)
@@ -89,6 +113,21 @@
     public RenderFragment? Handlinger { get; set; }
 
     private static string Bogstav(Position position) => position.Navn()[..1];
+
+    /// <summary>
+    /// Kortene samlet efter hvor mange stik spilføreren ender med, det bedste for den der har tur først.
+    /// </summary>
+    private static IEnumerable<(int Antal, List<Kort> Kort)> Grupper(Spilforløb stilling, IReadOnlyList<Kortstik> værdier)
+    {
+        bool spilførersSide = stilling.ITur.SammeSide(stilling.Kontrakt.Spilfører);
+        int tilbage = 13 - stilling.Afsluttede.Count;
+
+        var grupper = værdier
+            .GroupBy(v => stilling.StikSpilfører + (spilførersSide ? v.Stik : tilbage - v.Stik))
+            .Select(g => (Antal: g.Key, Kort: g.Select(v => v.Kort).OrderByDescending(k => k.Farve).ThenByDescending(k => k.Værdi).ToList()));
+
+        return spilførersSide ? grupper.OrderByDescending(g => g.Antal) : grupper.OrderBy(g => g.Antal);
+    }
 
     private string Trintekst(Spilforløb stilling)
     {

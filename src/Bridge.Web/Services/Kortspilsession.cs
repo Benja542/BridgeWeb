@@ -7,7 +7,7 @@ namespace Bridge.Web.Services;
 /// Kortspillet på bordet. Brugeren sidder syd og spiller selv de kort, som er
 /// hans: spiller nord/syd kontrakten, både som spilfører og blind; ellers kun syd.
 /// Computeren spiller resten med en kort pause mellem kortene, uden at blokere.
-/// Modparten (øst/vest) ser alle kort og spiller altid optimalt (double dummy).
+/// Modparten (øst/vest) spiller efter indstillingen: perfekt (ser alle kort, double dummy) eller realistisk (gætter som makker).
 /// Brugeren kan fortryde tilbage til sit seneste valg: sit sidste kort, eller
 /// dér hvor han lod computeren spille resten.
 /// </summary>
@@ -40,9 +40,15 @@ public sealed class Kortspilsession
     private bool kører;
     private bool hurtig;
 
-    public Kortspilsession(IDoubleDummy? dd = null)
+    private readonly Brugerindstillinger? indstillinger;
+
+    // Modspillet ligger fast for hele spillet, også hvis indstillingen ændres undervejs.
+    private bool realistiskModspil;
+
+    public Kortspilsession(IDoubleDummy? dd = null, Brugerindstillinger? indstillinger = null)
     {
         this.dd = dd;
+        this.indstillinger = indstillinger;
         robot = dd is null ? null : new Simuleringsspiller(dd);
         Gennemspil = new Gennemspilning(dd);
         Gennemspil.Ændret += () => Ændret?.Invoke();
@@ -73,6 +79,15 @@ public sealed class Kortspilsession
     public bool ErStartet => Spil is not null;
 
     public Spilresultat? Resultat => Spil is { ErFærdigt: true } spil ? spil.Resultat(IZonen) : null;
+
+    /// <summary>Kortene i det aktuelle spil.</summary>
+    public Kortgivning? Givning => givning;
+
+    /// <summary>Zonen i det aktuelle spil.</summary>
+    public Zone Zone => zone;
+
+    /// <summary>Spiller modparten realistisk (gætter de skjulte hænder) i dette spil?</summary>
+    public bool RealistiskModspil => realistiskModspil;
 
     public bool HørerTil(Kortgivning? andenGivning) =>
         Spil is not null && ReferenceEquals(givning, andenGivning);
@@ -107,7 +122,7 @@ public sealed class Kortspilsession
 
     /// <summary>Hvem der valgte udspillet: modparten spiller det bedste kort, ellers brugeren eller computerens gæt.</summary>
     public Udspilsvalg ValgAfUdspil(Position udspiller) =>
-        !udspiller.SammeSide(Bruger) ? Udspilsvalg.Bedste
+        !udspiller.SammeSide(Bruger) ? (realistiskModspil ? Udspilsvalg.Gæt : Udspilsvalg.Bedste)
         : brugerkort.Contains(0) ? Udspilsvalg.Bruger
         : Udspilsvalg.Gæt;
 
@@ -145,6 +160,7 @@ public sealed class Kortspilsession
         Startet?.Invoke();
 
         zone = spilZone;
+        realistiskModspil = indstillinger?.Modspil == Modspil.Realistisk;
         givning = nyGivning;
         this.auktion = auktion;
         Spil = new Spilforløb(nyGivning, auktion);
@@ -341,13 +357,13 @@ public sealed class Kortspilsession
         {
             try
             {
-                // Modparten ser alle kort og spiller altid det bedste.
-                if (!spil.ITur.SammeSide(Bruger))
+                // Perfekt modspil: modparten ser alle kort og spiller altid det bedste.
+                if (!spil.ITur.SammeSide(Bruger) && !realistiskModspil)
                 {
                     return await Optimalspil.BedsteAsync(dd, spil);
                 }
 
-                // Makker gætter de skjulte hænder. "Spil resten" må gerne være hurtigt, så der simuleres mindre.
+                // Makker (og realistisk modspil) gætter de skjulte hænder. "Spil resten" må gerne være hurtigt, så der simuleres mindre.
                 return hurtig
                     ? await robot.VælgAsync(spil, zone, 8, TimeSpan.FromMilliseconds(250), token)
                     : await robot.VælgAsync(spil, zone, token: token);

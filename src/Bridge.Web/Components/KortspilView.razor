@@ -42,6 +42,11 @@
             <p class="udspil"><strong>Udspillet.</strong> @udspil</p>
         }
 
+        @if (Session.Givning is { } givning)
+        {
+            <Haandoverblik Givning="givning" Spil="spil" Zone="Session.Zone" Åben="p => ErÅben(spil, p)" />
+        }
+
         <div class="handlinger">
             <button type="button" class="knap" disabled="@(!Session.KanFortryde)" @onclick="Session.Fortryd"
                     title="Tilbage til dit seneste valg: dit sidste kort, eller hvor du lod computeren spille">Fortryd</button>

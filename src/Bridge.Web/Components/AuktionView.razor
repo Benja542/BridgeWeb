@@ -56,8 +56,19 @@
             <div class="auktion__forklaring">
                 <p>
                     <strong>@post.Position.Navn(): @Bud(post.Melding)</strong>
-                    <span>@(Forklaring(v) is { Length: > 0 } tekst ? tekst : "Systemet har ingen forklaring på denne melding.")</span>
+                    @if (Forklaring(v) is { Length: > 0 } tekst)
+                    {
+                        <span>@tekst</span>
+                    }
+                    else if (Viser is null)
+                    {
+                        <span>Systemet har ingen forklaring på denne melding.</span>
+                    }
                 </p>
+                @if (Viser is not null)
+                {
+                    <p class="auktion__viser">@(viserNr == v && viserTekst is not null ? viserTekst : viserNr == v && !viserRegner ? "Kunne ikke beregne, hvad meldingerne viser." : "Regner ud, hvad meldingerne viser …")</p>
+                }
                 <button type="button" class="auktion__luk" aria-label="Luk forklaringen" @onclick="() => valgt = null">×</button>
             </div>
         }
@@ -99,11 +110,40 @@
     [Parameter]
     public Func<int, string?>? Forklaring { get; set; }
 
+    /// <summary>
+    /// Hvad meldingerne har vist til og med melding nummer i, regnet ud fra systemet uden
+    /// at se den skjulte hånd. Vises under forklaringen.
+    /// </summary>
+    [Parameter]
+    public Func<int, Task<string?>>? Viser { get; set; }
+
+    private int? viserNr;
+    private string? viserTekst;
+    private bool viserRegner;
+
     private readonly string id = "forklaring-" + Guid.NewGuid().ToString("N");
     private int? valgt;
     private Auktion? forrige;
 
-    private void Vælg(int nr) => valgt = valgt == nr ? null : nr;
+    private async Task Vælg(int nr)
+    {
+        valgt = valgt == nr ? null : nr;
+
+        if (valgt is { } v && Viser is not null)
+        {
+            viserNr = v;
+            viserTekst = null;
+            viserRegner = true;
+
+            var tekst = await Viser(v);
+
+            if (viserNr == v)
+            {
+                viserTekst = tekst;
+                viserRegner = false;
+            }
+        }
+    }
 
     private RenderFragment Bud(Melding melding) => melding.ErBud
         ? @<text><span class="bud">@melding.Trin</span><span class="bud @Kortvisning.CssKlasse(melding.Farve)" role="img" aria-label="@melding.Farve.Navn()">@melding.Farve.Symbol()</span></text>

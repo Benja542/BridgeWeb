@@ -1,0 +1,283 @@
+@page "/udspil"
+@inject IDoubleDummy Dd
+@inject Meldetolkninger Tolkninger
+@inject IJSRuntime JS
+
+<PageTitle>Bridge — udspil</PageTitle>
+
+<h1>Udspil</h1>
+
+<p class="intro">
+    Du sidder i syd og skal spille ud mod modpartens kontrakt. Systemet har meldt alle fire
+    hænder. Vælg dit udspil: det bliver vurderet over fordelinger af de skjulte hænder, der
+    passer til meldingerne, ligesom du må tænke ved bordet.
+</p>
+
+<div class="handlinger">
+    <button type="button" class="knap knap--primaer" disabled="@(finder || regner)" @onclick="NytSpil">
+        @(finder ? "Finder et spil …" : givning is null ? "Start" : "Nyt spil")
+    </button>
+    @if (forsøg > 0)
+    {
+        <span class="score">@gode af @forsøg gode udspil (@Format.Percent((double)gode / forsøg, 0))</span>
+        <button type="button" class="knap" @onclick="NulstilStatistik">Nulstil statistik</button>
+    }
+</div>
+
+@if (givning is { } g && forløb is { } f)
+{
+    var auktion = f.Auktion;
+    var før = new Spilforløb(g, auktion);
+    var kontrakt = før.Kontrakt;
+    var hånd = g[Position.Syd].Kort;
+
+    <div class="oev">
+        <div class="oev__hand">
+            <p class="kontrakt">Din hånd. Du spiller ud.</p>
+            <div class="haand__filt">
+                <KortVifte Kort="hånd" Klikbare="@(valgt is null ? hånd : [])" OnKlik="VælgAsync" Markeret="valgt" />
+            </div>
+            <p class="oev__noegletal">
+                @g[Position.Syd].Honnørpoint honnørpoint · Giver: @g.Giver.Navn() · @zone.Navn()
+            </p>
+        </div>
+
+        <div class="oev__auktion">
+            <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Forklaring="Forklaring"
+                         Viser="i => Tolkninger.TekstAsync(g, auktion, i, Position.Syd, zone)" />
+        </div>
+    </div>
+
+    @if (valgt is { } kort)
+    {
+        <section class="kasse udspilsresultat" aria-live="polite">
+            <h2>Dit udspil: <span class="@Kortvisning.CssKlasse(kort.Farve)">@kort.Farve.Symbol()@kort.Værdi.Tekst()</span></h2>
+
+            @if (vurdering is { } v && v.For(kort) is { } din)
+            {
+                bool godt = Udspilsquiz.ErGodt(v, kort);
+                <p class="dom @(godt ? "dom--rigtig" : "dom--forkert")">
+                    <span class="dom__hoved">@(godt ? "Godt udspil." : "Der var et bedre udspil.")</span>
+                    Det sætter kontrakten i @Format.Percent(din.Andel, 0) af @v.Fordelinger fordelinger, der passer til meldingerne,
+                    og giver i snit @Format.Number(din.Stik, 1) stik til forsvaret.
+                </p>
+
+                <table class="tabel">
+                    <thead>
+                        <tr>
+                            <th scope="col">Udspil</th>
+                            <th scope="col" class="tal">Sætter kontrakten</th>
+                            <th scope="col" class="tal">Stik i snit</th>
+                            <th scope="col" class="tal">I spillet</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var gruppe in Rækker(v, kort))
+                        {
+                            var første = gruppe[0];
+                            <tr class="@(gruppe.Any(k => k.Kort == kort) ? "udspilsresultat__dit" : null)">
+                                <td>
+                                    @foreach (var k in gruppe)
+                                    {
+                                        <span class="@Kortvisning.CssKlasse(k.Kort.Farve)">@k.Kort.Farve.Symbol()@k.Kort.Værdi.Tekst() </span>
+                                    }
+                                </td>
+                                <td class="tal">@Format.Percent(første.Andel, 0)</td>
+                                <td class="tal">@Format.Number(første.Stik, 1)</td>
+                                <td class="tal">@Faktisk(første.Kort, kontrakt)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+                <p class="tael">„I spillet“ er stik til forsvaret double dummy med de rigtige hænder, der vises nedenfor.</p>
+
+                <p class="udspil">@Udspilsforklaring.Forklar(før, kort, Udspilsvalg.Bruger, serHånden: true)</p>
+
+                <h3>Alle fire hænder</h3>
+                <div class="fire-haender">
+                    @foreach (var position in Positioner.Alle)
+                    {
+                        <HaandView Navn="@position.Navn()" Hånd="g[position]" VisFordeling="true" IZonen="zone.ErIZonen(position)" />
+                    }
+                </div>
+            }
+            else if (regner)
+            {
+                <p class="tael">Prøver fordelinger, der passer til meldingerne …</p>
+            }
+            else
+            {
+                <p class="fejl">Udspillet kunne ikke vurderes.</p>
+            }
+        </section>
+    }
+    else
+    {
+        <p class="tael">Tryk på det kort, du vil spille ud.</p>
+    }
+}
+else if (!finder)
+{
+    <p class="tomt">Tryk <strong>Start</strong> for at få det første spil.</p>
+}
+
+@code {
+    private const string Nøgle = "bridge.udspilsstatistik";
+
+    private Kortgivning? givning;
+    private Meldeforløb? forløb;
+    private Zone zone;
+    private Kort? valgt;
+    private Procentvurdering? vurdering;
+    private IReadOnlyList<Kortstik>? faktisk;
+    private bool finder;
+    private bool regner;
+    private int gode;
+    private int forsøg;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            var dele = (await JS.InvokeAsync<string?>("localStorage.getItem", Nøgle))?.Split('/');
+            if (dele is { Length: 2 } && int.TryParse(dele[0], out var g) && int.TryParse(dele[1], out var f) && g <= f)
+            {
+                (gode, forsøg) = (g, f);
+                StateHasChanged();
+            }
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException)
+        {
+        }
+    }
+
+    /// <summary>Begrundelserne bygger på hænderne: din egen altid, de andres når udspillet er vurderet.</summary>
+    private string? Forklaring(int i) =>
+        forløb is { } f && i < f.Auktion.Antal && (f.Auktion.Poster[i].Position == Position.Syd || vurdering is not null)
+            ? f.Forklaring(i)
+            : null;
+
+    private async Task NytSpil()
+    {
+        finder = true;
+        valgt = null;
+        vurdering = null;
+        faktisk = null;
+
+        var ur = System.Diagnostics.Stopwatch.StartNew();
+
+        while (ur.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            var bid = System.Diagnostics.Stopwatch.StartNew();
+            while (bid.ElapsedMilliseconds < 40)
+            {
+                int seed = Spillebord.NytSeed();
+                int mappe = Zoner.Mappenummer(seed);
+                var g = Kortgiver.Giv(seed, Zoner.GiverForMappe(mappe));
+                var z = Zoner.ForMappe(mappe);
+
+                if (Udspilsquiz.Auktion(g, z) is not null)
+                {
+                    givning = g;
+                    zone = z;
+                    forløb = Meldemaskine.Meld(g, z);
+                    finder = false;
+                    return;
+                }
+            }
+
+            await Task.Delay(1);
+        }
+
+        finder = false;
+    }
+
+    private async Task VælgAsync(Kort kort)
+    {
+        if (givning is not { } g || forløb is not { } f || valgt is not null)
+        {
+            return;
+        }
+
+        valgt = kort;
+        regner = true;
+        StateHasChanged();
+        await Task.Delay(1);
+
+        var før = new Spilforløb(g, f.Auktion);
+
+        try
+        {
+            vurdering = await Procentanalyse.VurderAsync(Dd, før, zone, new Random(), fordelinger: 40, tid: TimeSpan.FromSeconds(1.5));
+            faktisk = await Dd.LøsAsync(før);
+        }
+        catch (JSException)
+        {
+            // Uden motor kan udspillet ikke vurderes.
+        }
+
+        regner = false;
+
+        if (vurdering is not null)
+        {
+            forsøg++;
+            gode += Udspilsquiz.ErGodt(vurdering, kort) ? 1 : 0;
+            await Gem();
+        }
+    }
+
+    private async Task NulstilStatistik()
+    {
+        (gode, forsøg) = (0, 0);
+        await Gem();
+    }
+
+    private async Task Gem()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("localStorage.setItem", Nøgle, $"{gode}/{forsøg}");
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException)
+        {
+        }
+    }
+
+    /// <summary>De bedste udspil, lige gode kort i samme farve samlet, og dit eget med, hvis det ikke er blandt dem.</summary>
+    private static List<List<Kortprocent>> Rækker(Procentvurdering vurdering, Kort dit)
+    {
+        var grupper = vurdering.Kort
+            .GroupBy(k => (k.Kort.Farve, Math.Round(k.Andel, 3), Math.Round(k.Stik, 2)))
+            .Select(g => g.OrderByDescending(k => k.Kort.Værdi).ToList())
+            .OrderByDescending(g => g[0].Andel)
+            .ThenByDescending(g => g[0].Stik)
+            .ToList();
+
+        var vist = grupper.Take(5).ToList();
+        if (!vist.Any(g => g.Any(k => k.Kort == dit)) && grupper.FirstOrDefault(g => g.Any(k => k.Kort == dit)) is { } egen)
+        {
+            vist.Add(egen);
+        }
+
+        return vist;
+    }
+
+    /// <summary>Forsvarets stik med de rigtige hænder, double dummy.</summary>
+    private string Faktisk(Kort kort, Spilkontrakt kontrakt)
+    {
+        foreach (var værdi in faktisk ?? [])
+        {
+            if (værdi.Kort == kort)
+            {
+                return værdi.Stik >= 14 - kontrakt.Krævet ? $"{værdi.Stik} (ned)" : $"{værdi.Stik}";
+            }
+        }
+
+        return "–";
+    }
+}

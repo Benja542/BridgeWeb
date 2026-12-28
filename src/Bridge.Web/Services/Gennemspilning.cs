@@ -14,6 +14,9 @@ public sealed class Gennemspilning(IDoubleDummy? dd)
     private Auktion? auktion;
     private Kort[] spillede = [];
     private Udspilsvalg jeresUdspil;
+    private readonly Dictionary<(bool Optimalt, int Fra, int Trin), IReadOnlyList<Kortstik>?> stikPrKort = [];
+    private readonly HashSet<(bool, int, int)> regnerStik = [];
+    private int generation;
     private CancellationTokenSource? kilde;
     private int? regnerFra;
 
@@ -55,6 +58,54 @@ public sealed class Gennemspilning(IDoubleDummy? dd)
     /// <summary>Det næste kort i linjen, hvis det kendes.</summary>
     public Kort? Næste => Trin < Kort.Count ? Kort[Trin] : null;
 
+    /// <summary>
+    /// Double dummy-værdien af hvert lovligt kort i den viste stilling (stik til den der har tur,
+    /// fra nu af). Null mens den regnes; så kommer <see cref="Ændret"/>, når den er klar.
+    /// </summary>
+    public IReadOnlyList<Kortstik>? StikPrKort()
+    {
+        if (dd is null || givning is null || Trin >= 52)
+        {
+            return null;
+        }
+
+        var nøgle = (Optimalt, Fra, Trin);
+        if (stikPrKort.TryGetValue(nøgle, out var værdier))
+        {
+            return værdier;
+        }
+
+        if (regnerStik.Add(nøgle))
+        {
+            _ = RegnStikAsync(nøgle, Stilling(), generation);
+        }
+
+        return null;
+    }
+
+    private async Task RegnStikAsync((bool, int, int) nøgle, Spilforløb stilling, int gen)
+    {
+        IReadOnlyList<Kortstik>? værdier = null;
+
+        try
+        {
+            værdier = await dd!.LøsAsync(stilling);
+        }
+        catch (JSException)
+        {
+            // Uden motor vises der ingen tal.
+        }
+
+        if (gen != generation)
+        {
+            return;
+        }
+
+        stikPrKort[nøgle] = værdier;
+        regnerStik.Remove(nøgle);
+        Ændret?.Invoke();
+    }
+
     /// <summary>Forklaringen på udspillet i den viste linje (alle hænder er synlige her).</summary>
     public string? Udspilstekst()
     {
@@ -91,6 +142,9 @@ public sealed class Gennemspilning(IDoubleDummy? dd)
         kilde = null;
         regnerFra = null;
         linjer.Clear();
+        stikPrKort.Clear();
+        regnerStik.Clear();
+        generation++;
         givning = null;
         auktion = null;
         spillede = [];

@@ -1,0 +1,99 @@
+@* Hvad de skjulte hænder har vist: i meldingerne (ud fra systemet) og i spillet (renoncer). *@
+@inject Meldetolkninger Tolkninger
+
+@if (Skjulte.Count > 0)
+{
+    <details class="overblik">
+        <summary>Hvad de andre har vist</summary>
+        <dl class="overblik__liste">
+            @foreach (var position in Skjulte)
+            {
+                <dt>@position.Navn()</dt>
+                <dd>
+                    @if (billeder.TryGetValue(position, out var billede))
+                    {
+                        @(billede?.Tekst ?? "Meldingerne kunne ikke tolkes.")
+                    }
+                    else
+                    {
+                        <span class="tael">Regner …</span>
+                    }
+                    @foreach (var (farve, stik) in Renoncer(position))
+                    {
+                        <span class="overblik__renonce">Renonce i <span class="@Kortvisning.CssKlasse(farve)">@farve.Symbol()</span> (stik @stik)</span>
+                    }
+                </dd>
+            }
+        </dl>
+        <p class="tael">Ud fra meldingerne og systemet, uden at kigge i hænderne, og de farver de ikke har kunnet bekende.</p>
+    </details>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Kortgivning Givning { get; set; } = default!;
+
+    [Parameter, EditorRequired]
+    public Spilforløb Spil { get; set; } = default!;
+
+    [Parameter]
+    public Zone Zone { get; set; }
+
+    /// <summary>Hænder brugeren kan se; dem er der intet at vise for.</summary>
+    [Parameter, EditorRequired]
+    public Func<Position, bool> Åben { get; set; } = default!;
+
+    [Parameter]
+    public Position Bruger { get; set; } = Position.Syd;
+
+    private Dictionary<Position, Håndbillede?> billeder = [];
+    private Auktion? regnetFor;
+
+    // Blind ligger åbent fra udspillet, så den springes over.
+    private List<Position> Skjulte => [.. Positioner.Alle.Where(p => p != Bruger && p != Spil.Kontrakt.Blind && !Åben(p))];
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Spil.Auktion is not { } auktion || ReferenceEquals(auktion, regnetFor))
+        {
+            return;
+        }
+
+        regnetFor = auktion;
+        billeder = [];
+
+        foreach (var position in Skjulte)
+        {
+            var billede = await Tolkninger.BilledeAsync(Givning, auktion, auktion.Antal, position, Bruger, Zone);
+            if (!ReferenceEquals(regnetFor, auktion))
+            {
+                return;
+            }
+
+            billeder[position] = billede;
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>Farver spilleren ikke kunne bekende, og i hvilket stik det skete første gang.</summary>
+    private IEnumerable<(Farve Farve, int Stik)> Renoncer(Position position)
+    {
+        var stikliste = Spil.Afsluttede.Select(s => s.Kort).Append(Spil.AktueltStik).ToList();
+        var fundne = new HashSet<Farve>();
+
+        for (int i = 0; i < stikliste.Count; i++)
+        {
+            var stik = stikliste[i];
+            if (stik.Count == 0)
+            {
+                continue;
+            }
+
+            var farve = stik[0].Kort.Farve;
+            if (stik.Any(k => k.Position == position && k.Kort.Farve != farve) && fundne.Add(farve))
+            {
+                yield return (farve, i + 1);
+            }
+        }
+    }
+}

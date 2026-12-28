@@ -11,7 +11,7 @@ Kræver [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```bash
 dotnet run --project src/Bridge.Web     # appen på http://localhost:5244
-dotnet test                             # 450 tests
+dotnet test                             # 459 tests
 ```
 
 ## Brugerfladen
@@ -20,9 +20,17 @@ dotnet test                             # 450 tests
 analysen:
 
 - Tryk på en melding i meldeforløbet for at se, hvad den betyder, også under
-  kortspillet.
+  kortspillet. Begrundelsen, som bygger på hånden, vises kun for dine egne
+  meldinger, indtil spillet er slut. For alle meldinger står desuden, hvad de
+  viser set fra bordet: point og farvelængder over hænder, der kunne have meldt
+  sådan (*Øst har indtil nu vist: 11–15 point, 5+ ♥*). For dine egne står, hvad
+  makker forstår.
+- *Hvad de andre har vist* under bordet samler det samme for de skjulte hænder
+  og tilføjer renoncer, der er vist i spillet.
 - *Kunne du have taget flere stik?* Jeres stik mod double dummy, de af dine
-  kort der kostede stik, hvad der var bedst, og *Spil om herfra*.
+  kort der kostede stik, hvad der var bedst, og *Spil om herfra*. Hvert fejlkort
+  regnes også i procent over fordelinger, der passer til meldingerne: var det
+  det bedste kort ved bordet, og kostede det kun på grund af kortenes placering?
 - *Fortryd* under kortspillet går tilbage til dit seneste valg: før dit sidste
   kort, eller dér hvor du lod computeren spille resten. *Stop* tager over igen,
   mens computeren spiller. Computerens meldinger og kort kommer med små,
@@ -31,7 +39,8 @@ analysen:
   for kort eller stik for stik gennem *Jeres spil* eller *Optimalt spil*, hvor
   alle fire spiller det bedste kort double dummy, fra start eller fra et af
   fejlkortene (*Se bedste spil herfra*). *Spil selv herfra* spiller videre fra
-  stillingen på bordet.
+  stillingen på bordet. Under bordet står, hvor mange stik spilføreren får med
+  hvert af de kort, den næste spiller kan lægge.
 - *Udspillet* forklares under bordet: hvad kortet normalt viser efter
   udspilsreglerne (top af sekvens, fjerdehøjeste, makkers farve …), og om
   udspilleren har fulgt dem. Under spillet ser forklaringen kun på udspillerens
@@ -43,14 +52,17 @@ analysen:
   (N/S fast, evt. kun dem der passer til Ø/V's meldinger). Forskellen til den
   bedste kontrakt vurderes mod ± 2 standardfejl.
 
-Modparten (Ø/V) ser alle kort og spiller altid det bedste kort double dummy.
+Modparten (Ø/V) spiller som standard *Perfekt*: ser alle kort og spiller altid
+det bedste kort double dummy. Under *Indstillinger* kan den sættes til
+*Realistisk*, så den ligesom makker kun ser sine egne kort og bordet.
 Din makker ser ikke de skjulte hænder: han trækker op til 30 fordelinger, der
 passer til meldingerne og spillet indtil nu, løser dem double dummy og vælger
 kortet med den bedste gennemsnitlige score. Mellem lige gode kort markeres der
 på makkers udspil: **lavt opfordrer, højt afviser**. Siden kan lægges på hjemmeskærmen og virker uden net.
 
 Under *Indstillinger* vælges tema: *Som enheden* (standard; følger telefonens
-eller computerens lyse/mørke tema), *Lys* eller *Mørk*. Valget gemmes på enheden.
+eller computerens lyse/mørke tema), *Lys* eller *Mørk*, og modspil (*Perfekt*
+eller *Realistisk*). Valgene gemmes på enheden.
 
 **Bordet** starter tomt. Tryk *Giv kort*, så blandes et spil, fordeles på nord,
 øst, syd og vest, og systemet melder hele forløbet igennem. Under meldeskemaet
@@ -63,6 +75,21 @@ Din egen melding bliver stående — også når den afviger — så du kan se hv
 fører hen. Tryk på en melding i meldeforløbet for at se, hvad den betyder. Når meldingerne er slut, kan du spille kontrakten (med samme bord,
 Fortryd og gennemspilning som på *Spil*) eller se alle fire hænder. Der tælles
 rigtige undervejs.
+
+- *Emne* vælger, hvad du øver: åbning, svar på UT-åbning, svar på farveåbning,
+  åbners genmelding, svarers genmelding, indmelding, konkurrence eller slem.
+  Spillet bliver givet, så din første melding hører til emnet. Statistikken
+  føres pr. emne.
+- Spil, hvor du meldte forkert, kommer i en fejlbank og vender tilbage efter 0,
+  1, 3 og 7 dage (*Øv fejl*), indtil du har meldt dem rigtigt hver gang.
+- Under dommen står, hvad makker forstår af dine meldinger. Hele forløbet med
+  begrundelser, som afslører de andres hænder, er foldet sammen, indtil spillet
+  er slut.
+
+**Udspil** er en udspilsquiz: du er syd og skal spille ud mod modpartens
+kontrakt. Udspillet vurderes over fordelinger, der passer til meldingerne: hvor
+ofte det sætter kontrakten og hvor mange stik forsvaret får i snit, mod de bedste
+udspil og mod double dummy med de rigtige hænder. Andelen af gode udspil gemmes.
 
 **Simulering** viser en gemt simulering af 100.000 spil med grafer over
 slutkontrakternes trin og trumffarve, doblinger, åbningsmeldinger,
@@ -182,19 +209,19 @@ uanset fordeling; god femfarve på 1-trinnet med 8-17; spærrende spring med
 6-10 og en god sekskortfarve; 2-trinnet med 10-17. En *god* farve har mindst
 to af de tre øverste honnører eller tre af de fem.
 
-Over modpartens UT er kontra straf (15+), og en naturlig indmelding kræver en
+Over modpartens UT er dobling straf (15+), og en naturlig indmelding kræver en
 god femfarve på 2-trinnet med 8-15. Efter makkers strafdobling passes der, eller
 der flygtes til den billigste udgave af en femfarve med 0-4 point.
 
-Flygter modparten fra den doblede UT, er alle vores senere kontraer straf:
+Flygter modparten fra den doblede UT, er alle vores senere doblinger straf:
 doblingsmanden dobler flugten med fire kort i farven, makker med fire kort eller
-tre kort og 7+ point (ellers pas), og en kontra af flugten står.
+tre kort og 7+ point (ellers pas), og en dobling af flugten står.
 
 ### Strafdobling af slem
 
 Modpartens slem dobles kun med sikre stik: 7UT med et es, 7 i en farve med
 trumf-esset, 6UT med to esser og 6 i en farve med trumf-esset og et es mere. Har
-makker strafdoblet slemmen, står kontraen.
+makker strafdoblet slemmen, står doblingen.
 
 ### Svar på oplysningsdobling
 
@@ -255,9 +282,9 @@ med minimum eller udgang.
 
 ### Genåbning
 
-1x–(indmelding)–pas–pas (højst 2-trinnet): kontra med højst to i deres farve og
+1x–(indmelding)–pas–pas (højst 2-trinnet): dobling med højst to i deres farve og
 12+, ellers sekskortfarve eller UT med 18+ jævn og hold. Svareren passer
-kontraen med 5+ i deres farve og 8+, ellers som på oplysningsdobling.
+doblingen med 5+ i deres farve og 8+, ellers som på oplysningsdobling.
 
 ## Hvad systemet ikke kan
 

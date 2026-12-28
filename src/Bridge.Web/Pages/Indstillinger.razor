@@ -1,5 +1,6 @@
 @page "/indstillinger"
 @inject IJSRuntime JS
+@inject Brugerindstillinger Valg
 
 <PageTitle>Bridge — indstillinger</PageTitle>
 
@@ -17,6 +18,31 @@
         }
     </div>
     <p class="indstilling__hjaelp">@Hjælp</p>
+</fieldset>
+
+<fieldset class="indstilling">
+    <legend>Modspil</legend>
+    <div class="indstilling__valg">
+        <label class="valg">
+            <input type="radio" name="modspil" checked="@(Valg.Modspil == Modspil.Perfekt)" @onchange="() => Valg.SætModspilAsync(Modspil.Perfekt)" />
+            Perfekt
+        </label>
+        <label class="valg">
+            <input type="radio" name="modspil" checked="@(Valg.Modspil == Modspil.Realistisk)" @onchange="() => Valg.SætModspilAsync(Modspil.Realistisk)" />
+            Realistisk
+        </label>
+    </div>
+    <p class="indstilling__hjaelp">
+        @if (Valg.Modspil == Modspil.Perfekt)
+        {
+            <text>Øst og vest ser alle kort og spiller altid det bedste kort. Hårdt, men en rigtig spillet knibning kan tabe til et modspil, ingen ville finde ved bordet.</text>
+        }
+        else
+        {
+            <text>Øst og vest ser kun deres egne kort og blind og gætter resten ud fra meldingerne, ligesom din makker. Som ved bordet.</text>
+        }
+        Gælder fra næste spil.
+    </p>
 </fieldset>
 
 @code {

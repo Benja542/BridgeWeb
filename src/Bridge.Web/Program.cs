@@ -17,8 +17,15 @@ builder.Services.AddSingleton<Kortspilsession>();
 builder.Services.AddKeyedSingleton<Kortspilsession>(Øvesession.Kortspilnøgle);
 builder.Services.AddSingleton<IDoubleDummy, DdsTjeneste>();
 builder.Services.AddSingleton<Partisession>();
+builder.Services.AddSingleton<Meldetolkninger>();
+builder.Services.AddSingleton<Fejlbank>();
+builder.Services.AddSingleton<Brugerindstillinger>();
 
 // Til filer fra appens egen adresse, fx den gemte simulering.
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
 
-await builder.Build().RunAsync();
+var app = builder.Build();
+
+// Indstillingerne skal kendes, før det første spil starter.
+await app.Services.GetRequiredService<Brugerindstillinger>().IndlæsAsync();
+await app.RunAsync();

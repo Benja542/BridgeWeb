@@ -1,6 +1,7 @@
 @page "/"
 @implements IDisposable
 @inject Partisession Parti
+@inject Meldetolkninger Tolkninger
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
 
@@ -41,7 +42,8 @@ else
                 </div>
             }
             <div class="parti__side">
-                <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Vist="meldinger.Vist" Forklaring="meldinger.Forklaring" />
+                <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Vist="meldinger.Vist"
+                             Forklaring="i => meldinger.Forklaring(i, Parti.ErSlut)" Viser="i => Tolkninger.TekstAsync(givning, auktion, i, Position.Syd, meldinger.Zone)" />
 
                 @if (meldinger.MinTur)
                 {
@@ -68,7 +70,8 @@ else
             <div class="parti__side">
                 <details class="kasse">
                     <summary>Meldinger</summary>
-                    <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Forklaring="meldinger.Forklaring" />
+                    <AuktionView Auktion="auktion" Fremhæv="Position.Syd"
+                                 Forklaring="i => meldinger.Forklaring(i, Parti.ErSlut)" Viser="i => Tolkninger.TekstAsync(givning, auktion, i, Position.Syd, meldinger.Zone)" />
                 </details>
             </div>
         }

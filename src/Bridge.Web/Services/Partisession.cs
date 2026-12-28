@@ -5,9 +5,9 @@ namespace Bridge.Web.Services;
 /// <summary>Et helt parti: brugeren melder syd, spiller kortene og får analysen.</summary>
 public sealed class Partisession
 {
-    public Partisession(IDoubleDummy dd)
+    public Partisession(IDoubleDummy dd, Brugerindstillinger? indstillinger = null)
     {
-        Kort = new Kortspilsession(dd);
+        Kort = new Kortspilsession(dd, indstillinger);
         Analyse = new Analysesession(dd);
         Kort.Ændret += KortÆndret;
         Kort.Startet += Analyse.NulstilSpil;
@@ -85,7 +85,7 @@ public sealed class Partisession
 
         if (Kort.Resultat is not null && !Analyse.SpilStartet)
         {
-            _ = Analyse.AnalysérSpilAsync(Meldinger.Givning!, Meldinger.Auktion!, Kort.Spillede);
+            _ = Analyse.AnalysérSpilAsync(Meldinger.Givning!, Meldinger.Auktion!, Kort.Spillede, Meldinger.Zone, Kort.Brugerkort);
         }
 
         if (!Analyse.KontraktStartet)

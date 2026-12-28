@@ -758,6 +758,20 @@ footer {
     margin-right: .35rem;
 }
 
+/* Hvad meldingerne har vist: en linje for sig under forklaringen. */
+.auktion__forklaring {
+    flex-wrap: wrap;
+}
+
+.auktion__forklaring .auktion__viser {
+    flex: 0 0 100%;
+    order: 3;
+    padding-top: .35rem;
+    border-top: 1px solid var(--kant);
+    color: var(--dæmpet);
+    font-size: .9rem;
+}
+
 .auktion__luk {
     flex: none;
     min-width: 2rem;
@@ -1651,6 +1665,113 @@ kbd {
     text-align: center;
     font-weight: 600;
     font-variant-numeric: tabular-nums;
+}
+
+/* Hvad makker forstår, under dommen i Træning. */
+.dom__makker {
+    margin: .5rem 0 0;
+    padding-top: .45rem;
+    border-top: 1px solid var(--kant);
+    color: var(--dæmpet);
+    font-size: .9rem;
+}
+
+/* Emnevalg i Træning. */
+.traening__emne select {
+    min-height: 2.5rem;
+    padding: .3rem .5rem;
+    font: inherit;
+    color: var(--tekst);
+    background: var(--flade);
+    border: 1px solid var(--kant);
+    border-radius: .4rem;
+}
+
+/* Hvad de andre har vist, under bordet. */
+.overblik {
+    max-width: 44rem;
+    margin: .5rem auto;
+    padding: .4rem .75rem;
+    border: 1px solid var(--kant);
+    border-radius: .4rem;
+    background: var(--flade);
+    font-size: .9rem;
+}
+
+.overblik summary {
+    cursor: pointer;
+    font-weight: 600;
+}
+
+.overblik__liste {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: .3rem .75rem;
+    margin: .5rem 0 .25rem;
+}
+
+.overblik__liste dt {
+    font-weight: 600;
+}
+
+.overblik__liste dd {
+    margin: 0;
+}
+
+.overblik__renonce {
+    display: inline-block;
+    margin-left: .5rem;
+    color: var(--dæmpet);
+}
+
+/* Dine fejlkort i procent. */
+.fejlliste__procent {
+    display: block;
+    margin-top: .2rem;
+    color: var(--dæmpet);
+    font-size: .875rem;
+}
+
+/* Stik for hvert kort i gennemspilningen. */
+.stikprkort {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .25rem .9rem;
+    margin: .2rem 0 .4rem;
+    font-size: .9rem;
+}
+
+.stikprkort__hoved {
+    flex-basis: 100%;
+    text-align: center;
+    color: var(--dæmpet);
+}
+
+.stikprkort__gruppe {
+    display: inline-flex;
+    gap: .25rem;
+    font-weight: 600;
+}
+
+.stikprkort__antal {
+    color: var(--dæmpet);
+    font-weight: 400;
+}
+
+.stikprkort__naeste {
+    border-radius: .2rem;
+    box-shadow: 0 0 0 .12rem var(--tur);
+}
+
+/* Udspilsquizzen. */
+.udspilsresultat .tabel {
+    margin: .5rem 0;
+}
+
+.udspilsresultat__dit td {
+    font-weight: 700;
+    background: color-mix(in srgb, var(--tur) 18%, transparent);
 }
 
 /* Forklaringen på udspillet, under bordet og i gennemspilningen. */

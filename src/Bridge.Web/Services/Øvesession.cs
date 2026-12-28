@@ -18,7 +18,8 @@ public sealed record Meldelinje(
     Melding Melding,
     string Forklaring,
     bool FraEleven,
-    Systemforslag? Alternativ = null);
+    Systemforslag? Alternativ = null,
+    Meldeemne? Emne = null);
 
 /// <summary>
 /// Øvemodus: eleven sidder i syd og melder sin egen hånd, mens systemet melder
@@ -68,8 +69,26 @@ public sealed class Øvesession
 
     public IReadOnlyList<Meldelinje> Linjer => linjer;
 
-    /// <summary>Hvad melding nummer i betyder; for brugerens afvigende melding også hvad systemet ville have meldt.</summary>
-    public string? Forklaring(int i)
+    /// <summary>Emnet nye spil vælges efter.</summary>
+    public Meldeemne Emne { get; set; } = Meldeemne.Alle;
+
+    /// <summary>Det seneste nye spil passede ikke til emnet: der blev ikke fundet et i tide.</summary>
+    public bool FandtIkkeEmne { get; private set; }
+
+    /// <summary>Rigtige og forsøg pr. emne, for elevens egne meldinger.</summary>
+    public IReadOnlyDictionary<Meldeemne, (int Rigtige, int Forsøg)> Emnestatistik => emnestatistik;
+
+    private readonly Dictionary<Meldeemne, (int Rigtige, int Forsøg)> emnestatistik = [];
+
+    /// <summary>Er alle elevens meldinger i spillet som systemets?</summary>
+    public bool AlleRigtige => linjer.Where(l => l.FraEleven).All(l => l.Alternativ is null);
+
+    /// <summary>
+    /// Systemets begrundelse for melding nummer i; for brugerens afvigende melding hvad systemet
+    /// ville have meldt. Begrundelsen bygger på den hånd der meldte, så for de andre pladser gives
+    /// den kun, når <paramref name="alleSynlige"/> (spillet er slut); ellers null.
+    /// </summary>
+    public string? Forklaring(int i, bool alleSynlige = false)
     {
         if (i >= linjer.Count)
         {
@@ -77,6 +96,11 @@ public sealed class Øvesession
         }
 
         var linje = linjer[i];
+
+        if (!linje.FraEleven && !alleSynlige)
+        {
+            return null;
+        }
 
         return linje.Alternativ is { } systemets
             ? $"Din melding afviger fra systemet. Systemet ville melde {systemets.Melding.Tekst}: {systemets.Forklaring}"
@@ -106,6 +130,64 @@ public sealed class Øvesession
         Start(seed, Zoner.GiverForMappe(mappe), Zoner.ForMappe(mappe));
     }
 
+    /// <summary>
+    /// Et nyt spil i det valgte emne: der gives spil, til systemet ville give eleven en melding
+    /// i emnet. Søgningen holder små pauser, så siden ikke fryser.
+    /// </summary>
+    public async Task NytSpilAsync()
+    {
+        FandtIkkeEmne = false;
+
+        if (Emne == Meldeemne.Alle)
+        {
+            NytSpil();
+            return;
+        }
+
+        var ur = System.Diagnostics.Stopwatch.StartNew();
+        int seed = Spillebord.NytSeed();
+
+        while (ur.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            var bid = System.Diagnostics.Stopwatch.StartNew();
+
+            while (bid.ElapsedMilliseconds < 40)
+            {
+                seed = Spillebord.NytSeed();
+                int mappe = Zoner.Mappenummer(seed);
+                var givning = Kortgiver.Giv(seed, Zoner.GiverForMappe(mappe));
+
+                if (Meldeemner.Passer(givning, Zoner.ForMappe(mappe), Emne, Elev))
+                {
+                    StartMedSeed(seed);
+                    return;
+                }
+            }
+
+            await Task.Delay(1);
+        }
+
+        FandtIkkeEmne = true;
+        StartMedSeed(seed);
+    }
+
+    /// <summary>Spillet med dette nummer; giver og zone følger bridgemappen.</summary>
+    public void StartMedSeed(int seed)
+    {
+        int mappe = Zoner.Mappenummer(seed);
+        Start(seed, Zoner.GiverForMappe(mappe), Zoner.ForMappe(mappe));
+    }
+
+    /// <summary>Sætter statistikken pr. emne, fx fra det der er gemt i browseren.</summary>
+    public void SætEmnestatistik(IReadOnlyDictionary<Meldeemne, (int Rigtige, int Forsøg)> statistik)
+    {
+        emnestatistik.Clear();
+        foreach (var (emne, (rigtige, forsøg)) in statistik)
+        {
+            emnestatistik[emne] = (Math.Clamp(rigtige, 0, Math.Max(0, forsøg)), Math.Max(0, forsøg));
+        }
+    }
+
     /// <summary>Samme hånd, samme giver og zone — fra start.</summary>
     public void PrøvIgen()
     {
@@ -128,6 +210,13 @@ public sealed class Øvesession
 
         var systemets = Meldesystem.Foreslå(auktion, MinHånd!, Zone);
         bool rigtig = valgt == systemets.Melding;
+        var emne = Meldeemner.Emne(auktion, MinHånd!, Zone, systemets.Melding);
+
+        if (emne is { } e)
+        {
+            var (r, f) = emnestatistik.GetValueOrDefault(e);
+            emnestatistik[e] = (r + (rigtig ? 1 : 0), f + 1);
+        }
 
         Seneste = new Retning(valgt, systemets.Melding, systemets.Forklaring, rigtig);
         Forsøg++;
@@ -140,9 +229,9 @@ public sealed class Øvesession
         int egen = auktion.Poster.Count;
         auktion.Meld(valgt);
         linjer.Add(rigtig
-            ? new Meldelinje(Elev, valgt, systemets.Forklaring, FraEleven: true)
+            ? new Meldelinje(Elev, valgt, systemets.Forklaring, FraEleven: true, Emne: emne)
             : new Meldelinje(Elev, valgt, string.Empty, FraEleven: true,
-                new Systemforslag(systemets.Melding, systemets.Forklaring)));
+                new Systemforslag(systemets.Melding, systemets.Forklaring), emne));
 
         KørIndtilMinTur();
         VisMeldinger(egen + 1);
@@ -162,6 +251,11 @@ public sealed class Øvesession
         }
 
         bool varRigtig = linjer[sidste].Alternativ is null;
+
+        if (linjer[sidste].Emne is { } emne && emnestatistik.TryGetValue(emne, out var tal))
+        {
+            emnestatistik[emne] = (Math.Max(0, tal.Rigtige - (varRigtig ? 1 : 0)), Math.Max(0, tal.Forsøg - 1));
+        }
 
         linjer.RemoveRange(sidste, linjer.Count - sidste);
         Forsøg = Math.Max(0, Forsøg - 1);
@@ -194,6 +288,7 @@ public sealed class Øvesession
     {
         Rigtige = 0;
         Forsøg = 0;
+        emnestatistik.Clear();
     }
 
     public void Nulstil()

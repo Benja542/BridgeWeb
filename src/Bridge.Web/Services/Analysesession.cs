@@ -21,6 +21,14 @@ public sealed class Analysesession(IDoubleDummy dd)
 
     public string? SpilFejl { get; private set; }
 
+    /// <summary>Dine fejlkort vurderet i procent, efter kortets nummer (0-51).</summary>
+    public IReadOnlyDictionary<int, Procentvurdering?> Procent => procent;
+
+    /// <summary>Procentvurderingen er i gang.</summary>
+    public bool RegnerProcent { get; private set; }
+
+    private readonly Dictionary<int, Procentvurdering?> procent = [];
+
     // Kontrakten ----------------------------------------------------------------
 
     /// <summary>Træk kun øst/vest-hænder som passer til deres meldinger.</summary>
@@ -77,15 +85,20 @@ public sealed class Analysesession(IDoubleDummy dd)
         Spil = null;
         SpilFejl = null;
         SpilFremskridt = 0;
+        procent.Clear();
+        RegnerProcent = false;
     }
 
     public bool SpilStartet => spilKilde is not null;
 
-    public async Task AnalysérSpilAsync(Kortgivning givning, Auktion auktion, IReadOnlyList<Kort> spillede)
+    /// <param name="brugerkort">Numrene på de kort brugeren selv valgte; deres fejl vurderes også i procent.</param>
+    public async Task AnalysérSpilAsync(Kortgivning givning, Auktion auktion, IReadOnlyList<Kort> spillede,
+        Zone zone = Zone.Ingen, IReadOnlySet<int>? brugerkort = null)
     {
         NulstilSpil();
         var kilde = spilKilde = new CancellationTokenSource();
         Kort[] kopi = [.. spillede];
+        int[] egne = [.. brugerkort ?? new HashSet<int>()];
 
         try
         {
@@ -98,6 +111,8 @@ public sealed class Analysesession(IDoubleDummy dd)
             if (!kilde.IsCancellationRequested)
             {
                 Spil = resultat;
+                Ændret?.Invoke();
+                await VurderProcentAsync(givning, auktion, kopi, zone, resultat.Fejl.Where(f => egne.Contains(f.Nummer)), kilde.Token);
             }
         }
         catch (OperationCanceledException)
@@ -109,6 +124,30 @@ public sealed class Analysesession(IDoubleDummy dd)
         }
 
         Ændret?.Invoke();
+    }
+
+    /// <summary>Vurderer hvert af dine fejlkort i procent, ét ad gangen.</summary>
+    private async Task VurderProcentAsync(Kortgivning givning, Auktion auktion, Kort[] spillede, Zone zone,
+        IEnumerable<Kortvurdering> fejl, CancellationToken token)
+    {
+        RegnerProcent = true;
+        var tilfældig = new Random(givning.GetHashCode());
+
+        foreach (var f in fejl)
+        {
+            var spil = new Spilforløb(givning, auktion);
+            foreach (var kort in spillede.Take(f.Nummer))
+            {
+                spil.Spil(kort);
+            }
+
+            // Lad siden tegne, før fordelingerne trækkes.
+            await Task.Delay(1, token);
+            procent[f.Nummer] = await Procentanalyse.VurderAsync(dd, spil, zone, tilfældig, token: token);
+            Ændret?.Invoke();
+        }
+
+        RegnerProcent = false;
     }
 
     public async Task AnalysérKontraktAsync(Kortgivning givning, Auktion auktion, Zone zone, int seed)
