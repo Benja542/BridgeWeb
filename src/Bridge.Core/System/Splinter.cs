@@ -35,7 +35,7 @@ public static class Splinter
         int spildt = h.IFarve(kort).Where(c => c.Værdi != KortVærdi.Es).Sum(c => c.Honnørpoint);
         int værdi = h.SamledePoint - spildt;
 
-        if (værdi >= Grænser.SplinterSlem
+        if (værdi >= Grænser.SplinterSlem && Slem.KanStandsePåFem(h, trumf)
             && k.Forslag(Slem.Esspørgsmål,
                 $"{værdi} brugbare point over for splinter i {kort.Navn()}. Spørg efter esser.") is { } esser)
         {

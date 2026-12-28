@@ -180,9 +180,25 @@ public static class Svar
 
         // Med slemstyrke og støtte spørges der efter esser.
         if (Grænser.SpærSlem.Rummer(hp) && støtte >= Slem.StøtteVedSpærreåbning(åbning)
+            && Slem.KanStandsePåFem(h, farve)
             && k.Forslag(Slem.Esspørgsmål, $"{hp} point og {støtte} {farve.Navn()}. Spørg efter esser.") is { } esser)
         {
             return esser;
+        }
+
+        // Slemstyrke, men 4UT kan ikke bruges: meld udgangen.
+        if (Grænser.SpærSlem.Rummer(hp) && støtte >= Slem.StøtteVedSpærreåbning(åbning))
+        {
+            if (farve.ErMinor() && k.TreUtFremForMinor(farve, $"{hp} point") is { } minorUt)
+            {
+                return minorUt;
+            }
+
+            if (k.Forslag(farve.Udgangstrin(), farve,
+                $"{hp} point og {støtte} {farve.Navn()}. Et svar på 4UT kunne skyde forbi 5 i trumf, så meld udgangen.") is { } iStedet)
+            {
+                return iStedet;
+            }
         }
 
         if (Grænser.SpærUdgang.Rummer(hp) && støtte >= 3 && farve.ErMajor()
@@ -205,7 +221,8 @@ public static class Svar
             return spærUdgang;
         }
 
-        if (støtte >= 3 && Grænser.SpærHævning.Rummer(hp) && åbning.Trin < 7
+        // Hævningen må ikke gå over udgangen.
+        if (støtte >= 3 && Grænser.SpærHævning.Rummer(hp) && åbning.Trin < farve.Udgangstrin()
             && k.Forslag(åbning.Trin + 1, farve,
                 $"{støtte} {farve.Navn()} og {hp} point. Hæv ét trin for at tage plads fra modparten.") is { } spær)
         {
@@ -245,6 +262,13 @@ public static class Svar
             return nyMajor;
         }
 
+        // 1♦ over 1♣. Med støtte og 6-9 hæves der i stedet.
+        if (åbning == Farve.Klør && h.Længde(Farve.Ruder) >= 4 && (støtte < 4 || medFordeling > Grænser.SvarSvag.Max)
+            && k.Forslag(1, Farve.Ruder, $"{hp} point og {h.Længde(Farve.Ruder)} ruder. Vis farven på 1-trinnet.") is { } ruder)
+        {
+            return ruder;
+        }
+
         // Ny farve på 2-trinnet kræver mere.
         if (hp >= Grænser.SvarInviterende.Min)
         {
@@ -279,13 +303,21 @@ public static class Svar
                 return treUt;
             }
 
-            if (styrke == Svarstyrke.Inviterende && !h.ErJævn
+            // Udgangsstyrke uden en 3UT-melding: en ny farve holder meldingerne i gang.
+            if (styrke == Svarstyrke.Udgang && hp >= Grænser.SvarInviterende.Min
+                && UdgangskravNyFarve(k, åbning) is { } krav)
+            {
+                return krav;
+            }
+
+            if (styrke >= Svarstyrke.Inviterende && !h.ErJævn
                 && InviterendeHævning(k, åbning, støtte, medFordeling) is { } invit)
             {
                 return invit;
             }
 
-            if (SimpelHævning(k, åbning, støtte, medFordeling) is { } simpel)
+            // Kun den svage hånd hæver til 2.
+            if (styrke == Svarstyrke.Svag && SimpelHævning(k, åbning, støtte, medFordeling) is { } simpel)
             {
                 return simpel;
             }
@@ -354,10 +386,11 @@ public static class Svar
             return invit;
         }
 
-        // Med kun tre korts støtte og invitationsstyrke vises en ny farve først.
-        if (støtte == 3 && hp >= Grænser.SvarInviterende.Min)
+        // Med kun tre korts støtte tæller honnørpoint: 6-9 hæver, med mere vises en
+        // ny farve først.
+        if (støtte == 3)
         {
-            return null;
+            return hp < Grænser.SvarInviterende.Min ? SimpelHævning(k, åbning, støtte, hp) : null;
         }
 
         if (styrke == Svarstyrke.Svag && SimpelHævning(k, åbning, støtte, medFordeling) is { } simpel)
@@ -372,6 +405,27 @@ public static class Svar
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Ny farve med udgangsstyrke, når minorstøtten ikke har sin egen melding og
+    /// der ingen firfarve er ved siden af: den anden minor går forud for majorerne,
+    /// så makker ikke tror på en majorfit.
+    /// </summary>
+    private static Meldingsforslag? UdgangskravNyFarve(Meldekontekst k, Farve åbning)
+    {
+        var h = k.Hånd;
+        var farve = Farver.Kulører
+            .Where(f => f != åbning)
+            .OrderByDescending(f => h.Længde(f) >= 3)
+            .ThenByDescending(f => f.ErMinor())
+            .ThenByDescending(h.Længde)
+            .ThenBy(f => f)
+            .First();
+
+        return k.BilligsteBud(farve) is { Trin: <= 2 } bud
+            ? k.Forslag(bud, $"{h.Honnørpoint} point og støtte i {åbning.Navn()}. En ny farve kræver, at makker melder igen.")
+            : null;
     }
 
     /// <summary>2 i åbningsfarven: den simple hævning, som viser en svag hånd med støtte.</summary>

@@ -157,18 +157,18 @@ public static class Slem
         int mine = k.Hånd.Nøglekort(trumf);
         int ialt = mine + MakkersNøglekort(svar, k.Hånd, trumf, Konkurrence.MakkersMinimum(k));
 
-        if (ialt >= 4
-            && k.Forslag(6, trumf, $"{ialt} af de fem nøglekort. Meld lilleslem.") is { } slem)
-        {
-            return slem;
-        }
-
         // Alle nøglekort og trumfdamen: spørg efter konger med storslem for øje.
         bool dame = k.Hånd.HarTrumfdame(trumf) || svar.Farve == Farve.Spar;
         if (ialt >= 5 && dame && k.Hånd.SamledePoint + Konkurrence.MakkersMinimum(k) >= Grænser.Kongespørg
             && k.Forslag(Kongespørg, "Alle nøglekort og trumfdamen. 5UT spørger efter konger.") is { } konger)
         {
             return konger;
+        }
+
+        if (ialt >= 4
+            && k.Forslag(6, trumf, $"{ialt} af de fem nøglekort. Meld lilleslem.") is { } slem)
+        {
+            return slem;
         }
 
         int udgang = Math.Max(5, trumf.Udgangstrin());
@@ -226,13 +226,15 @@ public static class Slem
         var makkersBud = natur.Where(p => p.Position == k.Makker).Select(p => p.Melding).ToList();
 
         // Stenbergs 2ut aftaler majoren som trumf med det samme.
-        if (mineBud.FirstOrDefault() is { Trin: 1 } minÅbning && minÅbning.Farve.ErMajor()
+        bool stenberg = !Konkurrence.ErNaturligtToUtSvar(k);
+
+        if (stenberg && mineBud.FirstOrDefault() is { Trin: 1 } minÅbning && minÅbning.Farve.ErMajor()
             && makkersBud.Any(m => m is { Trin: 2, Farve: Farve.UT }))
         {
             return minÅbning.Farve;
         }
 
-        if (makkersBud.FirstOrDefault() is { Trin: 1 } makkersÅbning && makkersÅbning.Farve.ErMajor()
+        if (stenberg && makkersBud.FirstOrDefault() is { Trin: 1 } makkersÅbning && makkersÅbning.Farve.ErMajor()
             && mineBud.Any(m => m is { Trin: 2, Farve: Farve.UT }))
         {
             return makkersÅbning.Farve;
@@ -269,8 +271,39 @@ public static class Slem
     }
 
     /// <summary>
+    /// Kan der spørges med 4UT, så alle svar der giver højst tre nøglekort i alt
+    /// stadig lader 5 i trumf være meldbart (eller selv er 5 i trumf)?
+    /// </summary>
+    public static bool KanStandsePåFem(Hånd hånd, Farve trumf)
+    {
+        int mine = hånd.Nøglekort(trumf);
+        var standsning = Melding.Bud(5, trumf);
+
+        // Har jeg ikke selv trumfdamen, kan makker med to nøglekort svare 5♠.
+        var medTo = hånd.HarTrumfdame(trumf) ? Farve.Hjerter : Farve.Spar;
+
+        for (int makkers = 0; makkers <= 3 - mine; makkers++)
+        {
+            var svar = Melding.Bud(5, makkers switch
+            {
+                1 => Farve.Klør,
+                2 => medTo,
+                _ => Farve.Ruder,
+            });
+
+            if (standsning < svar)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
     /// Kan makker se at 4UT spørger med <paramref name="trumf"/> som trumf? Ellers
     /// må der ikke spørges, for så kan svaret og placeringen blive i en forkert farve.
+    /// Der spørges heller ikke, hvis svaret kan skyde forbi 5 i trumf.
     /// </summary>
     public static bool MakkerVilForstå(Meldekontekst k, Farve trumf)
     {
@@ -280,7 +313,7 @@ public static class Slem
             auktion.Meld(post.Melding);
         }
 
-        if (!auktion.ErLovlig(Esspørgsmål))
+        if (!auktion.ErLovlig(Esspørgsmål) || !KanStandsePåFem(k.Hånd, trumf))
         {
             return false;
         }

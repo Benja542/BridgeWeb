@@ -24,6 +24,19 @@ public static class Konkurrence
             && k.Auktion.Poster.First(p => p.Melding.ErBud).Melding == åb;
     }
 
+    /// <summary>
+    /// Er 2UT-svaret på åbningen på 1-trinnet i farve naturligt? Det er det efter
+    /// en farveindmelding på højst 2-trinnet; ellers er det Stenberg.
+    /// </summary>
+    public static bool ErNaturligtToUtSvar(Meldekontekst k)
+    {
+        var fraÅbning = k.Auktion.Poster.SkipWhile(p => !p.Melding.ErBud).Take(3).Select(p => p.Melding).ToList();
+
+        return fraÅbning is [{ Trin: 1 } åbning, { ErBud: true, Trin: <= 2 } indmelding, var svar]
+            && åbning.Farve.ErKulør() && indmelding.Farve.ErKulør()
+            && svar == Melding.Bud(2, Farve.UT);
+    }
+
     /// <summary>Er mit første bud et bud i en farve modparten har meldt før det?</summary>
     public static bool ErCuebid(Meldekontekst k, Melding mitSvar)
     {
@@ -85,7 +98,7 @@ public static class Konkurrence
         {
             if (svar is { Trin: 2, Farve: Farve.UT } && k.MitFørsteBud is { Trin: 1 } min && min.Farve.ErMajor())
             {
-                return Grænser.Stenberg.Min;
+                return ErNaturligtToUtSvar(k) ? Grænser.IndmeldingToUt.Min : Grænser.Stenberg.Min;
             }
 
             return svar.Trin >= 2 ? Grænser.SvarInviterende.Min : Grænser.SvarSvag.Min;
