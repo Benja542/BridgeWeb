@@ -409,9 +409,39 @@ footer {
     .tabel td {
         padding: .45rem .5rem;
     }
+}
+
+/* Fordelingstabellen gøres kompakt efter den plads, den faktisk har: hele bredden på en
+   telefon, en smal diagramkolonne på iPad. Er den stadig for bred, ruller den for sig selv
+   i stedet for at gøre siden bredere. */
+.tabelramme {
+    container-type: inline-size;
+    overflow-x: auto;
+}
+
+@container (max-width: 30rem) {
+    .tabel th,
+    .tabel td {
+        padding: .45rem .5rem;
+    }
+
+    .tabel thead th {
+        font-size: .75rem;
+        letter-spacing: 0;
+    }
 
     .soejle {
         min-width: 3rem;
+    }
+
+    /* Søjlerne forklarer sig selv. */
+    .soejle__titel {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
     }
 }
 

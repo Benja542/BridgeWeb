@@ -1,27 +1,29 @@
-<table class="tabel">
-    <thead>
-        <tr>
-            <th scope="col">@Overskrift</th>
-            <th scope="col" class="tal">Antal</th>
-            <th scope="col" class="tal">Andel</th>
-            <th scope="col">Fordeling</th>
-        </tr>
-    </thead>
-    <tbody>
-        @foreach (var række in Rækker.Take(Maks))
-        {
-            var andel = række.Andel(AntalSpil);
+<div class="tabelramme">
+    <table class="tabel">
+        <thead>
             <tr>
-                <th scope="row">@række.Nøgle</th>
-                <td class="tal">@Format.Integer(række.Antal)</td>
-                <td class="tal">@Format.Percent(andel, 2)</td>
-                <td class="soejle">
-                    <span class="soejle__fyld" style="width: @Format.Css((double)række.Antal / Størst)"></span>
-                </td>
+                <th scope="col">@Overskrift</th>
+                <th scope="col" class="tal">Antal</th>
+                <th scope="col" class="tal">Andel</th>
+                <th scope="col"><span class="soejle__titel">Fordeling</span></th>
             </tr>
-        }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            @foreach (var række in Rækker.Take(Maks))
+            {
+                var andel = række.Andel(AntalSpil);
+                <tr>
+                    <th scope="row">@række.Nøgle</th>
+                    <td class="tal">@Format.Integer(række.Antal)</td>
+                    <td class="tal">@Format.Percent(andel, 2)</td>
+                    <td class="soejle">
+                        <span class="soejle__fyld" style="width: @Format.Css((double)række.Antal / Størst)"></span>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
 
 @if (Rækker.Count > Maks)
 {
