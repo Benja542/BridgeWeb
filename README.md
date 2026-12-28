@@ -11,7 +11,7 @@ Kræver [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```bash
 dotnet run --project src/Bridge.Web     # appen på http://localhost:5244
-dotnet test                             # 474 tests
+dotnet test                             # 545 tests
 ```
 
 ## Brugerfladen
@@ -55,10 +55,13 @@ analysen:
 Modparten (Ø/V) spiller som standard *Perfekt*: ser alle kort og spiller altid
 det bedste kort double dummy. Under *Indstillinger* kan den sættes til
 *Realistisk*, så den ligesom makker kun ser sine egne kort og bordet.
-Din makker ser ikke de skjulte hænder: han trækker op til 30 fordelinger, der
-passer til meldingerne og spillet indtil nu, løser dem double dummy og vælger
-kortet med den bedste gennemsnitlige score. Mellem lige gode kort markeres der
-på makkers udspil: **lavt opfordrer, højt afviser**. Siden kan lægges på hjemmeskærmen og virker uden net.
+Din makker ser ikke de skjulte hænder: han trækker op til 30 fordelinger,
+løser dem double dummy og vælger kortet med den bedste gennemsnitlige score.
+Fordelinger, der passer til meldingerne og spillet indtil nu, foretrækkes; er der
+ikke nok, bruges også nogle med afvigende meldinger. *Lad computeren spille resten* bruger færre.
+Mellem lige gode kort markeres der på makkers udspil: **lavt opfordrer, højt
+afviser** ("kan lide" er dame eller højere); ved afkast afviser et højt småkort
+farven. Siden kan lægges på hjemmeskærmen og virker uden net.
 
 Under *Indstillinger* vælges tema: *Som enheden* (standard; følger telefonens
 eller computerens lyse/mørke tema), *Lys* eller *Mørk*, og modspil (*Perfekt*
@@ -170,50 +173,89 @@ Data gemmes kun lokalt, så telefon og iPad synkroniseres ikke.
 | 3-trinnet | Spærring: 5-10 og syv kort. Otte kort spærrer på 4-trinnet |
 
 Reglen om 20 åbner desuden med 10-11 point, når point plus de to længste farver
-når 20.
+når 20; den går forud for svag to og spærring. En jævn hånd med 15-17 eller 20-21
+går til UT før en farveåbning. Minor: den længste, ved 4-4 ruder, ved 3-3 klør.
 
 ### Svar med støtte efter 1♥ og 1♠
 
 | Hånd | Svar |
 | --- | --- |
-| 13+ og fire korts støtte | 2UT — **Stenberg**, udgangskrav |
+| 13+ og fire korts støtte | 2UT — **Stenberg**, udgangskrav (efter en farveindmelding naturligt 11-12) |
 | 10-12 og fire korts støtte | 3 i majoren, invitation |
 | 10+ og kun tre korts støtte | Ny farve først |
 | 6-9, fem korts støtte, skæv hånd | 4 i majoren, spærrende |
 | 6-9 og tre korts støtte | 2 i majoren |
 
+Splinter (10-13 hp) går forud for Stenberg og 3 i majoren. Stenberg måles i
+honnørpoint, 3 i majoren i honnørpoint plus fordelingspoint. Med fire korts
+støtte og 13+ med fordeling, men under 13 hp, meldes 4 i majoren. Med tre korts
+støtte, 10+ og ingen ny farve meldes 3UT, 2UT eller 1UT. Med tre korts støtte og
+6-9 honnørpoint hæves der altid til 2 i majoren.
+
+Efter 1♣ og 1♦ kræver en hævning fire korts støtte: 2 i minoren viser 6-9, 3 i
+minoren 10-12 med skæv hånd (eller 13+ med fordeling, men under 10 hp), 3UT 13+
+jævn med hold i alle farver. Med 10+ hæves der aldrig til 2 i minoren; 13+ uden
+3UT melder en ny farve med mindst tre kort, helst den anden minor.
+
 Åbneren svarer på Stenberg med kortfarven hvis der er en (renonce på
-4-trinnet, singleton på 3-trinnet), ellers 3 i majoren med 15+ og 4 i majoren
-med 12-14.
+4-trinnet, dog på 3-trinnet hvis 4-trinnet går over udgang; singleton på
+3-trinnet), ellers 3 i majoren med 15+ og 4 i majoren med under 15.
+
+### Svar uden støtte
+
+En ny farve går forud for UT: en firkortsmajor på 1-trinnet med 6+ (ved 4-4 og
+5-5 den laveste først), 1♦ over 1♣ med fire ruder og ingen firkortsmajor, og en
+ny farve på 2-trinnet med 10+ (hjerter over spar kræver femfarve). Med
+klørstøtte og 6-9 hæves 1♣ til 2♣ frem for 1♦.
+Ellers 3UT med 13+ jævn, 2UT (invitation) med 11-12 jævn og 1UT med resten.
+Under 6 passes der.
 
 ### Svar på 1UT
 
 Overføringer med femkortsmajor (2♦ = hjerter, 2♥ = spar), 2♠ med fem-fem i
 minorfarverne, 2♣ Stayman med præcis en firkortsmajor og 8+, 2UT som
-invitation med 8-9, 3UT med 10-15, 4UT kvantitativt med 16-17, 6UT med 18-21
-og 7UT med 22+. 2UT-åbningen besvares på samme måde et trin højere.
+invitation med 8-9, 3UT med 10-15 (3 i minoren med skæv hånd og sekskortfarve),
+4UT kvantitativt med 16-17, 6UT med 18-21 og 7UT med 22+. Under 8 passes der
+(uden femkortsmajor eller 5-5 i minor).
+
+### Svar på 2UT
+
+Overføring med femkortsmajor (3♦ = hjerter, 3♥ = spar), 6UT med 13+, 3♣ Stayman
+med firkortsmajor og 4+, ellers 3UT med 4-12 og pas under 4.
+
+### Svar på spærreåbninger
+
+20+ med støtte: 4UT (tre korts støtte over for en svag to, to over for 3- og
+4-trinnet). 15-19 og tre korts støtte i major: udgang. 15+ med hold i alle
+farver: 3UT. Højst 12 med fire korts støtte i major: udgang, spærrende. Højst 12
+med tre korts støtte: hæv ét trin, spærrende, men aldrig over udgang.
 
 ### Efter 2♣
 
 2♣ er udgangskrav. Svareren melder 2♦ afventende (lover intet) eller et
 positivt svar med 8+ og en god femfarve: 2♥/2♠, men 3♣/3♦ i en minor, fordi 2♦
 er afventende. Åbneren hæver et positivt svar med 3+ støtte, ellers UT eller
-egen farve; efter 2♦ er 2UT 22-24 jævn, 3UT 25-27 jævn og ellers den længste
+egen farve; efter 2♦ er 2UT 22-24 jævn, 3UT 25+ jævn og ellers den længste
 farve. Svareren må ikke stoppe under udgang, undtagen 2♣–2♦–2UT med 0-2 point.
+Kravet håndhæves dog ikke ved pas over modpartens bud, eller når auktionen er
+doblet eller redoblet.
 
 ### Indmeldinger
 
-Prioriteret rækkefølge: 1UT med 15-17 og hold; oplysningsdobling med 12+,
+Prioriteret rækkefølge: tofarvemelding (5-5, mindst 5 honnørpoint i de to
+farver, kun direkte over åbningen); 1UT med 15-17, jævn og hold;
+oplysningsdobling med 12+,
 højst to i deres farve og mindst tre i de andre; oplysningsdobling med 18+
 uanset fordeling; god femfarve på 1-trinnet med 8-17; spærrende spring med
-6-10 og en god sekskortfarve; 2-trinnet med 10-17. En *god* farve har mindst
-to af de tre øverste honnører eller tre af de fem.
+6-10 og en god sekskortfarve; 2-trinnet med 10-17 og en god femfarve. En *god*
+farve har mindst to af de tre øverste honnører eller tre af de fem. Efter egen
+dobling meldes der kun igen med 18+ og højst over et bud på 2-trinnet.
 
-Over modpartens UT er dobling straf (15+), og en naturlig indmelding kræver en
+Over modpartens 1UT er dobling straf (15+), og en naturlig indmelding kræver en
 god femfarve på 2-trinnet med 8-15. Efter makkers strafdobling passes der, eller
 der flygtes til den billigste udgave af en femfarve med 0-4 point.
 
-Flygter modparten fra den doblede UT, er alle vores senere doblinger straf:
+Flygter modparten fra den doblede 1UT, er alle vores senere doblinger straf:
 doblingsmanden dobler flugten med fire kort i farven, makker med fire kort eller
 tre kort og 7+ point (ellers pas), og en dobling af flugten står.
 
@@ -227,7 +269,26 @@ makker strafdoblet slemmen, står doblingen.
 
 Farve billigst muligt (helst en umeldt farve), spring med 9-12 på lavt trin,
 spring til 4 i major 13+. 1UT viser 6-9 med hold i fjendens farve, 2UT 10-12,
-3UT 13+.
+3UT 13+, begge med hold. Cuebid i deres farve viser 13+ uden femfarve i major og
+uden hold (udgangskrav). Dobleren svarer med en firkortsmajor, UT med hold eller
+sin længste umeldte farve, og cuebidderen melder så 4 i major med tre kort, 5 i
+minor med fire, ellers 3UT. UT går forud for spring, og spring og 4 i major regnes
+med fordelingspoint. Byder modparten over doblingen, springes der ikke, og med
+under 6 passes der. En dobling på 4-trinnet eller højere lades normalt stå.
+
+### Svar på indmelding og doblerens anden melding
+
+Med tre korts støtte til indmeldingen: 4 i major med 14+, cuebid med 11+, ellers
+simpel støtte med 6+ (8+ når modparten har meldt videre). Med hold: 3UT med 14+,
+UT med 8+ (2UT fra 12). Efter indmelding på 2-trinnet er 14, 12 og 11 to point
+lavere. Ellers egen femfarve med 10+. En spærrende spring-indmelding hæves kun
+til 4 i major (tre korts støtte og 15+, eller fire og under 10). Over makkers
+1UT: 4 i en seksfarve major med 9+, 3UT med 10+, 2UT med 8+.
+
+Indmelderen melder efter cuebid 4 i major med 13+, 3UT med 14+, ellers egen
+farve; efter makkers 1UT 3UT med 17+ og 2UT med 15-16, efter 2UT 3UT med 15+.
+Dobleren melder med 14+ og point nok til udgang 4 i major med fit eller 3UT med
+hold, hæver med 16+ og fit, og viser med 18+ egen femfarve eller UT med hold.
 
 ### Esspørgsmål
 
@@ -235,16 +296,25 @@ spring til 4 i major 13+. 1UT viser 6-9 med hold i fjendens farve, 2UT 10-12,
 5♣ = 1 eller 4, 5♦ = 0 eller 3, 5♥ = 2 eller 5 uden trumfdamen, 5♠ = 2 eller 5
 med. Ved et tvetydigt svar vælges det høje tal (4, 3 eller 5), når det lave er umuligt:
 modparten skulle have flere nøglekort (es 4, konge 3 point), end der er point
-tilbage efter 40 minus egne point minus makkers viste minimum. Ellers det lave. Efter en spærreåbning er 4UT esspørgsmål med tre korts støtte over for
-en svag to og to korts støtte over for 3-trinnet; åbneren svarer med sin farve
-som trumf.
+tilbage efter 40 minus egne point minus makkers viste minimum. Giver det høje
+tal over fem nøglekort tilsammen, vælges det lave. Ellers også det lave. Mangler
+der to, standses der på 5 i trumf; derfor spørges der kun, når alle svar, der kan
+vise to manglende nøglekort, giver plads til det (ellers lilleslem direkte eller
+udgang). Med alle nøglekort, trumfdamen og point nok spørger 5UT efter konger,
+før der meldes lilleslem. Efter en
+spærreåbning er 4UT esspørgsmål med tre korts støtte over for en svag to og to
+korts støtte over for 3- og 4-trinnet; åbneren svarer med sin farve som trumf.
 
 ### Genmeldinger
 
 Åbnerens styrke placeres i 12-15, 16-18 og 19+. Svarerens anden melding
 lægger de to hænder sammen: 25 point rækker til udgang, 23-24 til en
-invitation. Med minorfit og hold i alle farver vælges 3UT frem for fem i
-minoren.
+invitation. 16-18 giver kun spring med støtte eller egen sekskortfarve, og 19+
+med sekskortfarve over for ny farve springer kun. Jævn med 18+ melder 2UT, når
+der ikke er andet at vise. Åbneren vælger 3UT frem for 5 i den hævede minor med
+18+ og hold i alle farver; med 14-17 over for en invitation meldes 5. Svareren
+melder med minorfit 3UT, når de umeldte farver er holdt, og uden fit 3UT også
+uden hold. Ved 33 point går svareren efter slem med 4UT eller direkte 6.
 
 Det hele står udførligt på **Meldelogik**-siden i appen.
 
@@ -253,32 +323,39 @@ Det hele står udførligt på **Meldelogik**-siden i appen.
 | Situation | Aftale |
 | --- | --- |
 | 1♥/1♠ – dobbeltspring i ny farve | Splinter: fire trumf, højst ét kort (ikke es), 10-13 |
-| 1M – 2M – ny farve | Udgangsforsøg med 16-18: her mangles hjælp |
-| Tre meldte farver – den fjerde | Fjerde farve, udgangskrav |
-| 1UT-genmelding – 2♣ / 2UT-genmelding – 3♣ | Checkback efter trekortsstøtte og firkortshjerter |
-| Majoren aftalt på 3-trinnet – ny farve | Kontrolmelding (cuebid) |
+| 1M – 2M – ny farve | Udgangsforsøg med 16-18: her mangles hjælp (uden svag sidefarve: 3 i majoren) |
+| Tre meldte farver – den fjerde | Fjerde farve, udgangskrav. 1♣-1♦-1♥-1♠ er naturligt; ikke med kendt fit, og med eget hold kun med 5+ i egen major |
+| 1UT-genmelding – 2♣ / 2UT-genmelding – 3♣ | Checkback efter trekortsstøtte og firkortshjerter; kræver 5+ i svarerens major eller 1♠-svar med 4+ hjerter |
+| Majoren aftalt på 3-trinnet – ny farve | Kontrolmelding (cuebid) fra 19 (invitation), 16 (spring) eller 17 (Stenberg) med fordeling |
 | 4UT – svar – 5UT | Kongespørg |
-| 2 i åbnerens farve (Michaels) / 2UT | Tofarvemelding, mindst 5-5 |
+| 2 i åbnerens farve (Michaels) / 2UT | Tofarvemelding, mindst 5-5 og 5 honnørpoint i farverne, kun direkte over åbningen |
 | Makkers indmelding – cuebid | Støtte og invitation eller bedre |
 
 ### Zone og sæde
 
 Svag to i zonen viser 7-10 og en god farve (ellers 5-10); 3-spærring i zonen
 kræver god farve; spærrende spring-indmelding i zonen 7-10 og god farve; 2-trins
-indmelding i zonen 11+. 3. hånd åbner let med 10-11 og en god femfarve. 4. hånd
-følger regel 15 (10-13 point åbner kun, hvis point plus spar er 15+).
+indmelding i zonen 11+. Sædet påvirker kun åbninger. 3. hånd åbner let med 10-11
+og en god femfarve (ikke 7+ kort). 4. hånd
+følger regel 15 (10-13 point åbner kun, hvis point plus spar er 15+), og svag to
+og spærring i 4. hånd kræver det også.
 
 ### Negativ dobling og svar efter indmelding
 
 Efter 1x–(farve til og med 2♠): cuebid (10+ med støtte), spærrende spring i
-støtte (4+ støtte, 0-9), hævning (6-9), ny major på 1-trinnet (5+, 6+), ny farve
+støtte ét trin over den billigste hævning (4+ støtte, 0-9), simpel hævning (6-9,
+den billigste, også på 3-trinnet; åbneren byder kun videre med ekstra styrke), ny major på 1-trinnet (5+, 6+), ny farve
 på 2-trinnet (5+, 10+), negativ dobling (7+ / 8+ på 2-trinnet; viser den
 umeldte major, eller begge minorer når begge majors er meldt), 1UT 8-10, 2UT
 11-12 og 3UT 13-15 med hold. Med 12+ og ingen anden passende melding dobles der
 negativt som opsamling; derefter passes der ikke under udgang (4 i major med fit,
-3UT med hold, ellers cuebid eller egen farve). Åbneren svarer på dobling med majoren (spring med
-16+), UT med hold, sekskortfarve eller billigste firkortsfarve, og på cuebid
-med minimum eller udgang.
+3UT med hold, ellers cuebid eller egen farve, sidst 3UT uden hold); det gælder,
+indtil svareren selv har budt. Med 6+ og begge majorer umeldte meldes en
+firkortsmajor på 1-trinnet, når dobling ikke kan bruges. Med under 12 hæves
+makkers farve efter dobling med fire kort: 10+ inviterer, 13+ melder udgang.
+Åbneren svarer på dobling med majoren (spring med 16+), 3UT med jævn 18+ og hold,
+UT med hold, sekskortfarve, billigste firkortsfarve eller egen farve igen, og på
+cuebid med minimum eller udgang.
 
 ### Genåbning
 
@@ -290,11 +367,10 @@ doblingen med 5+ i deres farve og 8+, ellers som på oplysningsdobling.
 
 Konventionerne ovenfor gælder i uforstyrrede forløb (tofarvemeldinger og svar
 på indmelding dog i konkurrence). Længere ude i forløbet bliver systemet
-bevidst forsigtigt og passer hellere end at gætte. Der er ingen spærremeldinger
-på 4-trinnet fra svareren, ingen støttedoblinger eller responsive doblinger, og
-konkurrencemeldinger efter flere runders indblanding er holdt enkle. Systemet
+bevidst forsigtigt og passer hellere end at gætte. Der er ingen støttedoblinger
+eller responsive doblinger, og konkurrencemeldinger efter flere runders indblanding er holdt enkle. Systemet
 melder aldrig redobling (hverken SOS eller straf), og andre modpartskontrakter
-end slem og flugt fra en doblet UT dobles ikke til straf. Robotterne
+end modpartens 1UT, flugten derfra og slem dobles ikke til straf. Robotterne
 læser ikke makkers markeringer. Negativ dobling og cuebid dækker kun farveindmeldinger til og med 2♠ over
 en åbning på 1-trinnet. Efter 2♣ er der kun det positive svar, ingen trinsvar.
 Systemet melder stadig minorudgange lidt oftere end en rutineret spiller ville.

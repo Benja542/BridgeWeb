@@ -124,287 +124,287 @@
       "farve": "UT",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 9423
+      "antal": 9412
     },
     {
       "trin": 3,
       "farve": "UT",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 9350
+      "antal": 9337
     },
     {
       "trin": 4,
       "farve": "Hjerter",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 6518
+      "antal": 6488
     },
     {
       "trin": 4,
       "farve": "Hjerter",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 6376
+      "antal": 6392
     },
     {
       "trin": 4,
       "farve": "Spar",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 5847
+      "antal": 5870
     },
     {
       "trin": 4,
       "farve": "Spar",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 5684
+      "antal": 5711
+    },
+    {
+      "trin": 2,
+      "farve": "Hjerter",
+      "dobling": "Ingen",
+      "spilfører": "ØstVest",
+      "antal": 3129
+    },
+    {
+      "trin": 2,
+      "farve": "Hjerter",
+      "dobling": "Ingen",
+      "spilfører": "NordSyd",
+      "antal": 3098
     },
     {
       "trin": 1,
       "farve": "UT",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 3034
-    },
-    {
-      "trin": 2,
-      "farve": "Hjerter",
-      "dobling": "Ingen",
-      "spilfører": "ØstVest",
-      "antal": 2981
-    },
-    {
-      "trin": 2,
-      "farve": "Hjerter",
-      "dobling": "Ingen",
-      "spilfører": "NordSyd",
-      "antal": 2964
+      "antal": 3055
     },
     {
       "trin": 1,
       "farve": "UT",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 2938
-    },
-    {
-      "trin": 2,
-      "farve": "Spar",
-      "dobling": "Ingen",
-      "spilfører": "NordSyd",
-      "antal": 2878
+      "antal": 2949
     },
     {
       "trin": 2,
       "farve": "Spar",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
+      "antal": 2858
+    },
+    {
+      "trin": 2,
+      "farve": "Spar",
+      "dobling": "Ingen",
+      "spilfører": "NordSyd",
       "antal": 2851
     },
     {
       "trin": 2,
       "farve": "UT",
       "dobling": "Ingen",
-      "spilfører": "ØstVest",
-      "antal": 2440
+      "spilfører": "NordSyd",
+      "antal": 2468
     },
     {
       "trin": 2,
       "farve": "UT",
       "dobling": "Ingen",
+      "spilfører": "ØstVest",
+      "antal": 2432
+    },
+    {
+      "trin": 2,
+      "farve": "Ruder",
+      "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 2429
+      "antal": 1986
     },
     {
       "trin": 3,
       "farve": "Spar",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 2021
-    },
-    {
-      "trin": 2,
-      "farve": "Ruder",
-      "dobling": "Ingen",
-      "spilfører": "NordSyd",
-      "antal": 2013
+      "antal": 1981
     },
     {
       "trin": 2,
       "farve": "Ruder",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 1996
+      "antal": 1980
     },
     {
       "trin": 3,
       "farve": "Hjerter",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 1863
+      "antal": 1814
     },
     {
       "trin": 3,
       "farve": "Spar",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 1857
+      "antal": 1807
     },
     {
       "trin": 3,
       "farve": "Hjerter",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 1801
+      "antal": 1750
     },
     {
       "trin": 2,
       "farve": "Klør",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 1637
+      "antal": 1652
     },
     {
       "trin": 2,
       "farve": "Klør",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 1575
+      "antal": 1644
     },
     {
       "trin": 3,
       "farve": "Ruder",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 1257
+      "antal": 1216
     },
     {
       "trin": 5,
       "farve": "Ruder",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 1180
-    },
-    {
-      "trin": 5,
-      "farve": "Klør",
-      "dobling": "Ingen",
-      "spilfører": "ØstVest",
-      "antal": 1177
+      "antal": 1186
     },
     {
       "trin": 0,
       "farve": "UT",
       "dobling": "Ingen",
       "spilfører": null,
-      "antal": 1159
+      "antal": 1178
     },
     {
-      "trin": 3,
+      "trin": 5,
       "farve": "Klør",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 1157
-    },
-    {
-      "trin": 3,
-      "farve": "Ruder",
-      "dobling": "Ingen",
-      "spilfører": "ØstVest",
-      "antal": 1127
+      "antal": 1166
     },
     {
       "trin": 5,
       "farve": "Ruder",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 1123
+      "antal": 1119
     },
     {
       "trin": 3,
-      "farve": "Klør",
+      "farve": "Ruder",
       "dobling": "Ingen",
-      "spilfører": "NordSyd",
-      "antal": 1095
+      "spilfører": "ØstVest",
+      "antal": 1082
     },
     {
       "trin": 5,
       "farve": "Klør",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 1094
+      "antal": 1081
+    },
+    {
+      "trin": 3,
+      "farve": "Klør",
+      "dobling": "Ingen",
+      "spilfører": "ØstVest",
+      "antal": 1060
+    },
+    {
+      "trin": 3,
+      "farve": "Klør",
+      "dobling": "Ingen",
+      "spilfører": "NordSyd",
+      "antal": 997
+    },
+    {
+      "trin": 1,
+      "farve": "Hjerter",
+      "dobling": "Ingen",
+      "spilfører": "ØstVest",
+      "antal": 949
     },
     {
       "trin": 1,
       "farve": "Hjerter",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 889
-    },
-    {
-      "trin": 1,
-      "farve": "Hjerter",
-      "dobling": "Ingen",
-      "spilfører": "ØstVest",
-      "antal": 886
+      "antal": 948
     },
     {
       "trin": 1,
       "farve": "Spar",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 841
+      "antal": 903
     },
     {
       "trin": 1,
       "farve": "Spar",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 816
+      "antal": 879
     },
     {
       "trin": 1,
       "farve": "Ruder",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 471
+      "antal": 505
     },
     {
       "trin": 1,
       "farve": "Ruder",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 457
+      "antal": 502
     },
     {
       "trin": 4,
       "farve": "Klør",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 453
-    },
-    {
-      "trin": 4,
-      "farve": "Klør",
-      "dobling": "Ingen",
-      "spilfører": "ØstVest",
-      "antal": 445
+      "antal": 436
     },
     {
       "trin": 1,
       "farve": "Klør",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 393
+      "antal": 426
+    },
+    {
+      "trin": 4,
+      "farve": "Klør",
+      "dobling": "Ingen",
+      "spilfører": "ØstVest",
+      "antal": 410
     },
     {
       "trin": 1,
       "farve": "Klør",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 365
+      "antal": 397
     },
     {
       "trin": 4,
@@ -418,56 +418,42 @@
       "farve": "Ruder",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 331
+      "antal": 325
     },
     {
       "trin": 1,
       "farve": "UT",
       "dobling": "Kontret",
       "spilfører": "ØstVest",
-      "antal": 219
+      "antal": 220
     },
     {
       "trin": 6,
       "farve": "Hjerter",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 207
+      "antal": 205
     },
     {
       "trin": 6,
       "farve": "Hjerter",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 197
+      "antal": 198
     },
     {
       "trin": 1,
       "farve": "UT",
       "dobling": "Kontret",
       "spilfører": "NordSyd",
-      "antal": 185
-    },
-    {
-      "trin": 6,
-      "farve": "UT",
-      "dobling": "Ingen",
-      "spilfører": "ØstVest",
-      "antal": 180
+      "antal": 187
     },
     {
       "trin": 6,
       "farve": "Spar",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 178
-    },
-    {
-      "trin": 6,
-      "farve": "UT",
-      "dobling": "Ingen",
-      "spilfører": "NordSyd",
-      "antal": 166
+      "antal": 179
     },
     {
       "trin": 6,
@@ -477,102 +463,102 @@
       "antal": 152
     },
     {
+      "trin": 6,
+      "farve": "UT",
+      "dobling": "Ingen",
+      "spilfører": "ØstVest",
+      "antal": 151
+    },
+    {
+      "trin": 6,
+      "farve": "UT",
+      "dobling": "Ingen",
+      "spilfører": "NordSyd",
+      "antal": 147
+    },
+    {
       "trin": 4,
       "farve": "Hjerter",
       "dobling": "Kontret",
       "spilfører": "NordSyd",
-      "antal": 81
+      "antal": 83
     },
     {
       "trin": 5,
       "farve": "Hjerter",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
-      "antal": 75
+      "antal": 64
     },
     {
       "trin": 4,
       "farve": "Hjerter",
       "dobling": "Kontret",
       "spilfører": "ØstVest",
-      "antal": 61
+      "antal": 58
     },
     {
       "trin": 5,
       "farve": "Hjerter",
       "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 57
+      "antal": 55
     },
     {
       "trin": 2,
       "farve": "Spar",
       "dobling": "Kontret",
       "spilfører": "NordSyd",
-      "antal": 49
-    },
-    {
-      "trin": 3,
-      "farve": "UT",
-      "dobling": "Kontret",
-      "spilfører": "NordSyd",
-      "antal": 44
-    },
-    {
-      "trin": 3,
-      "farve": "UT",
-      "dobling": "Kontret",
-      "spilfører": "ØstVest",
-      "antal": 44
+      "antal": 47
     },
     {
       "trin": 4,
       "farve": "Spar",
       "dobling": "Kontret",
       "spilfører": "NordSyd",
-      "antal": 44
+      "antal": 47
     },
     {
       "trin": 4,
       "farve": "Spar",
       "dobling": "Kontret",
       "spilfører": "ØstVest",
-      "antal": 43
+      "antal": 44
     },
     {
       "trin": 2,
       "farve": "Spar",
       "dobling": "Kontret",
-      "spilfører": "ØstVest",
-      "antal": 42
-    },
-    {
-      "trin": 5,
-      "farve": "Spar",
-      "dobling": "Ingen",
-      "spilfører": "NordSyd",
-      "antal": 42
-    },
-    {
-      "trin": 5,
-      "farve": "Spar",
-      "dobling": "Ingen",
       "spilfører": "ØstVest",
       "antal": 40
     },
     {
-      "trin": 2,
-      "farve": "Hjerter",
-      "dobling": "Kontret",
-      "spilfører": "NordSyd",
-      "antal": 39
+      "trin": 5,
+      "farve": "Spar",
+      "dobling": "Ingen",
+      "spilfører": "ØstVest",
+      "antal": 38
     },
     {
       "trin": 2,
       "farve": "Hjerter",
       "dobling": "Kontret",
       "spilfører": "ØstVest",
-      "antal": 39
+      "antal": 37
+    },
+    {
+      "trin": 2,
+      "farve": "Hjerter",
+      "dobling": "Kontret",
+      "spilfører": "NordSyd",
+      "antal": 36
+    },
+    {
+      "trin": 5,
+      "farve": "Spar",
+      "dobling": "Ingen",
+      "spilfører": "NordSyd",
+      "antal": 36
     },
     {
       "trin": 4,
@@ -590,58 +576,37 @@
     },
     {
       "trin": 2,
-      "farve": "UT",
-      "dobling": "Kontret",
-      "spilfører": "ØstVest",
-      "antal": 28
-    },
-    {
-      "trin": 2,
-      "farve": "UT",
-      "dobling": "Kontret",
-      "spilfører": "NordSyd",
-      "antal": 24
-    },
-    {
-      "trin": 2,
       "farve": "Ruder",
       "dobling": "Kontret",
       "spilfører": "NordSyd",
-      "antal": 20
+      "antal": 22
     },
     {
       "trin": 2,
       "farve": "Klør",
       "dobling": "Kontret",
       "spilfører": "ØstVest",
-      "antal": 19
-    },
-    {
-      "trin": 2,
-      "farve": "Ruder",
-      "dobling": "Kontret",
-      "spilfører": "ØstVest",
-      "antal": 17
-    },
-    {
-      "trin": 2,
-      "farve": "Klør",
-      "dobling": "Kontret",
-      "spilfører": "NordSyd",
       "antal": 15
+    },
+    {
+      "trin": 2,
+      "farve": "Ruder",
+      "dobling": "Kontret",
+      "spilfører": "ØstVest",
+      "antal": 15
+    },
+    {
+      "trin": 2,
+      "farve": "Klør",
+      "dobling": "Kontret",
+      "spilfører": "NordSyd",
+      "antal": 14
     },
     {
       "trin": 4,
       "farve": "Klør",
       "dobling": "Kontret",
       "spilfører": "ØstVest",
-      "antal": 10
-    },
-    {
-      "trin": 6,
-      "farve": "Ruder",
-      "dobling": "Ingen",
-      "spilfører": "NordSyd",
       "antal": 10
     },
     {
@@ -653,44 +618,16 @@
     },
     {
       "trin": 6,
-      "farve": "UT",
-      "dobling": "Kontret",
+      "farve": "Ruder",
+      "dobling": "Ingen",
       "spilfører": "NordSyd",
       "antal": 8
-    },
-    {
-      "trin": 3,
-      "farve": "Hjerter",
-      "dobling": "Kontret",
-      "spilfører": "NordSyd",
-      "antal": 6
-    },
-    {
-      "trin": 3,
-      "farve": "Hjerter",
-      "dobling": "Kontret",
-      "spilfører": "ØstVest",
-      "antal": 6
     },
     {
       "trin": 4,
       "farve": "Ruder",
       "dobling": "Kontret",
       "spilfører": "NordSyd",
-      "antal": 6
-    },
-    {
-      "trin": 6,
-      "farve": "Klør",
-      "dobling": "Ingen",
-      "spilfører": "ØstVest",
-      "antal": 6
-    },
-    {
-      "trin": 6,
-      "farve": "Ruder",
-      "dobling": "Ingen",
-      "spilfører": "ØstVest",
       "antal": 6
     },
     {
@@ -702,16 +639,30 @@
     },
     {
       "trin": 6,
-      "farve": "UT",
-      "dobling": "Kontret",
+      "farve": "Ruder",
+      "dobling": "Ingen",
       "spilfører": "ØstVest",
-      "antal": 4
+      "antal": 5
     },
     {
       "trin": 6,
       "farve": "Klør",
       "dobling": "Ingen",
       "spilfører": "NordSyd",
+      "antal": 4
+    },
+    {
+      "trin": 6,
+      "farve": "Klør",
+      "dobling": "Ingen",
+      "spilfører": "ØstVest",
+      "antal": 4
+    },
+    {
+      "trin": 6,
+      "farve": "UT",
+      "dobling": "Kontret",
+      "spilfører": "ØstVest",
       "antal": 3
     },
     {
@@ -722,31 +673,45 @@
       "antal": 3
     },
     {
+      "trin": 7,
+      "farve": "Hjerter",
+      "dobling": "Ingen",
+      "spilfører": "NordSyd",
+      "antal": 3
+    },
+    {
+      "trin": 3,
+      "farve": "Hjerter",
+      "dobling": "Kontret",
+      "spilfører": "NordSyd",
+      "antal": 2
+    },
+    {
+      "trin": 6,
+      "farve": "UT",
+      "dobling": "Kontret",
+      "spilfører": "NordSyd",
+      "antal": 2
+    },
+    {
+      "trin": 7,
+      "farve": "Spar",
+      "dobling": "Ingen",
+      "spilfører": "ØstVest",
+      "antal": 2
+    },
+    {
       "trin": 3,
       "farve": "Spar",
       "dobling": "Kontret",
       "spilfører": "NordSyd",
-      "antal": 2
+      "antal": 1
     },
     {
       "trin": 3,
       "farve": "Ruder",
       "dobling": "Kontret",
       "spilfører": "NordSyd",
-      "antal": 2
-    },
-    {
-      "trin": 3,
-      "farve": "Spar",
-      "dobling": "Kontret",
-      "spilfører": "ØstVest",
-      "antal": 1
-    },
-    {
-      "trin": 3,
-      "farve": "Klør",
-      "dobling": "Kontret",
-      "spilfører": "ØstVest",
       "antal": 1
     },
     {
@@ -812,31 +777,32 @@
     0
   ],
   "gennemsnitligtGiverpoint": 9.99167,
-  "antalÅbninger": 98841,
-  "antalPassetUd": 1159,
-  "gennemsnitligtAntalMeldinger": 9.43846,
+  "antalÅbninger": 98822,
+  "antalPassetUd": 1178,
+  "gennemsnitligtAntalMeldinger": 9.41958,
   "meldingerPrSpil": [
     0,
     0,
     0,
     0,
-    5049,
-    3753,
-    6742,
-    8594,
-    10046,
-    10689,
-    19876,
-    16330,
-    7469,
-    5472,
-    2805,
-    2273,
-    450,
-    245,
-    118,
-    83,
-    5,
-    1
+    5286,
+    3779,
+    6829,
+    8379,
+    10136,
+    10592,
+    19951,
+    16329,
+    7385,
+    5401,
+    2791,
+    2239,
+    435,
+    244,
+    123,
+    92,
+    6,
+    1,
+    2
   ]
 }
