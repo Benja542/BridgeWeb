@@ -35,11 +35,11 @@ analysen:
   (N/S fast, evt. kun dem der passer til Ø/V's meldinger). Forskellen til den
   bedste kontrakt vurderes mod ± 2 standardfejl.
 
-Robotterne ser ikke de skjulte hænder: de trækker op til 30 fordelinger, der
+Modparten (Ø/V) ser alle kort og spiller altid det bedste kort double dummy.
+Din makker ser ikke de skjulte hænder: han trækker op til 30 fordelinger, der
 passer til meldingerne og spillet indtil nu, løser dem double dummy og vælger
 kortet med den bedste gennemsnitlige score. Mellem lige gode kort markeres der
-på makkers udspil: **lavt opfordrer, højt afviser**. *Perfekt modspil* lader i
-stedet Ø/V se alle kort. Siden kan lægges på hjemmeskærmen og virker uden net.
+på makkers udspil: **lavt opfordrer, højt afviser**. Siden kan lægges på hjemmeskærmen og virker uden net.
 
 **Bordet** starter tomt. Tryk *Giv kort*, så blandes et spil, fordeles på nord,
 øst, syd og vest, og systemet melder hele forløbet igennem. Under meldeskemaet

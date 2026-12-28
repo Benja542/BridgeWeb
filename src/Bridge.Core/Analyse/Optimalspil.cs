@@ -42,7 +42,8 @@ public sealed record Optimalspil(int Fra, IReadOnlyList<Kort> Kort, int Stik)
         return new Optimalspil(forspil.Count, kort, spil.StikSpilfører);
     }
 
-    private static async Task<Kort> BedsteAsync(IDoubleDummy dd, Spilforløb spil)
+    /// <summary>Det bedste kort for den der har tur; mellem lige gode det naturlige.</summary>
+    public static async Task<Kort> BedsteAsync(IDoubleDummy dd, Spilforløb spil)
     {
         var værdier = await dd.LøsAsync(spil);
         int bedst = værdier.Max(v => v.Stik);

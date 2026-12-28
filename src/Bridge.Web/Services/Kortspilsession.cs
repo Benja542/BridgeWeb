@@ -7,6 +7,7 @@ namespace Bridge.Web.Services;
 /// Kortspillet på bordet. Brugeren sidder syd og spiller selv de kort, som er
 /// hans: spiller nord/syd kontrakten, både som spilfører og blind; ellers kun syd.
 /// Computeren spiller resten med en kort pause mellem kortene, uden at blokere.
+/// Modparten (øst/vest) ser alle kort og spiller altid optimalt (double dummy).
 /// Brugeren kan fortryde tilbage til sit seneste valg: sit sidste kort, eller
 /// dér hvor han lod computeren spille resten.
 /// </summary>
@@ -59,9 +60,6 @@ public sealed class Kortspilsession
     public Gennemspilning Gennemspil { get; }
 
     private Zone zone;
-
-    /// <summary>Lad modstanderne se alle kort (double dummy) i stedet for at gætte de skjulte hænder.</summary>
-    public bool PerfektModspil { get; set; }
 
     /// <summary>De spillede kort i rækkefølge.</summary>
     public IReadOnlyList<Kort> Spillede => spillede;
@@ -317,12 +315,13 @@ public sealed class Kortspilsession
         {
             try
             {
-                if (PerfektModspil && !spil.ITur.SammeSide(Bruger))
+                // Modparten ser alle kort og spiller altid det bedste.
+                if (!spil.ITur.SammeSide(Bruger))
                 {
-                    return Kortspiller.VælgBedste(spil, await dd.LøsAsync(spil));
+                    return await Optimalspil.BedsteAsync(dd, spil);
                 }
 
-                // "Spil resten" må gerne være hurtigt, så der simuleres mindre.
+                // Makker gætter de skjulte hænder. "Spil resten" må gerne være hurtigt, så der simuleres mindre.
                 return hurtig
                     ? await robot.VælgAsync(spil, zone, 8, TimeSpan.FromMilliseconds(250), token)
                     : await robot.VælgAsync(spil, zone, token: token);

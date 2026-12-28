@@ -14,10 +14,6 @@
     {
         <button type="button" class="knap" @onclick="SammeKortIgen">Samme kort igen</button>
     }
-    <label class="valg">
-        <input type="checkbox" checked="@Parti.Kort.PerfektModspil" @onchange="SkiftModspil" />
-        Perfekt modspil (ser alle kort)
-    </label>
 </div>
 
 @if (!Parti.Meldinger.ErIGang)
@@ -127,8 +123,6 @@ else
 }
 
 @code {
-    private const string Modspilsnøgle = "bridge.perfektmodspil";
-
     private bool visBordet;
 
     [SupplyParameterFromQuery(Name = "spil")]
@@ -153,23 +147,6 @@ else
         {
             visBordet = false;
             await JS.InvokeVoidAsync("bridge.scrollTil", "spilbord");
-        }
-
-        if (!firstRender)
-        {
-            return;
-        }
-
-        try
-        {
-            if (await JS.InvokeAsync<string?>("localStorage.getItem", Modspilsnøgle) == "1")
-            {
-                Parti.Kort.PerfektModspil = true;
-                StateHasChanged();
-            }
-        }
-        catch (JSException)
-        {
         }
     }
 
@@ -216,18 +193,5 @@ else
     {
         visBordet = true;
         Parti.Kort.Gennemspil.VisOptimalt(nummer);
-    }
-
-    private async Task SkiftModspil(ChangeEventArgs e)
-    {
-        Parti.Kort.PerfektModspil = e.Value is true;
-
-        try
-        {
-            await JS.InvokeVoidAsync("localStorage.setItem", Modspilsnøgle, Parti.Kort.PerfektModspil ? "1" : "0");
-        }
-        catch (JSException)
-        {
-        }
     }
 }
