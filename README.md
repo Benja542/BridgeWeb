@@ -11,7 +11,7 @@ Kræver [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ```bash
 dotnet run --project src/Bridge.Web     # appen på http://localhost:5244
-dotnet test                             # 459 tests
+dotnet test                             # 474 tests
 ```
 
 ## Brugerfladen
