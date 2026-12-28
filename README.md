@@ -45,7 +45,7 @@ stedet Ø/V se alle kort. Siden kan lægges på hjemmeskærmen og virker uden ne
 øst, syd og vest, og systemet melder hele forløbet igennem. Under meldeskemaet
 står begrundelsen for hver enkelt melding.
 
-**Øv** sætter dig i syd. Systemet melder de tre andre hænder, og hver
+**Træning** sætter dig i syd. Systemet melder de tre andre hænder, og hver
 gang turen er din vælger du selv en melding i skemaet. Bagefter får du at vide
 om den passer med systemet, og hvad systemet ellers ville have meldt og hvorfor.
 Din egen melding bliver stående — også når den afviger — så du kan se hvor den

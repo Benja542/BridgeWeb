@@ -13,7 +13,7 @@ builder.RootComponents.Add<HeadOutlet>("head::after");
 builder.Services.AddSingleton<Spillebord>();
 builder.Services.AddSingleton<Øvesession>();
 builder.Services.AddSingleton<Kortspilsession>();
-// Øv har sit eget kortspil, så et spil på Bordet ikke afbryder det.
+// Træning har sit eget kortspil, så et spil på Bordet ikke afbryder det.
 builder.Services.AddKeyedSingleton<Kortspilsession>(Øvesession.Kortspilnøgle);
 builder.Services.AddSingleton<IDoubleDummy, DdsTjeneste>();
 builder.Services.AddSingleton<Partisession>();
