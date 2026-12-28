@@ -104,7 +104,7 @@ def afproev(browser, playwright, navn, url, ud, ignorer, uden_net):
     print(f"{navn}: kort spillet (syd havde {antal})")
 
     side.get_by_role("button", name="Lad computeren spille resten").click()
-    side.get_by_role("heading", name="Analyse").wait_for()
+    side.get_by_role("heading", name="Analyse").wait_for(timeout=120_000)  # resten spilles med pauser
     side.get_by_text("Analyserer kort").wait_for(state="hidden", timeout=180_000)
     side.get_by_text("Simulerer").wait_for(state="hidden", timeout=300_000)
     expect(side.locator("p.fejl")).to_have_count(0)

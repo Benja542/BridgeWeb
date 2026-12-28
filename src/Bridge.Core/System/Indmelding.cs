@@ -128,7 +128,7 @@ public static class Indmelding
         int hp = h.Honnørpoint;
 
         if (Grænser.UtStraf.Rummer(hp) && k.Forslag(Melding.Kontra,
-            $"{hp} point over for modpartens UT. Kontra er strafdobling og viser {Grænser.UtStraf}.") is { } straf)
+            $"{hp} point over for modpartens UT. Dobling er straf og viser {Grænser.UtStraf}.") is { } straf)
         {
             return straf;
         }
@@ -147,6 +147,6 @@ public static class Indmelding
 
         return k.Pas(hp < Grænser.UtIndmelding.Min
             ? $"Kun {hp} point. Der er ikke grundlag for at blande sig over UT."
-            : $"{hp} point, men ingen god femfarve. Over UT er kontra straf, så pas.");
+            : $"{hp} point, men ingen god femfarve. Over UT er dobling straf, så pas.");
     }
 }

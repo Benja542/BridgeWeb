@@ -19,28 +19,49 @@ dotnet test                             # 450 tests
 **Spil** (forsiden) er et helt parti: du er syd, melder, spiller kortene og får
 analysen:
 
+- Tryk på en melding i meldeforløbet for at se, hvad den betyder, også under
+  kortspillet.
 - *Kunne du have taget flere stik?* Jeres stik mod double dummy, de af dine
   kort der kostede stik, hvad der var bedst, og *Spil om herfra*.
+- *Fortryd* under kortspillet går tilbage til dit seneste valg: før dit sidste
+  kort, eller dér hvor du lod computeren spille resten. *Stop* tager over igen,
+  mens computeren spiller. Computerens meldinger og kort kommer med små,
+  varierende pauser.
+- *Gennemspilning:* når spillet er slut, bliver bordet til en afspiller. Gå kort
+  for kort eller stik for stik gennem *Jeres spil* eller *Optimalt spil*, hvor
+  alle fire spiller det bedste kort double dummy, fra start eller fra et af
+  fejlkortene (*Se bedste spil herfra*). *Spil selv herfra* spiller videre fra
+  stillingen på bordet.
+- *Udspillet* forklares under bordet: hvad kortet normalt viser efter
+  udspilsreglerne (top af sekvens, fjerdehøjeste, makkers farve …), og om
+  udspilleren har fulgt dem. Under spillet ser forklaringen kun på udspillerens
+  hånd, hvis det er din egen; i gennemspilningen nævner den holdingen og
+  reglernes kort.
+- Øst og vest står som i et bridgediagram: én linje pr. farve, renonce som —.
 - *Endte I i den rigtige kontrakt?* Jeres kontrakt mod systemets, par for den
   faktiske fordeling og P(hjem) og E[score] over 100 tilfældige Ø/V-fordelinger
   (N/S fast, evt. kun dem der passer til Ø/V's meldinger). Forskellen til den
   bedste kontrakt vurderes mod ± 2 standardfejl.
 
-Robotterne ser ikke de skjulte hænder: de trækker op til 30 fordelinger, der
+Modparten (Ø/V) ser alle kort og spiller altid det bedste kort double dummy.
+Din makker ser ikke de skjulte hænder: han trækker op til 30 fordelinger, der
 passer til meldingerne og spillet indtil nu, løser dem double dummy og vælger
 kortet med den bedste gennemsnitlige score. Mellem lige gode kort markeres der
-på makkers udspil: **lavt opfordrer, højt afviser**. *Perfekt modspil* lader i
-stedet Ø/V se alle kort. Siden kan lægges på hjemmeskærmen og virker uden net.
+på makkers udspil: **lavt opfordrer, højt afviser**. Siden kan lægges på hjemmeskærmen og virker uden net.
+
+Under *Indstillinger* vælges tema: *Som enheden* (standard; følger telefonens
+eller computerens lyse/mørke tema), *Lys* eller *Mørk*. Valget gemmes på enheden.
 
 **Bordet** starter tomt. Tryk *Giv kort*, så blandes et spil, fordeles på nord,
 øst, syd og vest, og systemet melder hele forløbet igennem. Under meldeskemaet
 står begrundelsen for hver enkelt melding.
 
-**Øv** sætter dig i syd. Systemet melder de tre andre hænder, og hver
+**Træning** sætter dig i syd. Systemet melder de tre andre hænder, og hver
 gang turen er din vælger du selv en melding i skemaet. Bagefter får du at vide
 om den passer med systemet, og hvad systemet ellers ville have meldt og hvorfor.
 Din egen melding bliver stående — også når den afviger — så du kan se hvor den
-fører hen. Når meldingerne er slut, afsløres alle fire hænder. Der tælles
+fører hen. Tryk på en melding i meldeforløbet for at se, hvad den betyder. Når meldingerne er slut, kan du spille kontrakten (med samme bord,
+Fortryd og gennemspilning som på *Spil*) eller se alle fire hænder. Der tælles
 rigtige undervejs.
 
 **Simulering** viser en gemt simulering af 100.000 spil med grafer over

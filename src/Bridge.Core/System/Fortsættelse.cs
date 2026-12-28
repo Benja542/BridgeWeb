@@ -109,7 +109,7 @@ public static class Fortsættelse
             _ => null,
         };
 
-        return stik is null ? null : k.Forslag(Melding.Kontra, $"{stik} — kontrakten går ned. Kontra.");
+        return stik is null ? null : k.Forslag(Melding.Kontra, $"{stik} — kontrakten går ned. Dobling.");
     }
 
     /// <summary>Hvor mange point makker mindst har lovet, også i konkurrenceforløb.</summary>

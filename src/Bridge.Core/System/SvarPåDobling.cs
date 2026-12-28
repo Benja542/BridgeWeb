@@ -115,7 +115,7 @@ public static class SvarPåDobling
 
         if (dobling > sidsteBud && poster[dobling].Position == k.Makker)
         {
-            return k.Pas($"Makker har strafdoblet {doblet}; også kontraen af flugten er straf. Lad den stå.");
+            return k.Pas($"Makker har strafdoblet {doblet}; også doblingen af flugten er straf. Lad den stå.");
         }
 
         bool doblingsmand = poster[straf].Position == k.Mig;
@@ -131,7 +131,7 @@ public static class SvarPåDobling
 
         if ((længde >= 4 || (!doblingsmand && længde >= 3 && hp >= 7))
             && k.Forslag(Melding.Kontra, doblingsmand
-                ? $"{længde} {farve.Navn()} efter strafdoblingen af {doblet}. Kontra af flugten er straf."
+                ? $"{længde} {farve.Navn()} efter strafdoblingen af {doblet}. Dobling af flugten er straf."
                 : $"Makker har strafdoblet {doblet}; X af flugten er også straf. {hp} point og {længde} {farve.Navn()}.") is { } kontra)
         {
             return kontra;

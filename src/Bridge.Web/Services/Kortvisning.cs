@@ -9,8 +9,18 @@ namespace Bridge.Web.Services;
 /// </summary>
 public static class Kortvisning
 {
-    /// <summary>Hjerter og ruder skal stå røde, spar og klør sorte.</summary>
-    public static string CssKlasse(Farve farve) => farve.ErRød() ? "roed" : "sort";
+    /// <summary>
+    /// Rød eller sort, plus en klasse pr. farve, så CSS kan give hver farve sin
+    /// egen tone (firfarvede kort: ruder og klør skiller sig ud fra hjerter og spar).
+    /// </summary>
+    public static string CssKlasse(Farve farve) => (farve.ErRød() ? "roed " : "sort ") + farve switch
+    {
+        Farve.Spar => "farve-spar",
+        Farve.Hjerter => "farve-hjerter",
+        Farve.Ruder => "farve-ruder",
+        Farve.Klør => "farve-kloer",
+        _ => "farve-ut",
+    };
 
     /// <summary>Kortet læst op for skærmlæsere, fx "spar es".</summary>
     public static string Kortnavn(Kort kort) => $"{kort.Farve.Navn()} {Værdinavn(kort.Værdi)}";

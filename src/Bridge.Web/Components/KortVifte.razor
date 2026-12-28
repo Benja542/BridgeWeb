@@ -1,0 +1,53 @@
+@* En hånd som kort, sorteret i farver. CSS lægger dem som en vifte, i rækker pr. farve, eller som tekst. *@
+<div class="vifte" style="--i-alt: @Kort.Count; --grupper: @Grupper">
+    @foreach (var farve in Kortvisning.Visningsrækkefølge)
+    {
+        var iFarve = Kort.Where(k => k.Farve == farve).OrderByDescending(k => k.Værdi).ToList();
+        if (iFarve.Count == 0)
+        {
+            @* Renoncen vises kun, hvor hånden står som tekst (øst og vest). *@
+            <div class="kulor kulor--renonce">
+                <span class="kulor__symbol @Kortvisning.CssKlasse(farve)" role="img" aria-label="@farve.Navn()">@farve.Symbol()</span>
+                <span class="kulor__tom"><span aria-hidden="true">—</span><span class="visuelt-skjult">ingen</span></span>
+            </div>
+            continue;
+        }
+
+        <div class="kulor">
+            <span class="kulor__symbol @Kortvisning.CssKlasse(farve)" role="img" aria-label="@farve.Navn()">@farve.Symbol()</span>
+            <span class="kulor__kort" style="--i-farve: @iFarve.Count">
+                @foreach (var k in iFarve)
+                {
+                    if (Klikbare.Contains(k))
+                    {
+                        <KortView Kort="k" OnKlik="OnKlik" Valgt="Valgt == k" />
+                    }
+                    else
+                    {
+                        <KortView Kort="k" Inaktiv="Klikbare.Count > 0" Markeret="Markeret == k" />
+                    }
+                }
+            </span>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public IReadOnlyList<Kort> Kort { get; set; } = [];
+
+    /// <summary>De kort der kan klikkes på lige nu; de andre vises dæmpet.</summary>
+    [Parameter]
+    public IReadOnlyList<Kort> Klikbare { get; set; } = [];
+
+    [Parameter]
+    public EventCallback<Kort> OnKlik { get; set; }
+
+    [Parameter]
+    public Kort? Valgt { get; set; }
+
+    [Parameter]
+    public Kort? Markeret { get; set; }
+
+    private int Grupper => Kort.Select(k => k.Farve).Distinct().Count();
+}

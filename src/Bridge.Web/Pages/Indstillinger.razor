@@ -1,0 +1,43 @@
+@page "/indstillinger"
+@inject IJSRuntime JS
+
+<PageTitle>Bridge — indstillinger</PageTitle>
+
+<h1>Indstillinger</h1>
+
+<fieldset class="indstilling">
+    <legend>Tema</legend>
+    <div class="indstilling__valg">
+        @foreach (var (værdi, navn) in Temaer)
+        {
+            <label class="valg">
+                <input type="radio" name="tema" value="@værdi" checked="@(tema == værdi)" @onchange="() => VælgAsync(værdi)" />
+                @navn
+            </label>
+        }
+    </div>
+    <p class="indstilling__hjaelp">@Hjælp</p>
+</fieldset>
+
+@code {
+    private static readonly (string Værdi, string Navn)[] Temaer = [("enhed", "Som enheden"), ("lys", "Lys"), ("moerk", "Mørk")];
+
+    private string tema = "enhed";
+    private string? enhed;
+
+    protected override async Task OnInitializedAsync()
+    {
+        tema = await JS.InvokeAsync<string>("bridgeTema.valgt");
+        enhed = await JS.InvokeAsync<string>("bridgeTema.enhed");
+    }
+
+    private async Task VælgAsync(string værdi)
+    {
+        tema = værdi;
+        await JS.InvokeVoidAsync("bridgeTema.vaelg", værdi);
+    }
+
+    private string Hjælp => tema == "enhed"
+        ? $"Følger telefonens eller computerens indstilling{(enhed is null ? "" : enhed == "moerk" ? " (lige nu mørk)" : " (lige nu lys)")}."
+        : "Valget gemmes på denne enhed.";
+}

@@ -210,7 +210,7 @@ public static class Kortspiller
     }
 
     /// <summary>Mindst to ved siden af hinanden stående honnører øverst: KD, DB, B10, EK.</summary>
-    private static bool ErSekvens(IReadOnlyList<Kort> farve) =>
+    internal static bool ErSekvens(IReadOnlyList<Kort> farve) =>
         farve.Count >= 2
         && farve[0].Værdi >= KortVærdi.Knægt
         && (int)farve[0].Værdi - (int)farve[1].Værdi == 1;
@@ -219,7 +219,7 @@ public static class Kortspiller
         farve.Any(k => k.Værdi == KortVærdi.Es) && farve.All(k => k.Værdi != KortVærdi.Konge);
 
     /// <summary>Farver makker har budt, og som modparten ikke har budt, og som ikke er trumf.</summary>
-    private static IEnumerable<Farve> MakkersFarver(Spilforløb spil, Position position)
+    internal static IEnumerable<Farve> MakkersFarver(Spilforløb spil, Position position)
     {
         if (spil.Auktion is not { } auktion)
         {

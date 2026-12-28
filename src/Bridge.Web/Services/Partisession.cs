@@ -10,6 +10,8 @@ public sealed class Partisession
         Kort = new Kortspilsession(dd);
         Analyse = new Analysesession(dd);
         Kort.Ændret += KortÆndret;
+        Kort.Startet += Analyse.NulstilSpil;
+        Meldinger.Ændret += KortÆndret;
         Analyse.Ændret += () => Ændret?.Invoke();
     }
 
@@ -21,7 +23,8 @@ public sealed class Partisession
 
     public Analysesession Analyse { get; }
 
-    public bool PassetUd => Meldinger.Auktion is { ErSluttet: true, ErPassetUd: true };
+    /// <summary>Passet ud, og alle meldingerne er vist.</summary>
+    public bool PassetUd => Meldinger is { ViserMeldinger: false, Auktion: { ErSluttet: true, ErPassetUd: true } };
 
     /// <summary>Spillet er færdigt: alle kort spillet, eller passet ud.</summary>
     public bool ErSlut => PassetUd || Kort.Resultat is not null;

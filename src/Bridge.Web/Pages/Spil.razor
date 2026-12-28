@@ -14,10 +14,6 @@
     {
         <button type="button" class="knap" @onclick="SammeKortIgen">Samme kort igen</button>
     }
-    <label class="valg">
-        <input type="checkbox" checked="@Parti.Kort.PerfektModspil" @onchange="SkiftModspil" />
-        Perfekt modspil (ser alle kort)
-    </label>
 </div>
 
 @if (!Parti.Meldinger.ErIGang)
@@ -40,12 +36,12 @@ else
             @if (!Parti.PassetUd)
             {
                 <div class="parti__bord">
-                    <HaandView Navn="Syd (dig)" Hånd="givning[Position.Syd]"
+                    <HaandView Navn="Syd (dig)" Hånd="givning[Position.Syd]" SomKort="true"
                                IZonen="meldinger.Zone.ErIZonen(Position.Syd)" />
                 </div>
             }
             <div class="parti__side">
-                <AuktionView Auktion="auktion" Fremhæv="Position.Syd" />
+                <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Vist="meldinger.Vist" Forklaring="meldinger.Forklaring" />
 
                 @if (meldinger.MinTur)
                 {
@@ -53,9 +49,9 @@ else
                     {
                         <button type="button" class="knap knap--lille" @onclick="Parti.Fortryd">Fortryd</button>
                     }
-                    <MeldingVælger Auktion="auktion" PåValg="Parti.Meld" />
+                    <MeldingVælger Auktion="auktion" PåValg="Parti.Meld" Låst="meldinger.ViserMeldinger" />
                 }
-                else if (auktion is { ErSluttet: true, ErPassetUd: false })
+                else if (auktion is { ErSluttet: true, ErPassetUd: false } && !meldinger.ViserMeldinger)
                 {
                     <div class="handlinger">
                         <button type="button" class="knap knap--primaer" @onclick="SpilKortene">Spil kortene</button>
@@ -72,7 +68,7 @@ else
             <div class="parti__side">
                 <details class="kasse">
                     <summary>Meldinger</summary>
-                    <AuktionView Auktion="auktion" Fremhæv="Position.Syd" />
+                    <AuktionView Auktion="auktion" Fremhæv="Position.Syd" Forklaring="meldinger.Forklaring" />
                 </details>
             </div>
         }
@@ -80,7 +76,7 @@ else
         @if (Parti.ErSlut)
         {
             <div class="parti__analyse">
-                <AnalyseView Parti="Parti" OnSpilOm="SpilOm" />
+                <AnalyseView Parti="Parti" OnSpilOm="SpilOm" OnVisBedste="VisBedste" />
 
                 <details class="kasse">
                     <summary>Alle fire hænder</summary>
@@ -127,8 +123,6 @@ else
 }
 
 @code {
-    private const string Modspilsnøgle = "bridge.perfektmodspil";
-
     private bool visBordet;
 
     [SupplyParameterFromQuery(Name = "spil")]
@@ -153,23 +147,6 @@ else
         {
             visBordet = false;
             await JS.InvokeVoidAsync("bridge.scrollTil", "spilbord");
-        }
-
-        if (!firstRender)
-        {
-            return;
-        }
-
-        try
-        {
-            if (await JS.InvokeAsync<string?>("localStorage.getItem", Modspilsnøgle) == "1")
-            {
-                Parti.Kort.PerfektModspil = true;
-                StateHasChanged();
-            }
-        }
-        catch (JSException)
-        {
         }
     }
 
@@ -212,16 +189,9 @@ else
         Parti.SpilOmFra(stik);
     }
 
-    private async Task SkiftModspil(ChangeEventArgs e)
+    private void VisBedste(int nummer)
     {
-        Parti.Kort.PerfektModspil = e.Value is true;
-
-        try
-        {
-            await JS.InvokeVoidAsync("localStorage.setItem", Modspilsnøgle, Parti.Kort.PerfektModspil ? "1" : "0");
-        }
-        catch (JSException)
-        {
-        }
+        visBordet = true;
+        Parti.Kort.Gennemspil.VisOptimalt(nummer);
     }
 }
