@@ -31,7 +31,8 @@ public static class Svarersgenmelding
 
         // Efter Stenbergs 2ut ved jeg nu om makker har en kortfarve og hvor
         // stærk åbningen er.
-        if (åbning.Farve.ErMajor() && åbning.Trin == 1 && mitSvar is { Trin: 2, Farve: Farve.UT })
+        if (åbning.Farve.ErMajor() && åbning.Trin == 1 && mitSvar is { Trin: 2, Farve: Farve.UT }
+            && !Konkurrence.ErNaturligtToUtSvar(k))
         {
             return EfterStenberg(k, åbning.Farve, genmelding);
         }
@@ -384,11 +385,16 @@ public static class Svarersgenmelding
         bool kortfarve = makkers.Farve != trumf && makkers.Farve.ErKulør();
         int makkersMindst = stærk ? Grænser.StenbergStærk : Grænser.Åbning.Min;
 
-        if ((stærk || kortfarve) && mine + makkersMindst >= Grænser.PointTilSlem
-            && k.Forslag(Slem.Esspørgsmål,
-                $"{mine} point med fordeling over for {(stærk ? "en åbning i den gode ende" : "en kortfarve")}. Spørg efter esser.") is { } esser)
+        if ((stærk || kortfarve) && mine + makkersMindst >= Grænser.PointTilSlem)
         {
-            return esser;
+            string grundlag = $"{mine} point med fordeling over for {(stærk ? "en åbning i den gode ende" : "en kortfarve")}";
+
+            if ((Slem.KanStandsePåFem(h, trumf)
+                    ? k.Forslag(Slem.Esspørgsmål, $"{grundlag}. Spørg efter esser.")
+                    : k.Forslag(6, trumf, $"{grundlag}. Meld lilleslem.")) is { } slem)
+            {
+                return slem;
+            }
         }
 
         int udgang = trumf.Udgangstrin();

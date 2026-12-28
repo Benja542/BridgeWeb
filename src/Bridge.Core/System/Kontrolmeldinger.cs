@@ -75,5 +75,8 @@ public static class Kontrolmeldinger
     }
 
     private static Meldingsforslag? Esser(Meldekontekst k, Farve trumf) =>
-        k.Forslag(Slem.Esspørgsmål, $"Alle sidefarver er kontrolleret. Spørg efter esser med {trumf.Navn()} som trumf.");
+        Slem.KanStandsePåFem(k.Hånd, trumf)
+            ? k.Forslag(Slem.Esspørgsmål, $"Alle sidefarver er kontrolleret. Spørg efter esser med {trumf.Navn()} som trumf.")
+            : k.Forslag(4, trumf, "Et svar på 4UT kunne skyde forbi 5 i trumf. Stands i udgangen.")
+                ?? k.Pas("Udgangen står.");
 }

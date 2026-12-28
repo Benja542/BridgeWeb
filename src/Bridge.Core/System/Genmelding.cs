@@ -158,14 +158,17 @@ public static class Genmelding
 
         // Stenbergs 2ut: makker har udgangskrav og ægte støtte, og spørger til
         // min fordeling.
-        if (min.ErMajor() && svar is { Trin: 2, Farve: Farve.UT })
+        // Efter en farveindmelding er 2ut derimod naturligt og besvares som et UT-svar.
+        if (min.ErMajor() && svar is { Trin: 2, Farve: Farve.UT } && !Konkurrence.ErNaturligtToUtSvar(k))
         {
             return EfterStenberg(k, min, hp);
         }
 
-        // Makker har støttet min farve. Et spring i konkurrence er spærrende og ikke
-        // en invitation.
-        if (svar.Farve == min && svar.Trin == 3 && k.ModpartHarBudt)
+        // Makker har støttet min farve. I konkurrence er den billigste hævning simpel,
+        // også på 3-trinnet; kun et spring over den er spærrende.
+        bool overBilligste = svar.Farve == min && svar.Trin > BilligsteHævningstrin(k, min, svar);
+
+        if (overBilligste && svar.Trin == 3 && k.ModpartHarBudt)
         {
             int samletKonkurrence = hp + h.Fordelingspoint;
 
@@ -188,7 +191,8 @@ public static class Genmelding
 
         if (svar.Farve == min)
         {
-            return EfterStøtte(k, min, svar, hp + h.Fordelingspoint);
+            // Uden modpart er 3 i farven altid et spring og dermed en invitation.
+            return EfterStøtte(k, min, svar, overBilligste && svar.Trin == 3, hp + h.Fordelingspoint);
         }
 
         // Makker har meldt utrumf.
@@ -325,7 +329,18 @@ public static class Genmelding
         return k.Pas("Der er ikke plads til at svare på Stenberg.");
     }
 
-    private static Meldingsforslag EfterStøtte(Meldekontekst k, Farve min, Melding svar, int samlet)
+    /// <summary>Det laveste trin makker kunne have hævet til, da han meldte <paramref name="svar"/>.</summary>
+    private static int BilligsteHævningstrin(Meldekontekst k, Farve min, Melding svar)
+    {
+        var før = k.Auktion.Poster
+            .TakeWhile(p => p.Position != k.Makker || p.Melding != svar)
+            .Last(p => p.Melding.ErBud)
+            .Melding;
+
+        return Melding.Bud(før.Trin, min) > før ? før.Trin : før.Trin + 1;
+    }
+
+    private static Meldingsforslag EfterStøtte(Meldekontekst k, Farve min, Melding svar, bool invitation, int samlet)
     {
         int udgang = min.Udgangstrin();
 
@@ -342,7 +357,7 @@ public static class Genmelding
         }
 
         // Makker inviterede med et spring til 3-trinnet.
-        if (svar.Trin == 3)
+        if (invitation)
         {
             if (samlet >= Grænser.TagInvitation && k.Forslag(udgang, min,
                 $"{samlet} point med fordeling over for en invitation. Meld udgangen.") is { } tag)
@@ -363,7 +378,9 @@ public static class Genmelding
         }
 
         if (styrke >= Genmeldingsstyrke.Mellem && k.Forslag(svar.Trin + 1, min,
-            $"{samlet} point med fordeling. Inviter til udgang.") is { } invit)
+            svar.Trin + 1 >= udgang
+                ? $"{samlet} point med fordeling er ekstra styrke. Meld udgangen."
+                : $"{samlet} point med fordeling. Inviter til udgang.") is { } invit)
         {
             return invit;
         }
