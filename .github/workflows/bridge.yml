@@ -15,10 +15,10 @@ jobs:
           dotnet-version: "10.0.x"
       - run: dotnet test Bridge.sln -c Release
       - run: node dds/test.js
-      - name: Byg siden med forsiden på / og spillet på /Bridge/
+      - name: Byg siden med forsiden på /BridgeWeb/ og spillet på /BridgeWeb/Bridge/
         run: |
-          sed -i 's|<base href="/" />|<base href="/Bridge/" />|' src/Bridge.Web/wwwroot/index.html
-          grep -q '<base href="/Bridge/" />' src/Bridge.Web/wwwroot/index.html
+          sed -i 's|<base href="/" />|<base href="/BridgeWeb/Bridge/" />|' src/Bridge.Web/wwwroot/index.html
+          grep -q '<base href="/BridgeWeb/Bridge/" />' src/Bridge.Web/wwwroot/index.html
           dotnet publish src/Bridge.Web -c Release -o publish
           mkdir -p _site/Bridge
           cp -r site/. _site/
@@ -30,12 +30,15 @@ jobs:
       - run: python -m playwright install --with-deps webkit chromium
       - name: Afprøv i pc-, telefon- og iPad-format
         run: |
-          python -m http.server 8080 --bind 127.0.0.1 --directory _site > http.log 2>&1 &
+          # Samme stier som på GitHub Pages, så en forkert base href fanges her.
+          mkdir -p _test
+          cp -r _site _test/BridgeWeb
+          python -m http.server 8080 --bind 127.0.0.1 --directory _test > http.log 2>&1 &
           SERVER=$!
           sleep 1
-          python tests/smoke.py --url http://127.0.0.1:8080/Bridge --forside http://127.0.0.1:8080 --browser webkit --ud skaermbilleder
-          python tests/smoke.py --url http://127.0.0.1:8080/Bridge --browser chromium --enhed pc --ud skaermbilleder/chromium
-          python tests/smoke.py --url http://127.0.0.1:8080/Bridge --browser chromium --enhed iphone --uden-net "$SERVER" --ud skaermbilleder
+          python tests/smoke.py --url http://127.0.0.1:8080/BridgeWeb/Bridge --forside http://127.0.0.1:8080/BridgeWeb/ --browser webkit --ud skaermbilleder
+          python tests/smoke.py --url http://127.0.0.1:8080/BridgeWeb/Bridge --browser chromium --enhed pc --ud skaermbilleder/chromium
+          python tests/smoke.py --url http://127.0.0.1:8080/BridgeWeb/Bridge --browser chromium --enhed iphone --uden-net "$SERVER" --ud skaermbilleder
       - uses: actions/upload-artifact@v4
         if: always()
         with:

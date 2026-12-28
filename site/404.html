@@ -4,10 +4,10 @@
     <meta charset="utf-8" />
     <title>BeeGames</title>
     <script>
-        // Fanger /bridge (små bogstaver) og dybe links som /Bridge/bordet; alt andet går til forsiden.
-        const mål = /^\/bridge(\/|$)/i.test(location.pathname) ? '/Bridge/' : '/';
+        // Fanger /BridgeWeb/bridge (små bogstaver) og dybe links som /BridgeWeb/Bridge/bordet; alt andet går til forsiden.
+        const mål = /^\/BridgeWeb\/bridge(\/|$)/i.test(location.pathname) ? '/BridgeWeb/Bridge/' : '/BridgeWeb/';
         if (location.pathname !== mål) location.replace(mål + location.search);
     </script>
 </head>
-<body><a href="/">BeeGames</a></body>
+<body><a href="/BridgeWeb/">BeeGames</a></body>
 </html>

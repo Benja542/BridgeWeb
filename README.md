@@ -94,15 +94,13 @@ filer er tjekket ind, så `dds/build.sh` (kræver Emscripten) er kun nødvendig 
 ## Udgivelse
 
 `.github/workflows/bridge.yml` tester ved hvert push og udgiver fra `main` til
-GitHub Pages: forsiden i `site/` på [BeeGames.dk](https://beegames.dk) og
-spillet på [BeeGames.dk/Bridge](https://beegames.dk/Bridge/). Én gang:
+GitHub Pages: forsiden i `site/` på
+[benja542.github.io/BridgeWeb](https://benja542.github.io/BridgeWeb/) og spillet
+på [benja542.github.io/BridgeWeb/Bridge](https://benja542.github.io/BridgeWeb/Bridge/).
+Én gang: *Settings → Pages → Source*: **GitHub Actions**.
 
-1. *Settings → Pages → Source*: **GitHub Actions**, og *Custom domain*:
-   `beegames.dk`.
-2. Hos Domeneshop: A-poster på `@` til 185.199.108.153, 185.199.109.153,
-   185.199.110.153 og 185.199.111.153, og CNAME `www` til `benja542.github.io`.
-   Fjern andre A/AAAA-poster på `@`.
-3. Kør workflowet igen, og slå *Enforce HTTPS* til, når certifikatet er klar.
+Stien `/BridgeWeb/` står i workflowets `base href` og i `site/404.html`. Flyttes
+siden til et eget domæne, skal begge rettes til `/`.
 
 Data gemmes kun lokalt, så telefon og iPad synkroniseres ikke.
 
