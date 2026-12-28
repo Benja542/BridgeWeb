@@ -20,19 +20,17 @@
                     Meldingspost? celle = i >= 0 && i < Synlig.Poster.Count ? Synlig.Poster[i] : null;
 
                     <td class="@((Position)plads == Fremhæv ? "auktion__mig" : null)">
-                        @if (celle is { } post)
+                        @if (celle is { } post && Forklaring is not null)
                         {
-                            var melding = post.Melding;
-                            if (melding.ErBud)
-                            {
-                                <span class="bud">@melding.Trin</span>
-                                <span class="bud @Kortvisning.CssKlasse(melding.Farve)" role="img"
-                                      aria-label="@melding.Farve.Navn()">@melding.Farve.Symbol()</span>
-                            }
-                            else
-                            {
-                                <span class="bud bud--anden">@melding.ToString()</span>
-                            }
+                            int nr = i;
+                            <button type="button" class="auktion__knap @(valgt == nr ? "auktion__knap--valgt" : null)"
+                                    aria-expanded="@(valgt == nr ? "true" : "false")" aria-controls="@id"
+                                    aria-label="@($"{post.Position.Navn()}: {post.Melding.Tekst}. Hvad betyder den?")"
+                                    @onclick="() => Vælg(nr)">@Bud(post.Melding)</button>
+                        }
+                        else if (celle is { } p)
+                        {
+                            @Bud(p.Melding)
                         }
                         else if (Tænker && i == Synlig.Poster.Count)
                         {
@@ -48,6 +46,27 @@
         }
     </tbody>
 </table>
+
+@if (Forklaring is not null)
+{
+    <div id="@id" aria-live="polite">
+        @if (valgt is { } v && v < Synlig.Poster.Count)
+        {
+            var post = Synlig.Poster[v];
+            <div class="auktion__forklaring">
+                <p>
+                    <strong>@post.Position.Navn(): @Bud(post.Melding)</strong>
+                    <span>@(Forklaring(v) is { Length: > 0 } tekst ? tekst : "Systemet har ingen forklaring på denne melding.")</span>
+                </p>
+                <button type="button" class="auktion__luk" aria-label="Luk forklaringen" @onclick="() => valgt = null">×</button>
+            </div>
+        }
+        else if (Synlig.Poster.Count > 0)
+        {
+            <p class="tael auktion__hjaelp">Tryk på en melding for at se, hvad den betyder.</p>
+        }
+    </div>
+}
 
 @if (Synlig.ErSluttet)
 {
@@ -73,6 +92,23 @@
     [Parameter]
     public Position? Fremhæv { get; set; }
 
+    /// <summary>
+    /// Forklaringen på melding nummer i (0 er den første). Er den sat, kan man
+    /// trykke på meldingerne og se, hvad de betyder.
+    /// </summary>
+    [Parameter]
+    public Func<int, string?>? Forklaring { get; set; }
+
+    private readonly string id = "forklaring-" + Guid.NewGuid().ToString("N");
+    private int? valgt;
+    private Auktion? forrige;
+
+    private void Vælg(int nr) => valgt = valgt == nr ? null : nr;
+
+    private RenderFragment Bud(Melding melding) => melding.ErBud
+        ? @<text><span class="bud">@melding.Trin</span><span class="bud @Kortvisning.CssKlasse(melding.Farve)" role="img" aria-label="@melding.Farve.Navn()">@melding.Farve.Symbol()</span></text>
+        : @<span class="bud bud--anden">@melding.ToString()</span>;
+
     /// <summary>Vis kun de første meldinger; resten er ikke nået frem endnu.</summary>
     [Parameter]
     public int? Vist { get; set; }
@@ -86,6 +122,13 @@
 
     protected override void OnParametersSet()
     {
+        // Nyt spil eller fortrudt: den valgte melding findes måske ikke mere.
+        if (!ReferenceEquals(Auktion, forrige))
+        {
+            forrige = Auktion;
+            valgt = null;
+        }
+
         if (Vist is not { } antal || antal >= Auktion.Poster.Count)
         {
             Synlig = Auktion;

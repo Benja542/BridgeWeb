@@ -710,6 +710,76 @@ footer {
     border-bottom: 0;
 }
 
+/* Meldinger man kan trykke på for at se forklaringen. */
+.auktion__knap {
+    padding: .1rem .4rem;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: .35rem;
+    cursor: pointer;
+}
+
+.auktion__knap:hover {
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.auktion__knap:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+}
+
+.auktion__knap--valgt,
+.auktion__knap--valgt:hover {
+    background: color-mix(in srgb, var(--accent) 22%, transparent);
+    box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.auktion__forklaring {
+    display: flex;
+    align-items: flex-start;
+    gap: .5rem;
+    margin-top: .5rem;
+    padding: .6rem .8rem;
+    background: var(--flade);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius);
+    box-shadow: var(--skygge);
+}
+
+.auktion__forklaring p {
+    flex: 1;
+    margin: 0;
+}
+
+.auktion__forklaring strong {
+    margin-right: .35rem;
+}
+
+.auktion__luk {
+    flex: none;
+    min-width: 2rem;
+    min-height: 2rem;
+    font: inherit;
+    font-size: 1.2rem;
+    line-height: 1;
+    color: var(--dæmpet);
+    background: none;
+    border: 0;
+    border-radius: .35rem;
+    cursor: pointer;
+}
+
+.auktion__luk:hover {
+    color: var(--tekst);
+    background: var(--bg);
+}
+
+.auktion__hjaelp {
+    margin: .35rem 0 0;
+}
+
 .auktion__mig {
     background: color-mix(in srgb, var(--accent) 12%, transparent);
 }

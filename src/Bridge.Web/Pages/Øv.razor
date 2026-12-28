@@ -53,7 +53,7 @@ else
         </div>
 
         <div class="oev__auktion">
-            <AuktionView Auktion="auktion" Fremhæv="Session.Elev" Vist="Session.Vist" />
+            <AuktionView Auktion="auktion" Fremhæv="Session.Elev" Vist="Session.Vist" Forklaring="Forklaring" />
         </div>
     </div>
 
@@ -139,6 +139,21 @@ else
     private Kortspilsession Kortspil { get; set; } = default!;
 
     private bool visBordet;
+
+    /// <summary>Hvad melding nummer i betyder; for elevens afvigende melding også hvad systemet ville have meldt.</summary>
+    private string? Forklaring(int i)
+    {
+        if (i >= Session.Linjer.Count)
+        {
+            return null;
+        }
+
+        var linje = Session.Linjer[i];
+
+        return linje.Alternativ is { } systemets
+            ? $"Din melding afviger fra systemet. Systemet ville melde {systemets.Melding.Tekst}: {systemets.Forklaring}"
+            : linje.Forklaring;
+    }
 
     /// <summary>Alle fire hænder som diagram på bordet.</summary>
     private RenderFragment FireHænder => @<div class="bord">
