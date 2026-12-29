@@ -8,7 +8,8 @@
             <SpilHaandView Navn="@Navnet(position)" Rolle="@Rolle(position)"
                            Kort="Spil.Hånd(position)" Åben="Åben(position)" ITur="iTur"
                            Klikbare="@(iTur ? Klikbare : [])" Bekræft="Bekræft" OnVælg="OnVælg"
-                           Markeret="Markeret" Trumf="Spil.Kontrakt.Trumf" />
+                           Markeret="Markeret" Trumf="Spil.Kontrakt.Trumf"
+                           TrumfForrest="TrumfForrest(position)" />
         </div>
     }
 
@@ -78,6 +79,13 @@
         Dobling.Redoblet => " XX",
         _ => null,
     };
+
+    /// <summary>
+    /// Blind lægger trumfen til sin egen højre, i spilførerens venstre side. Kun når syd
+    /// er blind, er det til højre på skærmen. Øvrige hænder har trumfen til højre.
+    /// </summary>
+    private bool TrumfForrest(Position position) =>
+        position == Spil.Kontrakt.Blind && position != Position.Syd;
 
     private static string Navnet(Position position) =>
         position == Kortspilsession.Bruger ? $"{position.Navn()} (dig)" : position.Navn();

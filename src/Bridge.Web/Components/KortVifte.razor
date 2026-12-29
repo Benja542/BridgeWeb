@@ -1,6 +1,6 @@
 @* En hånd som kort, sorteret i farver. CSS lægger dem som en vifte, i rækker pr. farve, eller som tekst. *@
 <div class="vifte" style="--i-alt: @Kort.Count; --grupper: @Grupper">
-    @foreach (var farve in Kortvisning.Rækkefølge(Trumf))
+    @foreach (var farve in Kortvisning.Rækkefølge(Trumf, TrumfForrest))
     {
         var iFarve = Kort.Where(k => k.Farve == farve).OrderByDescending(k => k.Værdi).ToList();
         if (iFarve.Count == 0)
@@ -49,9 +49,13 @@
     [Parameter]
     public Kort? Markeret { get; set; }
 
-    /// <summary>Trumffarven, som lægges længst til højre.</summary>
+    /// <summary>Trumffarven, som lægges yderst.</summary>
     [Parameter]
     public Farve? Trumf { get; set; }
+
+    /// <summary>Læg trumffarven længst til venstre i stedet for længst til højre.</summary>
+    [Parameter]
+    public bool TrumfForrest { get; set; }
 
     private int Grupper => Kort.Select(k => k.Farve).Distinct().Count();
 }
