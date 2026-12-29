@@ -23,7 +23,7 @@
     }
     else
     {
-        <KortVifte Kort="Kort" Klikbare="Klikbare" OnKlik="Tryk" Valgt="valgt" Markeret="Markeret" />
+        <KortVifte Kort="Kort" Klikbare="Klikbare" OnKlik="Tryk" Valgt="valgt" Markeret="Markeret" Trumf="Trumf" />
     }
 </div>
 
@@ -59,6 +59,10 @@
     /// <summary>Kortet der spilles næste gang, i en gennemspilning.</summary>
     [Parameter]
     public Kort? Markeret { get; set; }
+
+    /// <summary>Trumffarven, som lægges længst til højre.</summary>
+    [Parameter]
+    public Farve? Trumf { get; set; }
 
     private Kort? valgt;
 

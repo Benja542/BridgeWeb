@@ -10,54 +10,84 @@
             var viErSpilfører = spil.Kontrakt.ErSpilfører(Kortspilsession.Bruger);
             var vores = a.Fejl.Where(f => f.Position.SammeSide(Kortspilsession.Bruger)).ToList();
             var dine = vores.Where(f => Parti.Kort.Brugerkort.Contains(f.Nummer)).ToList();
-            var computerens = vores.Sum(f => f.Tab) - dine.Sum(f => f.Tab);
+            var dineTab = dine.Sum(f => f.Tab);
+            var computerens = vores.Sum(f => f.Tab) - dineTab;
             var gaver = a.Fejl.Sum(f => f.Tab) - vores.Sum(f => f.Tab);
             var vi = viErSpilfører ? a.Stik : 13 - a.Stik;
             var dd = viErSpilfører ? a.DdStik : 13 - a.DdStik;
+            var uheld = dine.Where(f => Bedøm(f).Dom == Kortdom.Uheld).Sum(f => f.Tab);
+            string mål = viErSpilfører ? "hjem" : "ned";
 
-            <p class="noegle">
-                Jeres stik: <strong>@vi</strong> = double dummy @dd − dig @dine.Sum(f => f.Tab)
-                − computer hos jer @computerens + modparten @gaver
+            var forskel = new List<string>();
+            if (dineTab > 0) forskel.Add($"dine kort −{dineTab}");
+            if (computerens > 0) forskel.Add($"computeren hos jer −{computerens}");
+            if (gaver > 0) forskel.Add($"foræret af modparten +{gaver}");
+
+            @if (dineTab == 0)
+            {
+                <p class="svar svar--nej">Nej. Ingen af dine kort kostede stik.</p>
+            }
+            else if (uheld == dineTab)
+            {
+                <p class="svar svar--uheld">Kun med alle kort synlige: @dineTab stik mere. I procent spillede du rigtigt.</p>
+            }
+            else
+            {
+                <p class="svar svar--ja">Ja, @dineTab stik mere@(uheld > 0 ? $" ({uheld} af dem uheld i procent)" : "").</p>
+            }
+
+            <div class="stiktal">
+                <p class="stiktal__felt">
+                    <span class="stiktal__tekst">I tog</span>
+                    <span class="stiktal__tal">@vi</span>
+                </p>
+                <p class="stiktal__felt stiktal__felt--maal">
+                    <span class="stiktal__tekst">I burde have taget</span>
+                    <span class="stiktal__tal">@dd</span>
+                </p>
+            </div>
+
+            <p class="tael">
+                „Burde“ er double dummy: alle fire spiller det bedste kort med alle kort synlige.
+                @if (forskel.Count > 0)
+                {
+                    <text>Forskellen: @string.Join(", ", forskel).</text>
+                }
             </p>
 
             <div class="handlinger">
                 <button type="button" class="knap knap--lille" @onclick="() => VisBedste(0)">Se det optimale spil</button>
             </div>
 
-            @if (dine.Count == 0)
-            {
-                <p>Ingen af dine kort kostede stik.</p>
-            }
-            else
+            @if (dine.Count > 0)
             {
                 <ul class="fejlliste">
                     @foreach (var f in dine)
                     {
+                        var (dom, din, bedst) = Bedøm(f);
                         <li>
                             <span>
-                                Stik @f.Stik@(f.Position == Kortspilsession.Bruger ? "" : " (nord)"):
-                                <strong>@Kort(f.Kort)</strong> kostede @f.Tab stik.
-                                Bedst: @string.Join(" ", f.Bedste.Select(Kort))
-                                @if (Analyse.Procent.TryGetValue(f.Nummer, out var vurdering) && vurdering?.For(f.Kort) is { } din)
+                                <span class="fejlliste__hoved">
+                                    @if (dom is Kortdom.Fejl or Kortdom.Dårligere or Kortdom.Uheld)
+                                    {
+                                        <span class="maerke @(dom == Kortdom.Uheld ? "maerke--uheld" : "maerke--fejl")">@Mærke(dom)</span>
+                                    }
+                                    Stik @f.Stik@(f.Position == Kortspilsession.Bruger ? "" : " (nord)"):
+                                    <strong>@Kort(f.Kort)</strong> kostede @f.Tab stik · bedst @string.Join(" ", f.Bedste.Select(Kort))
+                                </span>
+                                @if (dom == Kortdom.Fejl)
                                 {
-                                    var bedst = vurdering.Bedste;
-                                    string mål = viErSpilfører ? "hjem" : "ned";
-                                    <span class="fejlliste__procent">
-                                        @if (din.Andel < bedst.Andel - 0.03)
-                                        {
-                                            <text>I procent: @Kort(f.Kort) får kontrakten @mål i @Pct(din.Andel) af fordelingerne, der passer til meldingerne; @Kort(bedst.Kort) i @Pct(bedst.Andel).</text>
-                                        }
-                                        else if (din.Stik < bedst.Stik - 0.15)
-                                        {
-                                            <text>I procent går kontrakten @mål lige ofte (@Pct(din.Andel) af fordelingerne, der passer til meldingerne), men @Kort(f.Kort) giver i snit @Format.Number(din.Stik, 1) stik til jer mod @Format.Number(bedst.Stik, 1) med @Kort(bedst.Kort).</text>
-                                        }
-                                        else
-                                        {
-                                            <text>I procent var det et godt kort: kontrakten går @mål i @Pct(din.Andel) af fordelingerne, der passer til meldingerne (bedst @Pct(bedst.Andel)). Det var kortenes placering, der kostede.</text>
-                                        }
-                                    </span>
+                                    <span class="fejlliste__procent">@Kort(f.Kort) får kontrakten @mål i @Pct(din!.Andel) af fordelingerne, der passer til meldingerne; @Kort(bedst!.Kort) i @Pct(bedst.Andel).</span>
                                 }
-                                else if (Analyse.RegnerProcent && !Analyse.Procent.ContainsKey(f.Nummer))
+                                else if (dom == Kortdom.Dårligere)
+                                {
+                                    <span class="fejlliste__procent">Kontrakten går @mål lige ofte (@Pct(din!.Andel) af fordelingerne, der passer til meldingerne), men @Kort(f.Kort) giver i snit @Format.Number(din.Stik, 1) stik til jer mod @Format.Number(bedst!.Stik, 1) med @Kort(bedst.Kort).</span>
+                                }
+                                else if (dom == Kortdom.Uheld)
+                                {
+                                    <span class="fejlliste__procent">Rigtigt kort i procent: kontrakten går @mål i @Pct(din!.Andel) af fordelingerne, der passer til meldingerne (bedst @Pct(bedst!.Andel)). Det var kortenes placering, der kostede.</span>
+                                }
+                                else if (dom == Kortdom.Regner)
                                 {
                                     <span class="fejlliste__procent">Regner kortet i procent …</span>
                                 }
@@ -228,6 +258,38 @@
         Analyse.Filtrér = e.Value is true;
         Parti.AnalysérKontraktIgen();
     }
+
+    private enum Kortdom { Ukendt, Regner, Fejl, Dårligere, Uheld }
+
+    /// <summary>
+    /// Kortet målt i procent mod det bedste kort, på de fordelinger der passer til meldingerne og spillet:
+    /// en reel fejl, et lidt dårligere kort, eller et rigtigt kort som kortenes placering straffede.
+    /// </summary>
+    private (Kortdom Dom, Kortprocent? Din, Kortprocent? Bedst) Bedøm(Kortvurdering f)
+    {
+        if (!Analyse.Procent.TryGetValue(f.Nummer, out var vurdering))
+        {
+            return (Analyse.RegnerProcent ? Kortdom.Regner : Kortdom.Ukendt, null, null);
+        }
+
+        if (vurdering?.For(f.Kort) is not { } din)
+        {
+            return (Kortdom.Ukendt, null, null);
+        }
+
+        var bedst = vurdering.Bedste;
+        var dom = din.Andel < bedst.Andel - 0.03 ? Kortdom.Fejl
+            : din.Stik < bedst.Stik - 0.15 ? Kortdom.Dårligere
+            : Kortdom.Uheld;
+        return (dom, din, bedst);
+    }
+
+    private static string Mærke(Kortdom dom) => dom switch
+    {
+        Kortdom.Fejl => "Fejl",
+        Kortdom.Dårligere => "Lidt dårligere",
+        _ => "Uheld",
+    };
 
     private static string Kort(Kort k) => k.ToString();
 

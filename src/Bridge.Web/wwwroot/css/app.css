@@ -1509,6 +1509,32 @@ kbd {
     min-width: 0;
 }
 
+/* Kontrakten midt på bordet, hvid som et kort, så farvesymbolet står klart på filten. */
+.bordkontrakt {
+    --sort: #15181c;
+    --roed: #d1121f;
+    --spar: #15181c;
+    --hjerter: #d1121f;
+    --ruder: #cf5a00;
+    --kloer: #13803a;
+    display: flex;
+    align-items: baseline;
+    gap: .4rem;
+    margin: 0;
+    padding: .1rem .7rem;
+    border-radius: 999px;
+    background: #fff;
+    color: #15181c;
+    box-shadow: 0 .15rem .4rem rgba(0, 0, 0, .3);
+    font-size: 1rem;
+    white-space: nowrap;
+}
+
+.bordkontrakt__af {
+    color: #5d6b7a;
+    font-size: .8rem;
+}
+
 .stik {
     --kort-b: 3rem;
     --kort-h: 4.2rem;
@@ -1982,6 +2008,79 @@ label {
     font-weight: 700;
 }
 
+/* Stik taget mod stik der burde være taget, øverst i analysen. */
+.stiktal {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .75rem 1.25rem;
+    margin: .5rem 0 .75rem;
+}
+
+.stiktal__felt {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 7.5rem;
+    margin: 0;
+    padding: .5rem 1rem;
+    border: 1px solid var(--kant);
+    border-radius: var(--radius);
+    background: var(--bg);
+}
+
+.stiktal__felt--maal {
+    border: 2px solid var(--accent);
+}
+
+.stiktal__tekst {
+    color: var(--dæmpet);
+    font-size: .875rem;
+}
+
+.stiktal__tal {
+    font-size: 2.25rem;
+    font-weight: 700;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Svaret på "Kunne du have taget flere stik?". */
+.svar {
+    margin: .25rem 0 .5rem;
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.svar--ja {
+    color: var(--fejl);
+}
+
+.svar--nej {
+    color: var(--accent);
+}
+
+/* Fejl eller uheld, set i procent. */
+.maerke {
+    display: inline-block;
+    margin-right: .35rem;
+    padding: .05rem .5rem;
+    border-radius: 999px;
+    font-size: .75rem;
+    font-weight: 600;
+    vertical-align: .1em;
+}
+
+.maerke--fejl {
+    background: var(--fejl);
+    color: var(--flade);
+}
+
+.maerke--uheld {
+    border: 1px solid var(--kant);
+    color: var(--dæmpet);
+}
+
 .fejlliste {
     list-style: none;
     margin: .5rem 0;
@@ -2145,6 +2244,11 @@ label {
         gap: 0 .5rem;
         padding: .1rem .5rem;
         font-size: .75rem;
+    }
+
+    .bordkontrakt {
+        padding: .05rem .5rem;
+        font-size: .85rem;
     }
 
     .haand__filt {

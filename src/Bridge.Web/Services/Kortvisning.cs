@@ -46,6 +46,11 @@ public static class Kortvisning
     public static readonly Farve[] Visningsrækkefølge =
         [Farve.Spar, Farve.Hjerter, Farve.Ruder, Farve.Klør];
 
+    /// <summary>Som <see cref="Visningsrækkefølge"/>, men med trumffarven til sidst (længst til højre).</summary>
+    public static IEnumerable<Farve> Rækkefølge(Farve? trumf) => trumf is { } t
+        ? Visningsrækkefølge.Where(f => f != t).Append(t)
+        : Visningsrækkefølge;
+
     /// <summary>Trinene og farverne i et meldeskema.</summary>
     public static readonly Farve[] Meldefarver =
         [Farve.Klør, Farve.Ruder, Farve.Hjerter, Farve.Spar, Farve.UT];

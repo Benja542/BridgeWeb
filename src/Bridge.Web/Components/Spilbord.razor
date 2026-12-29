@@ -8,11 +8,17 @@
             <SpilHaandView Navn="@Navnet(position)" Rolle="@Rolle(position)"
                            Kort="Spil.Hånd(position)" Åben="Åben(position)" ITur="iTur"
                            Klikbare="@(iTur ? Klikbare : [])" Bekræft="Bekræft" OnVælg="OnVælg"
-                           Markeret="Markeret" />
+                           Markeret="Markeret" Trumf="Spil.Kontrakt.Trumf" />
         </div>
     }
 
     <div class="spilbord__midte">
+        <p class="bordkontrakt">
+            <span class="visuelt-skjult">Kontrakt:</span>
+            <strong>@Spil.Kontrakt.Trin<span class="@Kortvisning.CssKlasse(Spil.Kontrakt.Farve)">@Spil.Kontrakt.Farve.Symbol()</span>@Doblingstekst</strong>
+            <span class="bordkontrakt__af">@Spil.Kontrakt.Spilfører.Navn()</span>
+        </p>
+
         <div class="stik" role="group" aria-label="@(Spil.AktueltStik.Count > 0 || Spil.SidsteStik is null ? "Aktuelt stik" : "Sidste stik")">
             @foreach (var position in Positioner.Alle)
             {
@@ -64,6 +70,13 @@
         Position.Øst => "oest",
         Position.Syd => "syd",
         _ => "vest",
+    };
+
+    private string? Doblingstekst => Spil.Kontrakt.Dobling switch
+    {
+        Dobling.Kontret => " X",
+        Dobling.Redoblet => " XX",
+        _ => null,
     };
 
     private static string Navnet(Position position) =>
