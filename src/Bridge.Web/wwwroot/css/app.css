@@ -17,7 +17,7 @@
     /* Firfarvede kort: hver farve sin tone. */
     --spar: #15181c;
     --hjerter: #d1121f;
-    --ruder: #c45500;
+    --ruder: #a84800;
     --kloer: #13803a;
     --fejl: #a3261a;
     --radius: 10px;
@@ -83,6 +83,26 @@ h2 {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
+}
+
+/* Skjult, indtil det får fokus med tastaturet. */
+.spring {
+    position: absolute;
+    left: .5rem;
+    top: -10rem;
+    z-index: 20;
+    padding: .5rem .9rem;
+    border-radius: var(--radius);
+    background: var(--flade);
+    color: var(--tekst);
+}
+
+.spring:focus {
+    top: calc(.5rem + env(safe-area-inset-top));
+}
+
+main:focus {
+    outline: none;
 }
 
 /* Topbjælke ------------------------------------------------------------- */
@@ -661,6 +681,17 @@ footer {
     color: var(--accent);
 }
 
+.app-loading p {
+    max-width: 30rem;
+    padding: 0 1rem;
+    text-align: center;
+}
+
+/* js/tema.js sætter data-tema; uden JavaScript vises kun beskeden i <noscript>. */
+html:not([data-tema]) #app .app-loading {
+    display: none;
+}
+
 #blazor-error-ui {
     display: none;
     position: fixed;
@@ -668,17 +699,29 @@ footer {
     left: 0;
     right: 0;
     z-index: 1000;
-    padding: .75rem 1.25rem;
+    padding: .75rem 3.5rem .75rem 1.25rem;
     background: #f7dfa5;
     color: #16202b;
     box-shadow: 0 -1px 3px rgba(0, 0, 0, .2);
 }
 
+/* Bjælken er lys i begge temaer, så linket har sin egen mørke farve. */
+#blazor-error-ui a {
+    color: #12503a;
+    font-weight: 600;
+}
+
 #blazor-error-ui .dismiss {
     cursor: pointer;
     position: absolute;
-    right: 1rem;
-    top: .6rem;
+    right: .5rem;
+    top: .4rem;
+    min-width: 2rem;
+    min-height: 2rem;
+    font: inherit;
+    color: inherit;
+    background: none;
+    border: 0;
 }
 
 /* Meldeforløb ----------------------------------------------------------- */
@@ -1250,7 +1293,7 @@ kbd {
     /* Farverne på et hvidt kort; de samme i lyst og mørkt tema. */
     --spar: #15181c;
     --hjerter: #d1121f;
-    --ruder: #cf5a00;
+    --ruder: #a84800;
     --kloer: #13803a;
     position: relative;
     flex: none;
@@ -1385,7 +1428,7 @@ kbd {
 .spilbord__oest .vifte {
     --spar: #15181c;
     --hjerter: #d1121f;
-    --ruder: #cf5a00;
+    --ruder: #a84800;
     --kloer: #13803a;
     flex-direction: column;
     gap: .05rem;
@@ -1468,7 +1511,7 @@ kbd {
 
 .spilbord__vest .kulor__tom,
 .spilbord__oest .kulor__tom {
-    color: #8a948d;
+    color: #68726b;
 }
 
 /* Skjulte hænder: en tæt vifte af rygge. */
@@ -1515,7 +1558,7 @@ kbd {
     --roed: #d1121f;
     --spar: #15181c;
     --hjerter: #d1121f;
-    --ruder: #cf5a00;
+    --ruder: #a84800;
     --kloer: #13803a;
     display: flex;
     align-items: baseline;
@@ -1872,7 +1915,7 @@ kbd {
 
 /* Stik fra jeres spil, før det optimale spil tager over. */
 .stikliste--jeres .stikliste__knap {
-    opacity: .6;
+    color: var(--dæmpet);
 }
 
 .stikliste__nr {
@@ -2182,14 +2225,21 @@ label {
         min-height: 2.9rem;
     }
 
-    .brand span {
+    .brand__navn {
         display: none;
     }
 
+    /* Skyggen i siden viser, at der er flere menupunkter at rulle til. */
     .nav {
         flex-wrap: nowrap;
         overflow-x: auto;
         scrollbar-width: none;
+        padding: .2rem 0;
+        background:
+            linear-gradient(to right, var(--topbar) 40%, transparent) left / 2.5rem 100% no-repeat local,
+            linear-gradient(to left, var(--topbar) 40%, transparent) right / 2.5rem 100% no-repeat local,
+            linear-gradient(to right, rgba(255, 255, 255, .4), transparent) left / 1.25rem 100% no-repeat scroll,
+            linear-gradient(to left, rgba(255, 255, 255, .4), transparent) right / 1.25rem 100% no-repeat scroll;
     }
 
     .nav a {

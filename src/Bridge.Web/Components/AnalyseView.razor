@@ -126,13 +126,15 @@
                 meldingerne og spillet indtil da, sådan som du kunne se det ved bordet.
             </p>
         }
-        else if (Analyse.SpilFejl is { } fejl)
-        {
-            <p class="fejl" role="alert">@fejl</p>
-        }
-        else
+        else if (Analyse.SpilFejl is null)
         {
             <p class="tael" role="status">Analyserer kort @Analyse.SpilFremskridt af 52 …</p>
+        }
+
+        @if (Analyse.SpilFejl is { } fejl)
+        {
+            <p class="fejl" role="alert">@fejl</p>
+            <button type="button" class="knap" @onclick="Parti.AnalysérSpilIgen">Prøv igen</button>
         }
     </section>
 }
@@ -156,6 +158,7 @@
     @if (Analyse.KontraktFejl is { } kontraktfejl)
     {
         <p class="fejl" role="alert">@kontraktfejl</p>
+        <button type="button" class="knap" @onclick="Parti.AnalysérKontraktIgen">Prøv igen</button>
     }
 
     @if (Analyse.Bedste.Count > 0)

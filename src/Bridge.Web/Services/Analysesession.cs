@@ -121,6 +121,7 @@ public sealed class Analysesession(IDoubleDummy dd)
         catch (JSException e) when (!kilde.IsCancellationRequested)
         {
             SpilFejl = e.Message;
+            RegnerProcent = false;
         }
 
         Ændret?.Invoke();

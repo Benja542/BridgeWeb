@@ -107,7 +107,8 @@
             }
             else
             {
-                <p class="fejl">Udspillet kunne ikke vurderes.</p>
+                <p class="fejl" role="alert">Udspillet kunne ikke vurderes.</p>
+                <button type="button" class="knap" @onclick="PrøvIgenAsync">Prøv igen</button>
             }
         </section>
     }
@@ -228,6 +229,15 @@ else if (!finder)
             forsøg++;
             gode += Udspilsquiz.ErGodt(vurdering, kort) ? 1 : 0;
             await Gem();
+        }
+    }
+
+    private async Task PrøvIgenAsync()
+    {
+        if (valgt is { } kort && !regner)
+        {
+            valgt = null;
+            await VælgAsync(kort);
         }
     }
 

@@ -3,8 +3,11 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="BeeGames: spil bridge på dansk direkte i browseren." />
     <title>BeeGames</title>
+    <link rel="icon" type="image/svg+xml" href="Bridge/favicon.svg" />
     <style>
+        :root { color-scheme: light dark; }
         body {
             margin: 0;
             min-height: 100vh;
@@ -26,6 +29,10 @@
             font-size: 1.25rem;
             font-weight: 600;
             text-decoration: none;
+        }
+        @media (prefers-color-scheme: dark) {
+            body { background: #12171d; color: #e8edf2; }
+            a { background: #3fa87a; color: #08130e; }
         }
     </style>
 </head>

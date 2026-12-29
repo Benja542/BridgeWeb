@@ -150,6 +150,10 @@ GitHub Pages: forsiden i `site/` på
 på [benja542.github.io/BridgeWeb/Bridge](https://benja542.github.io/BridgeWeb/Bridge/).
 Én gang: *Settings → Pages → Source*: **GitHub Actions**.
 
+Efter `dotnet publish` kører `tools/udgivelse.py`, som sætter en
+Content-Security-Policy i appen og laver en `.html`-fil til hver side, så
+direkte links virker. Appen må derfor ikke få inline-scripts eller `on*`-attributter.
+
 Stien `/BridgeWeb/` står i workflowets `base href` og i `site/404.html`. Flyttes
 siden til et eget domæne, skal begge rettes til `/`.
 

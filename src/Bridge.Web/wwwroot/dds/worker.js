@@ -49,9 +49,12 @@ function udfoer({ M, kort, stik, tabel, ud }, b) {
 }
 
 onmessage = async ({ data }) => {
+    let modul;
     try {
-        postMessage({ id: data.id, svar: udfoer(await klar, data) });
+        modul = await klar;
+        postMessage({ id: data.id, svar: udfoer(modul, data) });
     } catch (e) {
-        postMessage({ id: data.id, fejl: String(e) });
+        // doed: motoren blev ikke hentet eller er gået ned, så workeren skal kasseres.
+        postMessage({ id: data.id, fejl: String(e), doed: !modul || e instanceof WebAssembly.RuntimeError });
     }
 };

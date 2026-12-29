@@ -16,8 +16,12 @@ public enum Modspil
 public sealed class Brugerindstillinger(IJSRuntime js)
 {
     private const string Modspilsnøgle = "bridge.modspil";
+    private const string Genvejsnøgle = "bridge.genveje";
 
     public Modspil Modspil { get; private set; } = Modspil.Perfekt;
+
+    /// <summary>Om meldinger kan vælges med enkelte taster.</summary>
+    public bool Genveje { get; private set; } = true;
 
     /// <summary>Henter de gemte indstillinger; kaldes én gang, før appen starter.</summary>
     public async Task IndlæsAsync()
@@ -26,6 +30,7 @@ public sealed class Brugerindstillinger(IJSRuntime js)
         {
             var gemt = await js.InvokeAsync<string?>("localStorage.getItem", Modspilsnøgle);
             Modspil = gemt == "realistisk" ? Modspil.Realistisk : Modspil.Perfekt;
+            Genveje = await js.InvokeAsync<string?>("localStorage.getItem", Genvejsnøgle) != "fra";
         }
         catch (Exception e) when (e is JSException or InvalidOperationException)
         {
@@ -46,6 +51,27 @@ public sealed class Brugerindstillinger(IJSRuntime js)
             else
             {
                 await js.InvokeVoidAsync("localStorage.setItem", Modspilsnøgle, "realistisk");
+            }
+        }
+        catch (Exception e) when (e is JSException or InvalidOperationException)
+        {
+            // Uden lager gælder valget kun, til siden lukkes.
+        }
+    }
+
+    public async Task SætGenvejeAsync(bool til)
+    {
+        Genveje = til;
+
+        try
+        {
+            if (til)
+            {
+                await js.InvokeVoidAsync("localStorage.removeItem", Genvejsnøgle);
+            }
+            else
+            {
+                await js.InvokeVoidAsync("localStorage.setItem", Genvejsnøgle, "fra");
             }
         }
         catch (Exception e) when (e is JSException or InvalidOperationException)

@@ -9,6 +9,10 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <title>Bridge</title>
     <meta name="description" content="Meld bridge efter dansk standard med femfarve spar og firfarve hjerter. Se hele meldeforløbet med begrundelser, træn dine egne meldinger, og simulér mange spil." />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="da_DK" />
+    <meta property="og:title" content="Bridge" />
+    <meta property="og:description" content="Meld og spil bridge efter dansk standard: se meldeforløbet med begrundelser, træn og simulér." />
     <base href="/" />
     <link rel="stylesheet" href="css/app.css" />
     <script src="js/tema.js"></script>
@@ -27,16 +31,17 @@
         </div>
     </div>
 
-    <div id="blazor-error-ui">
+    <noscript>
+        <p class="app-loading">Bridge kræver JavaScript. Slå JavaScript til i browseren, og genindlæs siden.</p>
+    </noscript>
+
+    <div id="blazor-error-ui" role="alert">
         Der opstod en uventet fejl.
         <a href="" class="reload">Genindlæs</a>
-        <a class="dismiss">🗙</a>
+        <button type="button" class="dismiss" aria-label="Luk">🗙</button>
     </div>
     <script src="js/app.js"></script>
-    <script src="_framework/blazor.webassembly#[.{fingerprint}].js"></script>
-    <script>
-        if ('serviceWorker' in navigator) navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' });
-    </script>
+    <script src="_framework/blazor.webassembly#[.{fingerprint}].js" autostart="false"></script>
 </body>
 
 </html>

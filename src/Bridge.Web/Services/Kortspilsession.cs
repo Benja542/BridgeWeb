@@ -70,6 +70,9 @@ public sealed class Kortspilsession
     /// <summary>De spillede kort i rækkefølge.</summary>
     public IReadOnlyList<Kort> Spillede => spillede;
 
+    /// <summary>Double dummy-motoren svarede ikke på computerens seneste kort.</summary>
+    public bool UdenMotor { get; private set; }
+
     /// <summary>Numrene (0-51) på de kort brugeren selv har valgt.</summary>
     public IReadOnlySet<int> Brugerkort => brugerkort;
 
@@ -160,6 +163,7 @@ public sealed class Kortspilsession
         Startet?.Invoke();
 
         zone = spilZone;
+        UdenMotor = false;
         realistiskModspil = indstillinger?.Modspil == Modspil.Realistisk;
         givning = nyGivning;
         this.auktion = auktion;
@@ -188,6 +192,7 @@ public sealed class Kortspilsession
         annullering = null;
         kører = false;
         hurtig = false;
+        UdenMotor = false;
         Spil = null;
         givning = null;
         auktion = null;
@@ -307,12 +312,31 @@ public sealed class Kortspilsession
                 // Pausen løber samtidig med at robotten tænker.
                 var pause = Task.Delay(Ventetid(efterStik: spil.AktueltStik.Count == 0 && spil.Afsluttede.Count > 0), token);
 
-                var kort = await ComputerkortAsync(spil, token);
+                // Robotten tænker på en kopi: efter "Stop" kan brugeren lægge et kort imens.
+                if (givning is not { } g || auktion is not { } a)
+                {
+                    break;
+                }
+
+                var stilling = new Spilforløb(g, a);
+                foreach (var tidligere in spillede)
+                {
+                    stilling.Spil(tidligere);
+                }
+
+                int antal = spillede.Count;
+                var kort = await ComputerkortAsync(stilling, token);
                 await pause;
 
                 if (token.IsCancellationRequested)
                 {
                     return;
+                }
+
+                // Brugeren har lagt et kort imens: det beregnede kort er forældet.
+                if (spillede.Count != antal)
+                {
+                    continue;
                 }
 
                 // Stoppet undervejs: brugeren spiller selv sit kort.
@@ -358,19 +382,27 @@ public sealed class Kortspilsession
             try
             {
                 // Perfekt modspil: modparten ser alle kort og spiller altid det bedste.
-                if (!spil.ITur.SammeSide(Bruger) && !realistiskModspil)
+                // Makker (og realistisk modspil) gætter de skjulte hænder. "Spil resten" må gerne være hurtigt, så der simuleres mindre.
+                var valgt = !spil.ITur.SammeSide(Bruger) && !realistiskModspil
+                    ? await Optimalspil.BedsteAsync(dd, spil)
+                    : hurtig
+                        ? await robot.VælgAsync(spil, zone, 8, TimeSpan.FromMilliseconds(250), token)
+                        : await robot.VælgAsync(spil, zone, token: token);
+
+                if (!token.IsCancellationRequested)
                 {
-                    return await Optimalspil.BedsteAsync(dd, spil);
+                    UdenMotor = false;
                 }
 
-                // Makker (og realistisk modspil) gætter de skjulte hænder. "Spil resten" må gerne være hurtigt, så der simuleres mindre.
-                return hurtig
-                    ? await robot.VælgAsync(spil, zone, 8, TimeSpan.FromMilliseconds(250), token)
-                    : await robot.VælgAsync(spil, zone, token: token);
+                return valgt;
             }
             catch (JSException)
             {
-                // Uden motor spilles der efter tommelfingerreglerne.
+                // Uden motor spilles der efter tommelfingerreglerne; den prøves igen ved næste kort.
+                if (!token.IsCancellationRequested)
+                {
+                    UdenMotor = true;
+                }
             }
         }
 

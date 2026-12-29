@@ -13,6 +13,7 @@ function stop(besked) {
 function start() {
     worker = new Worker(new URL('../dds/worker.js', import.meta.url));
     worker.onmessage = ({ data }) => {
+        if (data.doed) return stop(data.fejl);
         const kald = venter.get(data.id);
         if (!kald) return;
         venter.delete(data.id);
@@ -20,6 +21,11 @@ function start() {
         else kald.ok(data.svar);
     };
     worker.onerror = () => stop('Double dummy-motoren kunne ikke startes.');
+}
+
+// Når workeren ikke svarer: næste kald starter en ny.
+export function genstart() {
+    stop('Double dummy-motoren svarede ikke.');
 }
 
 export function kald(besked) {

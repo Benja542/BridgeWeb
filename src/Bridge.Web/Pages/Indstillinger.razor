@@ -45,6 +45,17 @@
     </p>
 </fieldset>
 
+<fieldset class="indstilling">
+    <legend>Tastaturgenveje</legend>
+    <div class="indstilling__valg">
+        <label class="valg">
+            <input type="checkbox" checked="@Valg.Genveje" @onchange="e => Valg.SætGenvejeAsync(e.Value is true)" />
+            Meld med enkelte taster
+        </label>
+    </div>
+    <p class="indstilling__hjaelp">Slå fra, hvis tastetryk eller talestyring vælger meldinger ved en fejl. Knapperne kan stadig betjenes med Tab og Enter.</p>
+</fieldset>
+
 @code {
     private static readonly (string Værdi, string Navn)[] Temaer = [("enhed", "Som enheden"), ("lys", "Lys"), ("moerk", "Mørk")];
 

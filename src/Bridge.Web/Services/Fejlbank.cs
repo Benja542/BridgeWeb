@@ -19,6 +19,7 @@ public sealed class Fejlbank(IJSRuntime js)
 
     private List<Fejlpost> poster = [];
     private bool indlæst;
+    private bool kunIHukommelsen;
 
     public IReadOnlyList<Fejlpost> Poster => poster;
 
@@ -36,15 +37,26 @@ public sealed class Fejlbank(IJSRuntime js)
         }
 
         indlæst = true;
+        await HentAsync();
+    }
 
+    // Læser banken fra lageret. Kan det ikke læses, beholdes posterne i hukommelsen.
+    private async Task HentAsync()
+    {
         try
         {
             var gemt = await js.InvokeAsync<string?>("localStorage.getItem", Nøgle);
-            poster = gemt is null ? [] : JsonSerializer.Deserialize<List<Fejlpost>>(gemt) ?? [];
+            var læst = gemt is null ? [] : JsonSerializer.Deserialize<List<Fejlpost?>>(gemt) ?? [];
+
+            // Lageret kan være redigeret: tomme poster springes over, og Gange holdes inden for trinene.
+            poster = læst
+                .OfType<Fejlpost>()
+                .Where(p => p.Næste is not null)
+                .Select(p => p with { Gange = Math.Clamp(p.Gange, 0, Dage.Length - 1) })
+                .ToList();
         }
         catch (Exception e) when (e is JSException or JsonException or InvalidOperationException)
         {
-            poster = [];
         }
     }
 
@@ -54,6 +66,12 @@ public sealed class Fejlbank(IJSRuntime js)
     /// </summary>
     public async Task NoterAsync(int seed, bool rigtigt)
     {
+        // En anden fane kan have ændret banken. Kunne der ikke gemmes, er hukommelsen den nyeste.
+        if (!kunIHukommelsen)
+        {
+            await HentAsync();
+        }
+
         int i = poster.FindIndex(p => p.Seed == seed);
 
         if (!rigtigt)
@@ -99,10 +117,12 @@ public sealed class Fejlbank(IJSRuntime js)
         try
         {
             await js.InvokeVoidAsync("localStorage.setItem", Nøgle, JsonSerializer.Serialize(poster));
+            kunIHukommelsen = false;
         }
         catch (Exception e) when (e is JSException or InvalidOperationException)
         {
             // Uden lager gælder banken kun, til siden lukkes.
+            kunIHukommelsen = true;
         }
     }
 

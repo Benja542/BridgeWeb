@@ -7,7 +7,7 @@ self.addEventListener('fetch', event => event.respondWith(hent(event)));
 
 const praefiks = 'bridge-';
 const cacheNavn = `${praefiks}${self.assetsManifest.version}`;
-const medtag = [/\.dll$/, /\.pdb$/, /\.wasm$/, /\.html$/, /\.js$/, /\.json$/, /\.css$/, /\.png$/, /\.svg$/, /\.dat$/, /\.webmanifest$/];
+const medtag = [/\.dll$/, /\.pdb$/, /\.wasm$/, /\.html$/, /\.js$/, /\.json$/, /\.css$/, /\.png$/, /\.svg$/, /\.dat$/, /\.webmanifest$/, /\.txt$/];
 const udelad = [/^service-worker\.js$/];
 const adresser = self.assetsManifest.assets.map(a => new URL(a.url, self.location.href).href);
 

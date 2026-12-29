@@ -1,3 +1,4 @@
+using System.Globalization;
 using Bridge.Core;
 using Microsoft.JSInterop;
 
@@ -7,6 +8,7 @@ namespace Bridge.Web.Services;
 public sealed class DdsTjeneste(IJSRuntime js) : IDoubleDummy
 {
     private Task<IJSObjectReference>? modul;
+    private int fejledeImporter;
 
     public async Task<IReadOnlyList<Kortstik>> LøsAsync(Spilforløb spil)
     {
@@ -70,7 +72,40 @@ public sealed class DdsTjeneste(IJSRuntime js) : IDoubleDummy
 
     private async Task<int[]> KaldAsync(object besked)
     {
-        var dd = await (modul ??= js.InvokeAsync<IJSObjectReference>("import", "./js/dd.js").AsTask());
-        return await dd.InvokeAsync<int[]>("kald", TimeSpan.FromMinutes(2), besked);
+        var dd = await ModulAsync();
+
+        try
+        {
+            return await dd.InvokeAsync<int[]>("kald", TimeSpan.FromMinutes(2), besked);
+        }
+        catch (OperationCanceledException)
+        {
+            await dd.InvokeVoidAsync("genstart");
+            throw new JSException("Double dummy-motoren svarede ikke.");
+        }
+    }
+
+    private async Task<IJSObjectReference> ModulAsync()
+    {
+        // Browseren husker en fejlet import, så et nyt forsøg kræver en ny adresse.
+        var hentning = modul ??= js.InvokeAsync<IJSObjectReference>("import", fejledeImporter == 0
+            ? "./js/dd.js"
+            : string.Create(CultureInfo.InvariantCulture, $"./js/dd.js?forsoeg={fejledeImporter}")).AsTask();
+
+        try
+        {
+            return await hentning;
+        }
+        catch (Exception e) when (e is JSException or OperationCanceledException)
+        {
+            // Flere kald kan vente på samme hentning; kun det første tæller fejlen.
+            if (modul == hentning)
+            {
+                modul = null;
+                fejledeImporter++;
+            }
+
+            throw new JSException("Double dummy-motoren kunne ikke hentes.");
+        }
     }
 }

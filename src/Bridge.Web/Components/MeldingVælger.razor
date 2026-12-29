@@ -1,15 +1,16 @@
 @implements IAsyncDisposable
 @inject IJSRuntime JS
+@inject Bridge.Web.Services.Brugerindstillinger Valg
 
 <div class="vaelger @(Låst ? "vaelger--laast" : null)" aria-busy="@(Låst ? "true" : "false")">
     <div class="vaelger__andre">
-        <button type="button" class="knap knap--primaer" aria-label="pas" aria-keyshortcuts="p"
+        <button type="button" class="knap knap--primaer" aria-label="pas" aria-keyshortcuts="@Genvej("p")"
                 disabled="@Låst"
                 @onclick="() => Vælg(Melding.Pas)">Pas</button>
-        <button type="button" class="knap" aria-label="dobling" aria-keyshortcuts="x"
+        <button type="button" class="knap" aria-label="dobling" aria-keyshortcuts="@Genvej("x")"
                 disabled="@(Låst || !Auktion.ErLovlig(Melding.Kontra))"
                 @onclick="() => Vælg(Melding.Kontra)">Dobling <span class="vaelger__x">X</span></button>
-        <button type="button" class="knap" aria-label="redobling" aria-keyshortcuts="z"
+        <button type="button" class="knap" aria-label="redobling" aria-keyshortcuts="@Genvej("z")"
                 disabled="@(Låst || !Auktion.ErLovlig(Melding.Redobling))"
                 @onclick="() => Vælg(Melding.Redobling)">Redobling <span class="vaelger__x">XX</span></button>
     </div>
@@ -52,16 +53,19 @@
         </tbody>
     </table>
 
-    <div class="vaelger__genveje">
-        <p class="vaelger__valgt" role="status" aria-live="polite">
-            @(ventendeTrin is { } t ? $"Trin {t} valgt — tryk k, r, h, s eller u for farven (Esc fortryder)." : null)
-        </p>
-        <p class="tael">
-            <strong>Tastaturgenveje:</strong> tal <kbd>1</kbd>–<kbd>7</kbd> og derefter farve:
-            <kbd>k</kbd> klør, <kbd>r</kbd> ruder, <kbd>h</kbd> hjerter, <kbd>s</kbd> spar, <kbd>u</kbd> udtrumf.
-            <kbd>p</kbd> pas, <kbd>x</kbd> dobling, <kbd>z</kbd> redobling. Fx <kbd>3</kbd> <kbd>u</kbd> er 3 UT.
-        </p>
-    </div>
+    @if (Valg.Genveje)
+    {
+        <div class="vaelger__genveje">
+            <p class="vaelger__valgt" role="status" aria-live="polite">
+                @(ventendeTrin is { } t ? $"Trin {t} valgt — tryk k, r, h, s eller u for farven (Esc fortryder)." : null)
+            </p>
+            <p class="tael">
+                <strong>Tastaturgenveje:</strong> tal <kbd>1</kbd>–<kbd>7</kbd> og derefter farve:
+                <kbd>k</kbd> klør, <kbd>r</kbd> ruder, <kbd>h</kbd> hjerter, <kbd>s</kbd> spar, <kbd>u</kbd> udtrumf.
+                <kbd>p</kbd> pas, <kbd>x</kbd> dobling, <kbd>z</kbd> redobling. Fx <kbd>3</kbd> <kbd>u</kbd> er 3 UT.
+            </p>
+        </div>
+    }
 </div>
 
 @code {
@@ -82,7 +86,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender || !Valg.Genveje)
         {
             return;
         }
@@ -142,6 +146,8 @@
 
         StateHasChanged();
     }
+
+    private string? Genvej(string tast) => Valg.Genveje ? tast : null;
 
     private static Farve? FarveFraTast(string tast) => tast switch
     {

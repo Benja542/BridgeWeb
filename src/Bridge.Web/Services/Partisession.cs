@@ -69,6 +69,14 @@ public sealed class Partisession
     public void AnalysérKontraktIgen() => _ = Analyse.AnalysérKontraktAsync(
         Meldinger.Givning!, Meldinger.Auktion!, Meldinger.Zone, Meldinger.Seed!.Value);
 
+    public void AnalysérSpilIgen()
+    {
+        if (Meldinger is { Givning: { } givning, Auktion: { } auktion })
+        {
+            _ = Analyse.AnalysérSpilAsync(givning, auktion, Kort.Spillede, Meldinger.Zone, Kort.Brugerkort);
+        }
+    }
+
     private void KortÆndret()
     {
         Analysér();

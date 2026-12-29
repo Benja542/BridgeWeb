@@ -37,6 +37,11 @@
 
         <p class="tael" role="status">@Status(spil)</p>
 
+        @if (Session.UdenMotor)
+        {
+            <p class="fejl" role="alert">Double dummy-motoren svarer ikke. Computeren spiller efter tommelfingerregler og prøver motoren igen ved næste kort.</p>
+        }
+
         @if (Session.Udspilstekst is { } udspil)
         {
             <p class="udspil"><strong>Udspillet.</strong> @udspil</p>
