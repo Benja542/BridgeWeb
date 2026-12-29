@@ -14,10 +14,10 @@
     --topbar: #17432f;
     --roed: #c0392b;
     --sort: #16202b;
-    /* Firfarvede kort: hver farve sin tone. */
+    /* Firfarvede kort: spar sort, hjerter rød, ruder blå, klør grøn. */
     --spar: #15181c;
     --hjerter: #d1121f;
-    --ruder: #a84800;
+    --ruder: #0b5ed7;
     --kloer: #13803a;
     --fejl: #a3261a;
     --radius: 10px;
@@ -42,7 +42,7 @@
     --sort: #e8edf2;
     --spar: #e8edf2;
     --hjerter: #ff7b72;
-    --ruder: #ffa657;
+    --ruder: #6cb6ff;
     --kloer: #56d364;
     --fejl: #ef7a6d;
     --skygge: 0 1px 2px rgba(0, 0, 0, .3), 0 4px 12px rgba(0, 0, 0, .3);
@@ -1293,7 +1293,7 @@ kbd {
     /* Farverne på et hvidt kort; de samme i lyst og mørkt tema. */
     --spar: #15181c;
     --hjerter: #d1121f;
-    --ruder: #a84800;
+    --ruder: #0b5ed7;
     --kloer: #13803a;
     position: relative;
     flex: none;
@@ -1428,7 +1428,7 @@ kbd {
 .spilbord__oest .vifte {
     --spar: #15181c;
     --hjerter: #d1121f;
-    --ruder: #a84800;
+    --ruder: #0b5ed7;
     --kloer: #13803a;
     flex-direction: column;
     gap: .05rem;
@@ -1558,7 +1558,7 @@ kbd {
     --roed: #d1121f;
     --spar: #15181c;
     --hjerter: #d1121f;
-    --ruder: #a84800;
+    --ruder: #0b5ed7;
     --kloer: #13803a;
     display: flex;
     align-items: baseline;
@@ -2418,3 +2418,131 @@ label {
     padding-right: env(safe-area-inset-right);
     padding-bottom: env(safe-area-inset-bottom);
 }
+
+/* Undermenu ------------------------------------------------------------- */
+
+.undernav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin-bottom: 1rem;
+}
+
+.undernav a {
+    padding: .3rem .8rem;
+    border: 1px solid var(--kant);
+    border-radius: 999px;
+    text-decoration: none;
+}
+
+.undernav a.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--accent-tekst);
+}
+
+/* Samlet dom ------------------------------------------------------------ */
+
+.dommen__liste {
+    display: flex;
+    flex-direction: column;
+    gap: .5rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.dommen__punkt {
+    display: flex;
+    flex-direction: column;
+    padding: .4rem .75rem;
+    border-left: .3rem solid var(--kant);
+}
+
+.dommen__punkt--god {
+    border-left-color: var(--accent);
+}
+
+.dommen__punkt--fejl {
+    border-left-color: var(--fejl);
+}
+
+/* Udvikling ------------------------------------------------------------- */
+
+.udvikling__tal {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .75rem 1.5rem;
+    margin: 0 0 .75rem;
+}
+
+.udvikling__tal dd {
+    margin: 0;
+}
+
+.udvikling__tal dd:first-of-type {
+    font-size: 1.4rem;
+    font-weight: 700;
+}
+
+.udvikling__spil {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .25rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.udvikling__spil a.udvikling__maerke {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    border: 2px solid var(--accent);
+    border-radius: 6px;
+    color: var(--tekst);
+    font-size: .85rem;
+    text-decoration: none;
+}
+
+.udvikling__spil a.udvikling__maerke--1 {
+    border-color: var(--tur);
+}
+
+.udvikling__spil a.udvikling__maerke--2 {
+    border-color: var(--fejl);
+}
+
+/* Begynder -------------------------------------------------------------- */
+
+.forslag {
+    margin: .5rem 0;
+    padding: .5rem .75rem;
+    border-left: .3rem solid var(--tur);
+    background: var(--flade);
+}
+
+.forslag p {
+    margin: 0 0 .25rem;
+}
+
+.ordliste dt {
+    font-weight: 600;
+}
+
+.ordliste dd {
+    margin: 0 0 .35rem;
+}
+
+.vaelger__forslag {
+    outline: 3px solid var(--tur);
+    outline-offset: 1px;
+}
+
+/* Kulørsymboler i tabelhoveder har også deres egen farve. */
+th.farve-spar { color: var(--spar); }
+th.farve-hjerter { color: var(--hjerter); }
+th.farve-ruder { color: var(--ruder); }
+th.farve-kloer { color: var(--kloer); }

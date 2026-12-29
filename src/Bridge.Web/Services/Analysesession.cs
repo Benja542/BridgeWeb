@@ -3,6 +3,9 @@ using Microsoft.JSInterop;
 
 namespace Bridge.Web.Services;
 
+/// <summary>Et af dine fejlkort målt i procent.</summary>
+public enum Kortdom { Ukendt, Regner, Fejl, Dårligere, Uheld }
+
 /// <summary>Analysen efter et spil: kortspillet og kontrakten hver for sig.</summary>
 public sealed class Analysesession(IDoubleDummy dd)
 {
@@ -20,6 +23,42 @@ public sealed class Analysesession(IDoubleDummy dd)
     public int SpilFremskridt { get; private set; }
 
     public string? SpilFejl { get; private set; }
+
+    /// <summary>Stikanalysen og procentvurderingen er begge færdige.</summary>
+    public bool SpilKlar { get; private set; }
+
+    /// <summary>Stik dine egne kort kostede, uden dem hvor kortet var rigtigt i procent.</summary>
+    public int TabteStik(IReadOnlySet<int> brugerkort) => Spil?.Fejl
+        .Where(f => f.Position.SammeSide(Position.Syd) && brugerkort.Contains(f.Nummer) && Bedøm(f).Dom != Kortdom.Uheld)
+        .Sum(f => f.Tab) ?? 0;
+
+    /// <summary>
+    /// Kortet målt i procent mod det bedste kort, på de fordelinger der passer til meldingerne og spillet:
+    /// en reel fejl, et lidt dårligere kort, eller et rigtigt kort som kortenes placering straffede.
+    /// </summary>
+    public (Kortdom Dom, Kortprocent? Din, Kortprocent? Bedst) Bedøm(Kortvurdering f)
+    {
+        if (!procent.TryGetValue(f.Nummer, out var vurdering))
+        {
+            return (RegnerProcent ? Kortdom.Regner : Kortdom.Ukendt, null, null);
+        }
+
+        if (vurdering?.For(f.Kort) is not { } din)
+        {
+            return (Kortdom.Ukendt, null, null);
+        }
+
+        var bedst = vurdering.Bedste;
+        var dom = din.Andel < bedst.Andel - 0.03 ? Kortdom.Fejl
+            : din.Stik < bedst.Stik - 0.15 ? Kortdom.Dårligere
+            : Kortdom.Uheld;
+        return (dom, din, bedst);
+    }
+
+    /// <summary>Dommen over kontrakten; null til alle fordelinger er regnet.</summary>
+    public Kontraktdom? Dommen => Prøver >= Fordelinger && Bedste.Count > 0
+        ? Kontraktdom.Bedøm(Bedste[0], Egen, Forskel.Middel, Forskel.Standardfejl)
+        : null;
 
     /// <summary>Dine fejlkort vurderet i procent, efter kortets nummer (0-51).</summary>
     public IReadOnlyDictionary<int, Procentvurdering?> Procent => procent;
@@ -84,6 +123,7 @@ public sealed class Analysesession(IDoubleDummy dd)
         spilKilde = null;
         Spil = null;
         SpilFejl = null;
+        SpilKlar = false;
         SpilFremskridt = 0;
         procent.Clear();
         RegnerProcent = false;
@@ -113,6 +153,7 @@ public sealed class Analysesession(IDoubleDummy dd)
                 Spil = resultat;
                 Ændret?.Invoke();
                 await VurderProcentAsync(givning, auktion, kopi, zone, resultat.Fejl.Where(f => egne.Contains(f.Nummer)), kilde.Token);
+                SpilKlar = true;
             }
         }
         catch (OperationCanceledException)

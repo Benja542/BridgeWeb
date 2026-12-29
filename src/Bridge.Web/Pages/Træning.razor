@@ -110,17 +110,17 @@ else
             <p class="dom__hoved">
                 @if (svar.Rigtig)
                 {
-                    <span>Rigtigt — @svar.Valgt.Tekst.</span>
+                    <span>Rigtigt — @Farvet(svar.Valgt.Tekst).</span>
                 }
                 else
                 {
-                    <span>Du meldte @svar.Valgt.Tekst. Systemet ville have meldt @svar.Systemets.Tekst.</span>
+                    <span>Du meldte @Farvet(svar.Valgt.Tekst). Systemet ville have meldt @Farvet(svar.Systemets.Tekst).</span>
                 }
             </p>
-            <p class="dom__hvorfor">@svar.Forklaring</p>
+            <p class="dom__hvorfor">@Farvet(svar.Forklaring)</p>
             @if (makker is not null)
             {
-                <p class="dom__makker">@makker</p>
+                <p class="dom__makker">@Farvet(makker)</p>
             }
         </div>
     }
@@ -140,6 +140,7 @@ else
         }
         else if (Kortspil.HørerTil(Session.Givning))
         {
+            <Stikresultat Session="Kortspil" />
             <KortspilView Session="Kortspil" />
         }
         else
@@ -197,18 +198,18 @@ else
         {
             <li class="@(linje.FraEleven ? "begrundelser--mig" : null)">
                 <span class="begrundelser__hvem">@linje.Position.Navn()</span>
-                <span class="begrundelser__bud">@linje.Melding</span>
+                <span class="begrundelser__bud">@Farvet(linje.Melding.ToString())</span>
                 <span class="begrundelser__hvorfor">
                     @if (linje.Alternativ is { } alternativ)
                     {
-                        <span class="begrundelser__din"><strong>Din melding:</strong> @linje.Melding.Tekst (afviger fra systemet)</span>
+                        <span class="begrundelser__din"><strong>Din melding:</strong> @Farvet(linje.Melding.Tekst) (afviger fra systemet)</span>
                         <span class="begrundelser__system">
-                            <strong>Systemet ville melde @alternativ.Melding.Tekst:</strong> @alternativ.Forklaring
+                            <strong>Systemet ville melde @Farvet(alternativ.Melding.Tekst):</strong> @Farvet(alternativ.Forklaring)
                         </span>
                     }
                     else
                     {
-                        @linje.Forklaring
+                        @Farvet(linje.Forklaring)
                     }
                 </span>
             </li>

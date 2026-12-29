@@ -12,7 +12,7 @@
                 <dd>
                     @if (billeder.TryGetValue(position, out var billede))
                     {
-                        @(billede?.Tekst ?? "Meldingerne kunne ikke tolkes.")
+                        @Farvet(billede?.Tekst ?? "Meldingerne kunne ikke tolkes.")
                     }
                     else
                     {

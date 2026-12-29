@@ -5,15 +5,22 @@ namespace Bridge.Web.Services;
 /// <summary>Et helt parti: brugeren melder syd, spiller kortene og får analysen.</summary>
 public sealed class Partisession
 {
-    public Partisession(IDoubleDummy dd, Brugerindstillinger? indstillinger = null)
+    public Partisession(IDoubleDummy dd, Historik historik, Brugerindstillinger? indstillinger = null)
     {
+        this.historik = historik;
         Kort = new Kortspilsession(dd, indstillinger);
         Analyse = new Analysesession(dd);
         Kort.Ændret += KortÆndret;
         Kort.Startet += Analyse.NulstilSpil;
         Meldinger.Ændret += KortÆndret;
-        Analyse.Ændret += () => Ændret?.Invoke();
+        Analyse.Ændret += () =>
+        {
+            Husk();
+            Ændret?.Invoke();
+        };
     }
+
+    private readonly Historik historik;
 
     public event Action? Ændret;
 
@@ -35,6 +42,15 @@ public sealed class Partisession
         Kort.Afslut();
         Meldinger.Start(seed, giver, zone);
         Analysér();
+    }
+
+    /// <summary>Lægger kortene væk, så forsiden vises igen.</summary>
+    public void Ryd()
+    {
+        Meldinger.Nulstil();
+        Analyse.Nulstil();
+        Kort.Afslut();
+        Ændret?.Invoke();
     }
 
     public void Meld(Melding melding)
@@ -81,6 +97,35 @@ public sealed class Partisession
     {
         Analysér();
         Ændret?.Invoke();
+    }
+
+    // Gemmer spillet i historikken, når analysen er færdig.
+    private void Husk()
+    {
+        if (!ErSlut || Analyse.Dommen is not { } dom || Kort.Resultat is not null && !Analyse.SpilKlar
+            || Meldinger is not { Seed: { } seed, Auktion: { } auktion, Givning: { } givning })
+        {
+            return;
+        }
+
+        var resultat = Kort.Resultat;
+        int point = resultat is { } r ? (r.Kontrakt.Spilfører.SammeSide(Position.Syd) ? r.Point : -r.Point) : 0;
+        var egne = Meldinger.Linjer.Where(l => l.FraEleven).ToList();
+        var idag = DateOnly.FromDateTime(DateTime.Now);
+        int mappe = Zoner.Mappenummer(seed);
+        bool dagens = seed == Dagensspil.Seed(idag)
+            && givning.Giver == Zoner.GiverForMappe(mappe) && Meldinger.Zone == Zoner.ForMappe(mappe);
+
+        _ = historik.TilføjAsync(new Spilpost(
+            seed,
+            idag,
+            Spilkontrakt.Fra(auktion)?.ToString() ?? "passet ud",
+            point,
+            egne.Count(l => l.Alternativ is null),
+            egne.Count,
+            resultat is null || Kort.Brugerkort.Count == 0 ? null : Analyse.TabteStik(Kort.Brugerkort),
+            dom.TabtePoint,
+            dagens));
     }
 
     // Starter analysen når partiet netop er slut.

@@ -1,4 +1,5 @@
 using Bridge.Core;
+using Microsoft.AspNetCore.Components;
 
 namespace Bridge.Web.Services;
 
@@ -10,8 +11,7 @@ namespace Bridge.Web.Services;
 public static class Kortvisning
 {
     /// <summary>
-    /// Rød eller sort, plus en klasse pr. farve, så CSS kan give hver farve sin
-    /// egen tone (firfarvede kort: ruder og klør skiller sig ud fra hjerter og spar).
+    /// Rød eller sort, plus en klasse pr. farve, så CSS kan ramme den enkelte farve.
     /// </summary>
     public static string CssKlasse(Farve farve) => (farve.ErRød() ? "roed " : "sort ") + farve switch
     {
@@ -21,6 +21,19 @@ public static class Kortvisning
         Farve.Klør => "farve-kloer",
         _ => "farve-ut",
     };
+
+    /// <summary>Løbende tekst, hvor hvert kulørsymbol får sin farve.</summary>
+    public static MarkupString Farvet(string? tekst)
+    {
+        var html = System.Net.WebUtility.HtmlEncode(tekst ?? string.Empty);
+
+        foreach (var farve in Visningsrækkefølge)
+        {
+            html = html.Replace(farve.Symbol(), $"<span class=\"{CssKlasse(farve)}\">{farve.Symbol()}</span>");
+        }
+
+        return new MarkupString(html);
+    }
 
     /// <summary>Kortet læst op for skærmlæsere, fx "spar es".</summary>
     public static string Kortnavn(Kort kort) => $"{kort.Farve.Navn()} {Værdinavn(kort.Værdi)}";

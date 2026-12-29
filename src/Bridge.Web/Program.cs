@@ -20,6 +20,7 @@ builder.Services.AddSingleton<Partisession>();
 builder.Services.AddSingleton<Meldetolkninger>();
 builder.Services.AddSingleton<Fejlbank>();
 builder.Services.AddSingleton<Brugerindstillinger>();
+builder.Services.AddSingleton<Historik>();
 
 // Til filer fra appens egen adresse, fx den gemte simulering.
 builder.Services.AddScoped(_ => new HttpClient { BaseAddress = new Uri(builder.HostEnvironment.BaseAddress) });
@@ -28,4 +29,5 @@ var app = builder.Build();
 
 // Indstillingerne skal kendes, før det første spil starter.
 await app.Services.GetRequiredService<Brugerindstillinger>().IndlæsAsync();
+await app.Services.GetRequiredService<Historik>().IndlæsAsync();
 await app.RunAsync();

@@ -19,6 +19,13 @@ dotnet test                             # 545 tests
 **Spil** (forsiden) er et helt parti: du er syd, melder, spiller kortene og får
 analysen:
 
+- *Dagens spil* giver alle de samme kort samme dag, og *Del spillet* kopierer et link.
+- *Niveau:* begynderen får et forslag til hver melding og en ordliste.
+- *Samlet dom* øverst i analysen samler melding, spil og resultat med den største
+  fejl først.
+- *Din udvikling* viser de seneste 20 spil mod de 20 før. Kun første forsøg på et
+  spil tæller.
+- Er nord spilfører, vendes bordet, så spilføreren sidder nederst.
 - Tryk på en melding i meldeforløbet for at se, hvad den betyder, også under
   kortspillet. Begrundelsen, som bygger på hånden, vises kun for dine egne
   meldinger, indtil spillet er slut. For alle meldinger står desuden, hvad de
@@ -52,9 +59,9 @@ analysen:
   (N/S fast, evt. kun dem der passer til Ø/V's meldinger). Forskellen til den
   bedste kontrakt vurderes mod ± 2 standardfejl.
 
-Modparten (Ø/V) spiller som standard *Perfekt*: ser alle kort og spiller altid
-det bedste kort double dummy. Under *Indstillinger* kan den sættes til
-*Realistisk*, så den ligesom makker kun ser sine egne kort og bordet.
+Modparten (Ø/V) spiller som standard *Realistisk*: ser ligesom makker kun sine
+egne kort og bordet. Under *Indstillinger* kan den sættes til *Perfekt*, så den
+ser alle kort og altid spiller det bedste kort double dummy.
 Din makker ser ikke de skjulte hænder: han trækker op til 30 fordelinger,
 løser dem double dummy og vælger kortet med den bedste gennemsnitlige score.
 Fordelinger, der passer til meldingerne og spillet indtil nu, foretrækkes; er der
@@ -64,8 +71,11 @@ afviser** ("kan lide" er dame eller højere); ved afkast afviser et højt småko
 farven. Siden kan lægges på hjemmeskærmen og virker uden net.
 
 Under *Indstillinger* vælges tema: *Som enheden* (standard; følger telefonens
-eller computerens lyse/mørke tema), *Lys* eller *Mørk*, og modspil (*Perfekt*
-eller *Realistisk*). Valgene gemmes på enheden.
+eller computerens lyse/mørke tema), *Lys* eller *Mørk*, niveau (*Begynder* eller *Øvet*) og
+modspil (*Realistisk* eller *Perfekt*). Valgene gemmes på enheden.
+
+♠ *Bridge* lægger spillet væk og fører tilbage til forsiden. Menuen har *Spil*, *Træning* (*Meldinger* og *Udspil*), *Opslag* (*Meldelogik*, *Bordet*,
+*Simulering* og *Om*) og indstillinger (⚙).
 
 **Bordet** starter tomt. Tryk *Giv kort*, så blandes et spil, fordeles på nord,
 øst, syd og vest, og systemet melder hele forløbet igennem. Under meldeskemaet

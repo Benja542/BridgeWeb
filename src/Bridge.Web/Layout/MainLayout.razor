@@ -1,25 +1,34 @@
 @inherits LayoutComponentBase
+@implements IDisposable
+@inject NavigationManager Navigation
+@inject Partisession Parti
 
 <div class="layout">
     <a class="spring" href="#indhold">Spring til indhold</a>
 
     <header class="topbar">
         <div class="topbar__inner">
-            <a class="brand" href="" aria-label="Bridge, forsiden"><span aria-hidden="true">♠</span> <span class="brand__navn">Bridge</span></a>
-            <nav class="nav">
+            <a class="brand" href="" title="Til forsiden" aria-label="Bridge, forsiden" @onclick="Parti.Ryd"><span aria-hidden="true">♠</span> <span class="brand__navn">Bridge</span></a>
+            <nav class="nav" aria-label="Hovedmenu">
                 <NavLink href="" Match="NavLinkMatch.All">Spil</NavLink>
-                <NavLink href="bordet">Bordet</NavLink>
-                <NavLink href="traening">Træning</NavLink>
-                <NavLink href="udspil">Udspil</NavLink>
-                <NavLink href="simulering">Simulering</NavLink>
-                <NavLink href="meldelogik">Meldelogik</NavLink>
-                <NavLink href="indstillinger">Indstillinger</NavLink>
-                <NavLink href="om">Om</NavLink>
+                <a href="traening" class="@(Gruppe == Øv ? "active" : null)">Træning</a>
+                <a href="meldelogik" class="@(Gruppe == Opslag ? "active" : null)">Opslag</a>
+                <NavLink href="indstillinger" aria-label="Indstillinger" title="Indstillinger">⚙</NavLink>
             </nav>
         </div>
     </header>
 
     <main id="indhold" tabindex="-1">
+        @if (Gruppe is { } sider)
+        {
+            <nav class="undernav" aria-label="Undermenu">
+                @foreach (var (adresse, navn) in sider)
+                {
+                    <NavLink href="@adresse">@navn</NavLink>
+                }
+            </nav>
+        }
+
         @Body
     </main>
 
@@ -27,3 +36,28 @@
         Dansk standard med femfarve spar og firfarve hjerter · der simuleres kun når du beder om det.
     </footer>
 </div>
+
+@code {
+    private static readonly (string Adresse, string Navn)[] Øv = [("traening", "Meldinger"), ("udspil", "Udspil")];
+
+    private static readonly (string Adresse, string Navn)[] Opslag =
+        [("meldelogik", "Meldelogik"), ("bordet", "Bordet"), ("simulering", "Simulering"), ("om", "Om")];
+
+    /// <summary>Den gruppe den viste side hører til, hvis nogen.</summary>
+    private (string Adresse, string Navn)[]? Gruppe
+    {
+        get
+        {
+            var side = Navigation.ToBaseRelativePath(Navigation.Uri).Split('?', '#')[0].TrimEnd('/');
+            return side == "oev" || Øv.Any(s => s.Adresse == side) ? Øv
+                : Opslag.Any(s => s.Adresse == side) ? Opslag
+                : null;
+        }
+    }
+
+    protected override void OnInitialized() => Navigation.LocationChanged += Skiftet;
+
+    public void Dispose() => Navigation.LocationChanged -= Skiftet;
+
+    private void Skiftet(object? afsender, LocationChangedEventArgs e) => StateHasChanged();
+}

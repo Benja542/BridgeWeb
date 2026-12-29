@@ -57,7 +57,7 @@
     }
 
     <p class="gennemspil__tekst" role="status">
-        @Forklaring(stilling)
+        @Farvet(Forklaring(stilling))
         @if (Gennemspil.Optimalt && Gennemspil.Fra > 0)
         {
             <button type="button" class="knap knap--lille" @onclick="() => Gennemspil.VisOptimalt()">Optimalt fra start</button>
@@ -66,7 +66,7 @@
 
     @if (Gennemspil.Udspilstekst() is { } udspil)
     {
-        <p class="udspil"><strong>Udspillet.</strong> @udspil</p>
+        <p class="udspil"><strong>Udspillet.</strong> @Farvet(udspil)</p>
     }
 
     @if (Handlinger is not null)

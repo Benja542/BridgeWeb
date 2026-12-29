@@ -18,7 +18,7 @@
     {
         @if (Session.Resultat is { } resultat)
         {
-            <p class="resultat" role="status">@resultat.Tekst</p>
+            <p class="resultat" role="status">@Farvet(resultat.Tekst)</p>
         }
 
         <GennemspilView Gennemspil="Session.Gennemspil">
@@ -44,7 +44,7 @@
 
         @if (Session.Udspilstekst is { } udspil)
         {
-            <p class="udspil"><strong>Udspillet.</strong> @udspil</p>
+            <p class="udspil"><strong>Udspillet.</strong> @Farvet(udspil)</p>
         }
 
         @if (Session.Givning is { } givning)
@@ -96,7 +96,9 @@
 
     private string Hvemspiller(Spilkontrakt kontrakt) =>
         kontrakt.ErSpilfører(Kortspilsession.Bruger)
-            ? "Du spiller både syd og nord."
+            ? kontrakt.Spilfører == Position.Nord
+                ? "Du spiller både syd og nord. Bordet er vendt, så spilføreren (nord) sidder nederst."
+                : "Du spiller både syd og nord."
             : "Du spiller syd; computeren spiller nord, øst og vest.";
 
     /// <summary>Egne hænder og blind (efter udspillet) vises åbne; resten er skjulte.</summary>

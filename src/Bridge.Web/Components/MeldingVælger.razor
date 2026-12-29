@@ -4,13 +4,13 @@
 
 <div class="vaelger @(Låst ? "vaelger--laast" : null)" aria-busy="@(Låst ? "true" : "false")">
     <div class="vaelger__andre">
-        <button type="button" class="knap knap--primaer" aria-label="pas" aria-keyshortcuts="@Genvej("p")"
+        <button type="button" class="knap knap--primaer @Markér(Melding.Pas)" aria-label="pas" aria-keyshortcuts="@Genvej("p")"
                 disabled="@Låst"
                 @onclick="() => Vælg(Melding.Pas)">Pas</button>
-        <button type="button" class="knap" aria-label="dobling" aria-keyshortcuts="@Genvej("x")"
+        <button type="button" class="knap @Markér(Melding.Kontra)" aria-label="dobling" aria-keyshortcuts="@Genvej("x")"
                 disabled="@(Låst || !Auktion.ErLovlig(Melding.Kontra))"
                 @onclick="() => Vælg(Melding.Kontra)">Dobling <span class="vaelger__x">X</span></button>
-        <button type="button" class="knap" aria-label="redobling" aria-keyshortcuts="@Genvej("z")"
+        <button type="button" class="knap @Markér(Melding.Redobling)" aria-label="redobling" aria-keyshortcuts="@Genvej("z")"
                 disabled="@(Låst || !Auktion.ErLovlig(Melding.Redobling))"
                 @onclick="() => Vælg(Melding.Redobling)">Redobling <span class="vaelger__x">XX</span></button>
     </div>
@@ -39,7 +39,7 @@
                     {
                         var bud = Melding.Bud(niveau, farve);
                         <td>
-                            <button type="button" class="bud-knap @Kortvisning.CssKlasse(farve)"
+                            <button type="button" class="bud-knap @Kortvisning.CssKlasse(farve) @Markér(bud)"
                                     disabled="@(Låst || !Auktion.ErLovlig(bud))"
                                     aria-label="@bud.Tekst"
                                     title="@bud.Tekst"
@@ -83,6 +83,12 @@
     /// <summary>De andre melder stadig: intet kan vælges endnu.</summary>
     [Parameter]
     public bool Låst { get; set; }
+
+    /// <summary>Den melding der fremhæves for begynderen.</summary>
+    [Parameter]
+    public Melding? Forslag { get; set; }
+
+    private string? Markér(Melding melding) => Forslag == melding ? "vaelger__forslag" : null;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

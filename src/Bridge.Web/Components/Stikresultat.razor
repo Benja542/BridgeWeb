@@ -1,0 +1,43 @@
+@* Jeres stik mod det optimale spil, når kortene er spillet. *@
+@implements IDisposable
+
+@if (Session is { Resultat: not null, Spil: { } spil })
+{
+    var gennemspil = Session.Gennemspil;
+    bool viSpilførte = spil.Kontrakt.ErSpilfører(Kortspilsession.Bruger);
+    int jeres = viSpilførte ? gennemspil.JeresStik : 13 - gennemspil.JeresStik;
+    int? optimalt = gennemspil.LinjeFra(0) is { } linje ? (viSpilførte ? linje.Stik : 13 - linje.Stik) : null;
+
+    <section class="kasse" aria-label="Jeres stik mod det optimale spil" role="status">
+        <div class="stiktal">
+            <p class="stiktal__felt">
+                <span class="stiktal__tekst">I fik</span>
+                <span class="stiktal__tal">@jeres</span>
+            </p>
+            <p class="stiktal__felt stiktal__felt--maal">
+                <span class="stiktal__tekst">Optimalt spil</span>
+                <span class="stiktal__tal">@(optimalt?.ToString() ?? (gennemspil.Fejl is null ? "…" : "?"))</span>
+            </p>
+        </div>
+
+        @if (optimalt is { } mål)
+        {
+            <p class="svar @(jeres < mål ? "svar--ja" : "svar--nej")">
+                @(jeres < mål ? $"{mål - jeres} stik færre end optimalt."
+                    : jeres > mål ? $"{jeres - mål} stik mere end optimalt."
+                    : "Samme antal stik som optimalt.")
+            </p>
+        }
+    </section>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public Kortspilsession Session { get; set; } = default!;
+
+    protected override void OnInitialized() => Session.Ændret += Opdater;
+
+    public void Dispose() => Session.Ændret -= Opdater;
+
+    private void Opdater() => _ = InvokeAsync(StateHasChanged);
+}

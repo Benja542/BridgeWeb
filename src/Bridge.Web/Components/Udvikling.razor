@@ -1,0 +1,79 @@
+@* Udviklingen over de seneste spil, mod de spil der lå før dem. *@
+@implements IDisposable
+@inject Historik Historik
+
+@{
+    var seneste = Historik.Spil.TakeLast(Spilhistorik.Vindue).ToList();
+    var nu = Spiloversigt.Af(seneste);
+    var før = Spiloversigt.Af(Historik.Spil.SkipLast(Spilhistorik.Vindue).TakeLast(Spilhistorik.Vindue).ToList());
+}
+
+@if (nu is not null)
+{
+    <section class="kasse udvikling">
+        <h2>Din udvikling · @(nu.Antal == 1 ? "1 spil" : $"seneste {nu.Antal} spil")</h2>
+
+        <dl class="udvikling__tal">
+            <div>
+                <dt>Rigtig kontrakt</dt>
+                <dd>@Format.Percent(nu.RigtigKontrakt, 0)</dd>
+                @if (før is not null)
+                {
+                    <dd class="tael">før @Format.Percent(før.RigtigKontrakt, 0)</dd>
+                }
+            </div>
+            @if (nu.RigtigeMeldinger is { } meldinger)
+            {
+                <div>
+                    <dt>Meldinger som systemet</dt>
+                    <dd>@Format.Percent(meldinger, 0)</dd>
+                    @if (før?.RigtigeMeldinger is { } m)
+                    {
+                        <dd class="tael">før @Format.Percent(m, 0)</dd>
+                    }
+                </div>
+            }
+            @if (nu.TabteStik is { } stik)
+            {
+                <div>
+                    <dt>Tabte stik pr. spil</dt>
+                    <dd>@Format.Number(stik, 1)</dd>
+                    @if (før?.TabteStik is { } s)
+                    {
+                        <dd class="tael">før @Format.Number(s, 1)</dd>
+                    }
+                </div>
+            }
+            <div>
+                <dt>Point pr. spil</dt>
+                <dd>@Format.Number(nu.Point, 0)</dd>
+                @if (før is not null)
+                {
+                    <dd class="tael">før @Format.Number(før.Point, 0)</dd>
+                }
+            </div>
+        </dl>
+
+        <ol class="udvikling__spil" aria-label="De seneste spil, ældste først">
+            @foreach (var spil in seneste)
+            {
+                <li>
+                    <a class="udvikling__maerke udvikling__maerke--@spil.Fejl" href="?spil=@spil.Seed"
+                       title="@Titel(spil)" aria-label="@Titel(spil)">@(spil.Fejl == 0 ? "✓" : spil.Fejl.ToString())</a>
+                </li>
+            }
+        </ol>
+        <p class="tael">✓ ingen fejl · 1 kontrakten eller kortspillet · 2 begge dele. Kun første forsøg på et spil tæller.</p>
+    </section>
+}
+
+@code {
+    protected override void OnInitialized() => Historik.Ændret += Opdater;
+
+    public void Dispose() => Historik.Ændret -= Opdater;
+
+    private void Opdater() => _ = InvokeAsync(StateHasChanged);
+
+    private static string Titel(Spilpost spil) =>
+        $"Spil {spil.Seed}{(spil.Dagens ? " (dagens)" : "")}: {spil.Kontrakt}, {(spil.Point > 0 ? "+" : "")}{spil.Point}";
+}

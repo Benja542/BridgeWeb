@@ -58,7 +58,7 @@
                     <strong>@post.Position.Navn(): @Bud(post.Melding)</strong>
                     @if (Forklaring(v) is { Length: > 0 } tekst)
                     {
-                        <span>@tekst</span>
+                        <span>@Farvet(tekst)</span>
                     }
                     else if (Viser is null)
                     {
@@ -67,7 +67,7 @@
                 </p>
                 @if (Viser is not null)
                 {
-                    <p class="auktion__viser">@(viserNr == v && viserTekst is not null ? viserTekst : viserNr == v && !viserRegner ? "Kunne ikke beregne, hvad meldingerne viser." : "Regner ud, hvad meldingerne viser …")</p>
+                    <p class="auktion__viser">@Farvet(viserNr == v && viserTekst is not null ? viserTekst : viserNr == v && !viserRegner ? "Kunne ikke beregne, hvad meldingerne viser." : "Regner ud, hvad meldingerne viser …")</p>
                 }
                 <button type="button" class="auktion__luk" aria-label="Luk forklaringen" @onclick="() => valgt = null">×</button>
             </div>

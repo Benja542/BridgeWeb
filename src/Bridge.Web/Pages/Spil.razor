@@ -4,6 +4,7 @@
 @inject Meldetolkninger Tolkninger
 @inject NavigationManager Navigation
 @inject IJSRuntime JS
+@inject Brugerindstillinger Valg
 
 <PageTitle>Bridge — spil</PageTitle>
 
@@ -14,12 +15,38 @@
     @if (Parti.Meldinger.ErIGang)
     {
         <button type="button" class="knap" @onclick="SammeKortIgen">Samme kort igen</button>
+        <button type="button" class="knap" @onclick="DelAsync">Del spillet</button>
     }
+    <button type="button" class="knap" @onclick="SpilDagens">Dagens spil</button>
 </div>
+
+@if (delt is not null)
+{
+    <p class="tael" role="status">@delt</p>
+}
 
 @if (!Parti.Meldinger.ErIGang)
 {
-    <p class="tomt">Du er syd: meld, spil kortene, og se analysen bagefter.</p>
+    <p class="tomt">
+        Du er syd: meld, spil kortene, og se analysen bagefter. Nord er din makker.
+        <strong>Dagens spil</strong> giver alle de samme kort i dag, så I kan sammenligne.
+    </p>
+
+    <fieldset class="indstilling">
+        <legend>Niveau</legend>
+        <div class="indstilling__valg">
+            <label class="valg">
+                <input type="radio" name="niveau" checked="@Valg.Begynder" @onchange="() => Valg.SætBegynderAsync(true)" />
+                Begynder: vis forslag til meldingerne
+            </label>
+            <label class="valg">
+                <input type="radio" name="niveau" checked="@(!Valg.Begynder)" @onchange="() => Valg.SætBegynderAsync(false)" />
+                Øvet: jeg melder selv
+            </label>
+        </div>
+    </fieldset>
+
+    <Udvikling />
 }
 else
 {
@@ -51,7 +78,18 @@ else
                     {
                         <button type="button" class="knap knap--lille" @onclick="Parti.Fortryd">Fortryd</button>
                     }
-                    <MeldingVælger Auktion="auktion" PåValg="Parti.Meld" Låst="meldinger.ViserMeldinger" />
+                    var forslag = Valg.Begynder && !meldinger.ViserMeldinger
+                        ? Meldesystem.Foreslå(auktion, givning[Position.Syd], meldinger.Zone)
+                        : null;
+
+                    @if (forslag is not null)
+                    {
+                        <div class="forslag" role="status">
+                            <p><strong>Forslag: @Farvet(forslag.Melding.Tekst).</strong> @Farvet(forslag.Forklaring)</p>
+                            <Ordliste />
+                        </div>
+                    }
+                    <MeldingVælger Auktion="auktion" PåValg="Parti.Meld" Låst="meldinger.ViserMeldinger" Forslag="forslag?.Melding" />
                 }
                 else if (auktion is { ErSluttet: true, ErPassetUd: false } && !meldinger.ViserMeldinger)
                 {
@@ -81,6 +119,8 @@ else
             <div class="parti__analyse">
                 <AnalyseView Parti="Parti" OnSpilOm="SpilOm" OnVisBedste="VisBedste" />
 
+                <Udvikling />
+
                 <details class="kasse">
                     <summary>Alle fire hænder</summary>
                     <div class="fire-haender">
@@ -105,15 +145,15 @@ else
                         {
                             <li>
                                 <span class="begrundelser__hvem">@linje.Position.Navn()</span>
-                                <span class="begrundelser__bud">@linje.Melding</span>
+                                <span class="begrundelser__bud">@Farvet(linje.Melding.ToString())</span>
                                 <span class="begrundelser__hvorfor">
                                     @if (linje.Alternativ is { } alternativ)
                                     {
-                                        <text>Systemet: <strong>@alternativ.Melding.Tekst</strong>. @alternativ.Forklaring</text>
+                                        <text>Systemet: <strong>@Farvet(alternativ.Melding.Tekst)</strong>. @Farvet(alternativ.Forklaring)</text>
                                     }
                                     else
                                     {
-                                        @linje.Forklaring
+                                        @Farvet(linje.Forklaring)
                                     }
                                 </span>
                             </li>
@@ -127,6 +167,7 @@ else
 
 @code {
     private bool visBordet;
+    private string? delt;
 
     [SupplyParameterFromQuery(Name = "spil")]
     public string? SpilTekst { get; set; }
@@ -155,6 +196,8 @@ else
 
     protected override void OnParametersSet()
     {
+        delt = null;
+
         if (Spillebord.LæsSeed(SpilTekst) is not { } seed)
         {
             return;
@@ -175,6 +218,24 @@ else
     {
         int seed = Spillebord.NytSeed();
         Navigation.NavigateTo($"?spil={seed}");
+    }
+
+    private void SpilDagens() =>
+        Navigation.NavigateTo($"?spil={Dagensspil.Seed(DateOnly.FromDateTime(DateTime.Now))}");
+
+    private async Task DelAsync()
+    {
+        var adresse = $"{Navigation.BaseUri}?spil={Parti.Meldinger.Seed}";
+
+        try
+        {
+            await JS.InvokeVoidAsync("navigator.clipboard.writeText", adresse);
+            delt = "Linket er kopieret.";
+        }
+        catch (JSException)
+        {
+            delt = $"Kopiér linket: {adresse}";
+        }
     }
 
     private void SammeKortIgen() =>

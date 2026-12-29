@@ -21,6 +21,21 @@
 </fieldset>
 
 <fieldset class="indstilling">
+    <legend>Niveau</legend>
+    <div class="indstilling__valg">
+        <label class="valg">
+            <input type="radio" name="niveau" checked="@Valg.Begynder" @onchange="() => Valg.SætBegynderAsync(true)" />
+            Begynder
+        </label>
+        <label class="valg">
+            <input type="radio" name="niveau" checked="@(!Valg.Begynder)" @onchange="() => Valg.SætBegynderAsync(false)" />
+            Øvet
+        </label>
+    </div>
+    <p class="indstilling__hjaelp">Begynderen får på Spil-siden et forslag til hver melding og forklaring på fagordene.</p>
+</fieldset>
+
+<fieldset class="indstilling">
     <legend>Modspil</legend>
     <div class="indstilling__valg">
         <label class="valg">

@@ -4,7 +4,7 @@
     {
         bool iTur = !Spil.ErFærdigt && Spil.ITur == position;
 
-        <div class="spilbord__@Område(position)">
+        <div class="spilbord__@Område(Plads(position))">
             <SpilHaandView Navn="@Navnet(position)" Rolle="@Rolle(position)"
                            Kort="Spil.Hånd(position)" Åben="Åben(position)" ITur="iTur"
                            Klikbare="@(iTur ? Klikbare : [])" Bekræft="Bekræft" OnVælg="OnVælg"
@@ -23,7 +23,7 @@
         <div class="stik" role="group" aria-label="@(Spil.AktueltStik.Count > 0 || Spil.SidsteStik is null ? "Aktuelt stik" : "Sidste stik")">
             @foreach (var position in Positioner.Alle)
             {
-                <div class="stik__plads stik__plads--@Område(position) @(VinderFra() == position ? "stik__plads--vinder" : null)">
+                <div class="stik__plads stik__plads--@Område(Plads(position)) @(VinderFra() == position ? "stik__plads--vinder" : null)">
                     @if (KortFra(position) is { } k)
                     {
                         <KortView @key="k" Kort="k" Klasse="kort--stik" />
@@ -81,11 +81,18 @@
     };
 
     /// <summary>
-    /// Blind lægger trumfen til sin egen højre, i spilførerens venstre side. Kun når syd
-    /// er blind, er det til højre på skærmen. Øvrige hænder har trumfen til højre.
+    /// Blind lægger trumfen til sin egen højre, i spilførerens venstre side. Sidder blind
+    /// nederst, er det til højre på skærmen. Øvrige hænder har trumfen til højre.
     /// </summary>
     private bool TrumfForrest(Position position) =>
-        position == Spil.Kontrakt.Blind && position != Position.Syd;
+        position == Spil.Kontrakt.Blind && Plads(position) != Position.Syd;
+
+    /// <summary>
+    /// Hvor på skærmen hånden vises. Er nord spilfører, vendes bordet, så den hånd
+    /// brugeren spiller fra, altid sidder nederst.
+    /// </summary>
+    private Position Plads(Position position) =>
+        Spil.Kontrakt.Spilfører == Position.Nord ? position.Makker() : position;
 
     private static string Navnet(Position position) =>
         position == Kortspilsession.Bruger ? $"{position.Navn()} (dig)" : position.Navn();
