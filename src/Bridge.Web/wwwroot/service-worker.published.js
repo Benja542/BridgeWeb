@@ -28,7 +28,9 @@ async function hent(event) {
         // Alle sidenavigationer (også /?spil=123) får index.html.
         const side = event.request.mode === 'navigate' && !adresser.includes(event.request.url);
         const fundet = await (await caches.open(cacheNavn)).match(side ? 'index.html' : event.request);
-        if (fundet) return fundet;
+        // Cloudflare omdirigerer /index.html til /, og browseren afviser et omdirigeret svar
+        // ved sidenavigation. Et nyt Response-objekt fjerner omdirigeringsmærket.
+        if (fundet) return fundet.redirected ? new Response(fundet.body, fundet) : fundet;
     }
     return fetch(event.request);
 }
