@@ -7,8 +7,8 @@
 <p class="intro">
     Systemet er <strong>dansk standard, moderne bridge, med femfarve spar og
     firfarve hjerter</strong>. 1<span class="sort farve-spar">♠</span> lover mindst fem spar, mens 1<span class="roed farve-hjerter">♥</span> kun lover fire.
-    Honnørpoint tælles 4-3-2-1. Med trumffit lægges fordelingspoint til: 3 for en
-    renonce, 2 for en singleton, 1 for en dobbeltton. En fordeling er
+    Honnørpoint (HP) tælles 4-3-2-1. Med trumffit lægges fordelingspoint til: 3 for en
+    renonce, 2 for en singleton, 1 for en dobbeltton. "Point" betyder HP plus fordelingspoint. En fordeling er
     <em>jævn</em> når ingen farve er kortere end to kort og højst én farve er en
     dobbeltton.
 </p>
@@ -20,19 +20,19 @@
         <tr><th scope="col">Åbning</th><th scope="col">Viser</th></tr>
     </thead>
     <tbody>
-        <tr><th scope="row">2<span class="sort farve-kloer">♣</span></th><td>@(Grænser.ToKlør) point. Kravmelding — udgangskrav, makker må ikke passe under udgang.</td></tr>
+        <tr><th scope="row">2<span class="sort farve-kloer">♣</span></th><td>@(Grænser.ToKlør) HP. Kravmelding — udgangskrav, makker må ikke passe under udgang.</td></tr>
         <tr><th scope="row">2UT</th><td>@(Grænser.ToUt), jævn.</td></tr>
         <tr><th scope="row">1UT</th><td>@(Grænser.EtUt), jævn.</td></tr>
-        <tr><th scope="row">1<span class="sort farve-spar">♠</span></th><td>@(Grænser.Åbning)-@(Grænser.ToUt.Max) og mindst fem spar. En jævn hånd med @(Grænser.EtUt) eller @(Grænser.ToUt) går til UT først.</td></tr>
-        <tr><th scope="row">1<span class="roed farve-hjerter">♥</span></th><td>@(Grænser.Åbning)-@(Grænser.ToUt.Max) og mindst fire hjerter, uden femfarve spar. Jævn med @(Grænser.EtUt) eller @(Grænser.ToUt) går til UT først.</td></tr>
-        <tr><th scope="row">1<span class="roed farve-ruder">♦</span> / 1<span class="sort farve-kloer">♣</span></th><td>@(Grænser.Åbning)-@(Grænser.ToUt.Max) uden femfarve spar og firfarve hjerter (og jævn @(Grænser.EtUt) eller @(Grænser.ToUt) går til UT først). Længste minor; ved fire-fire ruder, ved tre-tre klør.</td></tr>
+        <tr><th scope="row">1<span class="sort farve-spar">♠</span></th><td>@(Grænser.ÅbningIFarve) HP og mindst fem spar. En jævn hånd med @(Grænser.EtUt) eller @(Grænser.ToUt) går til UT først.</td></tr>
+        <tr><th scope="row">1<span class="roed farve-hjerter">♥</span></th><td>@(Grænser.ÅbningIFarve) HP og mindst fire hjerter, uden femfarve spar. Jævn med @(Grænser.EtUt) eller @(Grænser.ToUt) går til UT først.</td></tr>
+        <tr><th scope="row">1<span class="roed farve-ruder">♦</span> / 1<span class="sort farve-kloer">♣</span></th><td>@(Grænser.ÅbningIFarve) HP uden femfarve spar og firfarve hjerter (og jævn @(Grænser.EtUt) eller @(Grænser.ToUt) går til UT først). Længste minor; ved fire-fire ruder, ved tre-tre klør.</td></tr>
         <tr><th scope="row">2<span class="roed farve-ruder">♦</span> / 2<span class="roed farve-hjerter">♥</span> / 2<span class="sort farve-spar">♠</span></th><td>Svag to: @(Grænser.Spærring) og en god sekskortfarve.</td></tr>
         <tr><th scope="row">3-trinnet</th><td>Spærring: @(Grænser.Spærring) og syv kort. Otte kort spærrer på 4-trinnet.</td></tr>
         <tr><th scope="row">Pas</th><td>Alt andet.</td></tr>
     </tbody>
 </table>
 <p>
-    <strong>Reglen om 20:</strong> med @(Grænser.ReglenOm20Mindst)-@(Grænser.Åbning.Min - 1) point åbnes der alligevel, hvis point
+    <strong>Reglen om 20:</strong> med @(Grænser.ReglenOm20Mindst)-@(Grænser.Åbning.Min - 1) HP åbnes der alligevel, hvis HP
     plus længden af de to længste farver når op på @(Grænser.ReglenOm20Sum). Reglen går forud for svag to og
     spærring.
 </p>
@@ -51,10 +51,10 @@
     </tbody>
 </table>
 <p>
-    <strong>Splinter</strong> (@(Grænser.Splinter) hp, mindst fire trumf, højst ét kort i en sidefarve uden
-    esset) går forud for Stenberg og 3 i majoren. Stenberg måles i honnørpoint, 3 i majoren i honnørpoint
-    plus fordelingspoint. Med fire korts støtte og @(Grænser.SvarUdgang) med fordeling, men under
-    @(Grænser.Stenberg.Min) hp, meldes 4 i majoren direkte. Med tre korts støtte,
+    <strong>Splinter</strong> (@(Grænser.Splinter) HP, mindst fire trumf, højst ét kort i en sidefarve uden
+    esset) går forud for Stenberg og 3 i majoren. Stenberg måles i HP, 3 i majoren i point (HP
+    plus fordelingspoint). Med fire korts støtte og @(Grænser.SvarUdgang) med fordeling, men under
+    @(Grænser.Stenberg.Min) HP, meldes 4 i majoren direkte. Med tre korts støtte,
     @(Grænser.SvarInviterende.Min)+ og ingen ny farve at melde, meldes 3UT (@(Grænser.SvarUdgang), jævn),
     2UT (@(Grænser.SvarToUt), jævn) eller 1UT. 1<span class="sort farve-spar">♠</span> lover fem, så tre trumfer er
     støtte; 1<span class="roed farve-hjerter">♥</span> lover kun fire, så der går fire spar forud for tre hjertere.
@@ -63,7 +63,7 @@
     Efter 1<span class="roed farve-ruder">♦</span> og 1<span class="sort farve-kloer">♣</span> kræver en hævning fire korts støtte: 2 i minoren viser
     @(Grænser.SvarSvag), 3 i minoren viser @(Grænser.SvarInviterende) med en skæv hånd, og
     3UT viser @(Grænser.SvarUdgang) med jævn hånd og hold i alle farver. Med @(Grænser.SvarInviterende.Min)+ (med
-    fordeling) hæves der aldrig til 2 i minoren: 13+ med fordeling, men under @(Grænser.SvarInviterende.Min) hp, melder
+    fordeling) hæves der aldrig til 2 i minoren: 13+ med fordeling, men under @(Grænser.SvarInviterende.Min) HP, melder
     3 i minoren, og 13+ uden 3UT melder en ny farve med mindst tre kort, helst den anden minor.
     Med klørstøtte og @(Grænser.SvarSvag) hæves 1<span class="sort farve-kloer">♣</span> til 2<span class="sort farve-kloer">♣</span> frem for at melde 1<span class="roed farve-ruder">♦</span>.
 </p>
@@ -116,7 +116,7 @@
 <h2>Efter 2<span class="sort farve-kloer">♣</span></h2>
 <p>
     2<span class="sort farve-kloer">♣</span> er <strong>udgangskrav</strong>: parret må ikke stoppe under udgang. Eneste
-    undtagelse er 2<span class="sort farve-kloer">♣</span>–2<span class="roed farve-ruder">♦</span>–2UT, hvor svareren med @(Grænser.ToKlørSvarerPas) point må passe.
+    undtagelse er 2<span class="sort farve-kloer">♣</span>–2<span class="roed farve-ruder">♦</span>–2UT, hvor svareren med @(Grænser.ToKlørSvarerPas) HP må passe.
     Kravet håndhæves dog ikke, når der passes over modpartens bud, eller auktionen er doblet
     eller redoblet.
 </p>
@@ -143,7 +143,7 @@
 <h2>Indmeldinger</h2>
 <p>Prioriteret rækkefølge — den første der passer, gælder.</p>
 <ol class="regler">
-    <li>Fem-fem med mindst 5 honnørpoint i de to farver og @(Grænser.Tofarve) (@(Grænser.TofarveIZonen) i zonen), kun direkte over åbningen → <strong>tofarvemelding</strong> (se Konventioner).</li>
+    <li>Fem-fem med mindst 5 HP i de to farver og @(Grænser.Tofarve) (@(Grænser.TofarveIZonen) i zonen), kun direkte over åbningen → <strong>tofarvemelding</strong> (se Konventioner).</li>
     <li>@(Grænser.EtUt), jævn og hold i deres farve → <strong>1UT</strong>.</li>
     <li>@(Grænser.IndmeldingOplysning), højst to kort i deres farve, mindst tre i hver af de andre og to firfarver → <strong>oplysningsdobling</strong>.</li>
     <li>@(Grænser.IndmeldingStærk), uanset fordeling → <strong>oplysningsdobling</strong>; farven vises bagefter.</li>
@@ -168,7 +168,7 @@
 <p>
     Flygter modparten fra den doblede 1UT, er alle vores senere doblinger straf.
     Doblingsmanden dobler flugten med fire kort i farven. Makker dobler med fire
-    kort i farven, eller tre kort og 7+ point, og passer ellers — doblingsmanden
+    kort i farven, eller tre kort og 7+ HP, og passer ellers — doblingsmanden
     har 15+ og kan selv handle. Har makker doblet flugten, står doblingen.
 </p>
 
@@ -197,9 +197,9 @@
     </tbody>
 </table>
 <p>
-    UT med hold går forud for spring til 4 i major og spring i farve. UT måles i honnørpoint, spring og
+    UT med hold går forud for spring til 4 i major og spring i farve. UT måles i HP, spring og
     4 i major med fordelingspoint. Byder modparten over doblingen, springes der ikke, og med under
-    @(Grænser.SvarSvag.Min) point passes der. En dobling på 4-trinnet eller højere lades normalt stå.
+    @(Grænser.SvarSvag.Min) HP passes der. En dobling på 4-trinnet eller højere lades normalt stå.
 </p>
 
 <h2>Svar på makkers indmelding og doblerens anden melding</h2>
@@ -261,8 +261,8 @@
     spørgeren). Ellers meldes lilleslem direkte, når styrken er der, eller udgang. Har spørgeren alle
     nøglekort og trumfdamen og point nok, går 5UT (kongespørg) forud for lilleslem. Ved et tvetydigt svar (5<span class="sort farve-kloer">♣</span> = 1 eller 4, 5<span class="roed farve-ruder">♦</span> = 0 eller 3, 5<span class="roed farve-hjerter">♥</span>/5<span class="sort farve-spar">♠</span> = 2 eller 5) vælges
     det høje tal, når det lave er umuligt: modparten skulle da have flere
-    nøglekort (es = 4, konge = 3 point), end der er point tilbage til dem efter
-    40 minus egne point minus makkers viste minimum. Giver det høje tal
+    nøglekort (es = 4, konge = 3 HP), end der er HP tilbage til dem efter
+    40 minus egne HP minus makkers viste minimum. Giver det høje tal
     over fem nøglekort tilsammen, vælges det lave. Ellers regnes der også med det lave.
 </p>
 
@@ -272,7 +272,8 @@
     @(Grænser.GenmeldingMellem) giver en springmelding, og @(Grænser.GenmeldingStærk) melder udgangen. En reversering — en ny
     farve der både rangerer højere end åbningsfarven og skal meldes på 2-trinnet
     — lover mindst @(Grænser.GenmeldingMellem.Min). Svarerens anden melding lægger de to hænders styrke
-    sammen: @(Grænser.PointTilUdgang) point rækker til udgang, @(Grænser.PointTilUdgang - 2)-@(Grænser.PointTilUdgang - 1) til en invitation.
+    sammen: @(Grænser.PointTilUdgang) point rækker til udgang, @(Grænser.PointTilUdgang - 2)-@(Grænser.PointTilUdgang - 1) til en invitation. Over for 2UT-genmeldingen viser svarerens udgangsbud
+    @(Grænser.UdgangOverForToUtGenmelding) point; med mere søges slem.
 </p>
 <ul class="regler">
     <li>Rækkefølgen er støtte, ny farve, UT og til sidst genmelding af egen farve. Ny farve på et nyt trin lover fem kort i den først meldte farve.</li>
@@ -282,7 +283,7 @@
     <li>@(Grænser.GenmeldingToUt.Min)+ og jævn hånd melder 2UT, når der ikke er støtte, sekskortfarve eller anden firfarve at vise. Over for 1UT meldes 2UT med @(Grænser.GenmeldingToUt.Min)+ uanset fordeling.</li>
     <li>Åbneren vælger kun 3UT frem for fem i minoren, når makker har hævet den, med @(Grænser.MinorTilTreUt)+ (med fordeling) og hold i alle farver. Med @(Grænser.TagInvitation)-@(Grænser.MinorTilTreUt - 1) over for en invitation meldes 5 i minoren.</li>
     <li>Svareren med minorfit vælger 3UT, når de umeldte farver er holdt eller makker har meldt UT, ellers 5 i minoren. Uden fit melder han 3UT, også uden hold.</li>
-    <li>Svareren går efter slem ved @(Grænser.PointTilSlem) point (egne honnørpoint plus makkers viste minimum): med en major som trumf 4UT eller direkte 6, ellers 6UT med jævn hånd.</li>
+    <li>Svareren går efter slem ved @(Grænser.PointTilSlem) point (egne HP plus makkers viste minimum): med en major som trumf 4UT eller direkte 6, ellers 6UT med jævn hånd.</li>
 </ul>
 
 <h2>Zone og sæde</h2>
@@ -293,8 +294,8 @@
     viser @(Grænser.IndmeldingSpærIZonen) og en god farve (ellers @(Grænser.IndmeldingSpær)), og en indmelding på 2-trinnet i
     zonen kræver @(Grænser.IndmeldingToTrinIZonen.Min)+ (ellers @(Grænser.IndmeldingToTrin)). I 3. hånd åbnes der let med
     @(Grænser.TredjeHåndLet) og en god femfarve (ikke en farve på syv kort eller mere), 1 i farven. I 4. hånd gælder regel 15: med
-    @(Grænser.Regel15Område) point åbnes der kun, hvis point plus antal spar er mindst @(Grænser.Regel15Sum);
-    ellers passes spillet ud. Det gælder også svag to og spærring i 4. hånd, uanset point.
+    @(Grænser.Regel15Område) HP åbnes der kun, hvis HP plus antal spar er mindst @(Grænser.Regel15Sum);
+    ellers passes spillet ud. Det gælder også svag to og spærring i 4. hånd, uanset HP.
 </p>
 
 <h2>Negativ dobling og svar efter indmelding</h2>
@@ -325,7 +326,7 @@
 </p>
 <p>
     Med @(Grænser.IndmeldingNyFarveEtTrin) og begge majorer umeldte meldes en firkortsmajor på 1-trinnet, når
-    negativ dobling ikke kan bruges. Med under @(Grænser.NegativDoblingOpsamling.Min) point hæver den, der har
+    negativ dobling ikke kan bruges. Med under @(Grænser.NegativDoblingOpsamling.Min) HP hæver den, der har
     doblet, makkers farve med fire kort: @(Grænser.PlacérUdgang.Min)+ (med fordeling) inviterer,
     @(Grænser.PlacérUdgang.Min + 3)+ melder udgang.
 </p>
@@ -350,7 +351,7 @@
         <tr><th scope="row">2UT-genmelding – 3<span class="sort farve-kloer">♣</span></th><td><strong>Checkback</strong> med @(Grænser.CheckbackToUt)+, udgangskrav. Samme krav til farverne.</td></tr>
         <tr><th scope="row">Majoren aftalt på 3-trinnet – ny farve</th><td><strong>Kontrolmelding:</strong> es, konge, singleton eller renonce. Begynder først med @(Grænser.KontrolLimit) (efter invitation), @(Grænser.KontrolSpring) (efter spring) eller @(Grænser.KontrolStenberg) (efter Stenberg), med fordeling.</td></tr>
         <tr><th scope="row">4UT – svar – 5UT</th><td><strong>Kongespørg</strong> efter alle nøglekort og trumfdamen.</td></tr>
-        <tr><th scope="row">2 i åbnerens farve / 2UT over en åbning</th><td><strong>Tofarvemelding</strong> (Michaels: begge majors over en minor, den anden major og en minor over en major; 2UT: de to laveste umeldte), mindst 5-5, mindst 5 honnørpoint i de to farver og @(Grænser.Tofarve.Min)+ (@(Grænser.TofarveIZonen.Min)+ i zonen). Kun direkte over åbningen.</td></tr>
+        <tr><th scope="row">2 i åbnerens farve / 2UT over en åbning</th><td><strong>Tofarvemelding</strong> (Michaels: begge majors over en minor, den anden major og en minor over en major; 2UT: de to laveste umeldte), mindst 5-5, mindst 5 HP i de to farver og @(Grænser.Tofarve.Min)+ (@(Grænser.TofarveIZonen.Min)+ i zonen). Kun direkte over åbningen.</td></tr>
         <tr><th scope="row">Makkers indmelding – cuebid</th><td>Tre korts støtte og invitation eller bedre.</td></tr>
     </tbody>
 </table>
@@ -381,17 +382,17 @@
 <h2>Dobling af udgang</h2>
 <p>
     Mod 4<span class="sort farve-hjerter">♥</span> er doblingen <strong>oplysende</strong>, når modparten har støttet hinanden,
-    eller din makker kun har passet. Dobl med 12+ point, højst to hjerter og mindst tre kort i de umeldte farver, eller med 18+.
-    Makker melder en lang farve (6, eller 5 med 9+ point) eller lader den <strong>stå som straf</strong>.
+    eller din makker kun har passet. Dobl med 12+ HP, højst to hjerter og mindst tre kort i de umeldte farver, eller med 18+.
+    Makker melder en lang farve (6, eller 5 med 9+ HP) eller lader den <strong>stå som straf</strong>.
 </p>
 <p>Ellers er doblingen straf:</p>
 <ul>
-    <li><strong>23+ point</strong> på jeres side: dobl.</li>
-    <li><strong>18–22 point:</strong> dobl, når I kan vente mindst to ned.</li>
-    <li><strong>Under 18 point:</strong> pas. En dobling hjælper spilføreren.</li>
+    <li><strong>23+ HP</strong> på jeres side: dobl.</li>
+    <li><strong>18–22 HP:</strong> dobl, når I kan vente mindst to ned.</li>
+    <li><strong>Under 18 HP:</strong> pas. En dobling hjælper spilføreren.</li>
 </ul>
 <p>
-    Egne stik: esser, dækkede konger og sikre trumfstik. Makkers stik efter point: 6–9 giver 1,
+    Egne stik: esser, dækkede konger og sikre trumfstik. Makkers stik efter HP: 6–9 giver 1,
     10–12 giver 2, 13–15 giver 3, 16–18 giver 4 og 19+ giver 5. Du må altid selv doble.
 </p>
 

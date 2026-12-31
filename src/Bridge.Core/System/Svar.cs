@@ -286,7 +286,7 @@ public static class Svar
                 }
 
                 if (k.Forslag(2, farve,
-                    $"{hp} HP og {h.Længde(farve)} {farve.Navn()}. Ny farve på 2-trinnet lover mindst {Grænser.SvarInviterende.Min} point.") is { } toTrin)
+                    $"{hp} HP og {h.Længde(farve)} {farve.Navn()}. Ny farve på 2-trinnet lover mindst {Grænser.SvarInviterende.Min} HP.") is { } toTrin)
                 {
                     return toTrin;
                 }
