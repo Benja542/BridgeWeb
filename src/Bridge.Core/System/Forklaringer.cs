@@ -56,7 +56,7 @@ internal static class Forklaringer
         {
             string hvad = k.Uforstyrret is { } u && Aftaler.Kunstige([.. u, bud]).Contains(u.Count) ? "aftalt og kunstigt"
                 : bud.Trin >= bud.Farve.Udgangstrin() ? "går direkte til udgang"
-                : Vist(k, bud) is var (interval, betydning) ? $"viser {interval} {Enhed(bud)} {betydning}"
+                : Vist(k, bud) is var (interval, betydning) ? $"viser {interval} {Enhed(bud, interval)} {betydning}"
                 : "viser ekstra værdier";
             dele.Add($"Spring (billigst var {billigst.Tekst}): {hvad}.");
         }
@@ -130,17 +130,23 @@ internal static class Forklaringer
             return $"{start} går direkte til udgang{krav}. Du har {egne}.";
         }
 
+        if (Vist(k, bud) is var (spær, om) && spær == Grænser.IndmeldingSpær && spær.Rummer(hp))
+        {
+            return $"{start} viser {spær} HP {om}. Du har {hp} HP.";
+        }
+
         if (Vist(k, bud) is var (interval, betydning)
             && (interval.Rummer(hp) || interval.Rummer(hp + fordeling)))
         {
-            return $"{start} viser {interval} {Enhed(bud)} {betydning}. Du har {egne}.";
+            return $"{start} viser {interval} {Enhed(bud, interval)} {betydning}. Du har {egne}.";
         }
 
         return $"{start} viser mere end det billigste bud ville gøre. Du har {egne}.";
     }
 
-    /// <summary>I UT tælles kun honnørpoint; i en farve tæller fordelingen med.</summary>
-    private static string Enhed(Melding bud) => bud.Farve == Farve.UT ? "HP" : "point";
+    /// <summary>I UT og ved spærrende indmeldinger tælles kun honnørpoint; ellers tæller fordelingen med.</summary>
+    private static string Enhed(Melding bud, Pointinterval interval) =>
+        bud.Farve == Farve.UT || interval == Grænser.IndmeldingSpær ? "HP" : "point";
 
     /// <summary>Det aftalte pointinterval for et spring under udgang.</summary>
     private static (Pointinterval, string)? Vist(Meldekontekst k, Melding bud)

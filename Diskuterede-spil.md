@@ -31,3 +31,24 @@ Giver Vest, Øst-Vest i zonen.
 - **Resultat:** 4♠ går to ned med alle kort synlige (8 stik). Der er ingen udgang for Øst-Vest.
 
 **Åbent spørgsmål:** skal Øst have mindst 8 point for at melde udgang over for 2UT? 4♠ forklares som 8-13 point, men computeren går i udgang fra 6 HP, og Øst har kun 7 point.
+
+## Eksempler til undervisningsarkene
+
+Du sidder Syd. `IMG_` er arkets billednummer i BillederUndervisning.
+
+| Spil | Emne | Ark | Syds træk |
+|---|---|---|---|
+| 100039 | Invitation med støtte | 7989, 7991, 7993 | 3♥ (10-12) |
+| 100040 | Ny farve på 2-trinnet | 7990 | 2♣ (10+) |
+| 100292 | Fjerde farve | 7981, 7982, 7987 | 2♥, rundekrav |
+| 100390 | Spring i ny farve | 7988, 7995 | 3♦ (19+), udgangskrav |
+| 100558 | 2UT-genmelding | 7988, 7995 | 2UT (18-19) |
+| 100314 | Overføring | 7979 | 2♥ viser spar |
+| 100207 | Springindmelding | 7978, 7994 | 3♥ (6-9) |
+| 100959 | Svar på oplysningsdobling | 7976, 7980, 7984, 7985 | 3♦ (9-12) |
+| 100359 | Negativ dobling | 7975, 7986 | dobling |
+| 100483 | Kampmelding | 7977, 7983 | 4♥ med 10 trumf |
+| 100036 | Udspil fra sekvens | 7992, 7996 | ♦K |
+| 100504 | Udspil lavt fra honnør | 7992, 7996 | ♥2 |
+| 100124 | Toppen af ingenting | 7992, 7996 | ♦9 |
+| 100003 | Højeste fra dobbeltton | 7992, 7996 | ♠9 |
