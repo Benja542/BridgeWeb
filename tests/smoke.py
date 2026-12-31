@@ -66,7 +66,11 @@ def afproev(browser, playwright, navn, url, ud, ignorer, uden_net):
     maerke = f"{navn}-uden-net" if uden_net else navn
 
     def foto(trin, hel=False):
+        foer = len(fejl)
         side.screenshot(path=str(ud / f"{maerke}-{trin}.png"), full_page=hel)
+        # Playwright indsætter selv et stylesheet under skærmbilledet, og WebKit afviser
+        # det med appens CSP. Kun de afvisninger, der opstår her, ses der bort fra.
+        fejl[foer:] = [f for f in fejl[foer:] if "Refused to apply a stylesheet" not in f]
         assert overloeb(side) <= 0, f"{navn}, {trin}: {overloeb(side)} px vandret overløb"
 
     if uden_net:
