@@ -163,8 +163,17 @@ på [benja542.github.io/BridgeWeb/Bridge](https://benja542.github.io/BridgeWeb/B
 Én gang: *Settings → Pages → Source*: **GitHub Actions**.
 
 Efter `dotnet publish` kører `tools/udgivelse.py`, som sætter en
-Content-Security-Policy i appen og laver en `.html`-fil til hver side, så
-direkte links virker. Appen må derfor ikke få inline-scripts eller `on*`-attributter.
+Content-Security-Policy i appen, skriver de samme regler som headers i `_headers`
+til Cloudflare og laver en `.html`-fil til hver side, så direkte links virker.
+Appen må derfor ikke få inline-scripts, `on*`-attributter eller `<style>`-elementer.
+Med `--sider` får forsiden og 404-siden deres egen politik.
+
+[bridgegame.dk](https://bridgegame.dk/) er Cloudflare Pages-projektet *bridgegame*.
+Det bygger fra `main` med byggekommandoen `bash tools/byg-cloudflare.sh` og
+output-mappen `publish/wwwroot`.
+
+Dependabot (`.github/dependabot.yml`) foreslår ugentligt opdateringer af actions,
+NuGet og Playwright. `wwwroot/dds/bridge_dd.js` opdateres i hånden.
 
 Stien `/BridgeWeb/` står i workflowets `base href` og i `site/404.html`. Flyttes
 siden til et eget domæne, skal begge rettes til `/`.

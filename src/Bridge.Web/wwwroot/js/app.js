@@ -27,12 +27,31 @@ window.bridge = {
         boks.append(igen);
     };
 
+    // Inde i en anden sides ramme kunne siden bruges til at narre brugeren til at klikke.
+    const visIRamme = () => {
+        const besked = document.querySelector('#app .app-loading p');
+        if (!besked) return;
+
+        const link = document.createElement('a');
+        link.href = location.href;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Åbn Bridge';
+        besked.textContent = 'Bridge virker kun i sit eget vindue. ';
+        besked.append(link);
+    };
+
     const fejlet = 'Bridge kunne ikke starte. Tjek forbindelsen til nettet, og prøv igen.';
 
     // Scriptet fra _framework hentes efter dette; det er der, når dokumentet er læst.
     document.addEventListener('DOMContentLoaded', async () => {
         if (typeof WebAssembly !== 'object') {
             visFejl('Din browser understøtter ikke WebAssembly, som Bridge kræver. Opdater browseren, eller brug en anden.');
+            return;
+        }
+
+        if (window.top !== window.self) {
+            visIRamme();
             return;
         }
 
