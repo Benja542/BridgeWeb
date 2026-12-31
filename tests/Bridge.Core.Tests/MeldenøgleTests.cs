@@ -121,9 +121,15 @@ public class MeldenøgleTests
     [Fact]
     public void Oplysningsdoblingen_går_forud_for_indmeldingen_når_fordelingen_passer()
     {
-        // Femfarve spar, men kun to klør og mindst tre i alle umeldte farver.
+        // Femfarve spar, to klør, mindst tre i alle umeldte farver og to firfarver.
         // Meldenøglens rækkefølge sætter doblingen først.
-        Assert.Equal("X", Hænder.Melder("EKB32.K32.D32.32", "1C").ToString());
+        Assert.Equal("X", Hænder.Melder("EKB32.K432.D32.3", "1C").ToString());
+    }
+
+    [Fact]
+    public void Uden_to_firfarver_meldes_farven_ind()
+    {
+        Assert.Equal("1♠", Hænder.Melder("EKB32.K32.D32.32", "1C").ToString());
     }
 
     [Fact]

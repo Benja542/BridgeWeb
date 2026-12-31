@@ -29,7 +29,7 @@
                     @egneMeldinger.Count(l => l.Alternativ is null) af @egneMeldinger.Count meldinger som systemet.
                     @if (afvigelse is { Alternativ: { } alternativ })
                     {
-                        <text>Første afvigelse: du meldte <strong>@Farvet(afvigelse.Melding.Tekst)</strong>, systemet <strong>@Farvet(alternativ.Melding.Tekst)</strong>. @Farvet(alternativ.Forklaring)</text>
+                        <text>Næste gang: meld <strong>@Farvet(alternativ.Melding.Tekst)</strong> i stedet for <strong>@Farvet(afvigelse.Melding.Tekst)</strong>. @Farvet(alternativ.Forklaring)</text>
                     }
                 </span>
             }
@@ -41,8 +41,8 @@
                 <span>
                     @(!Analyse.SpilKlar ? "Vurderer kortene …"
                         : tabt is null ? "Computeren spillede alle kortene."
-                        : tabt == 0 ? "Godt spillet: ingen fejl i dine kort."
-                        : $"Dine kort kostede {tabt} stik. Se dem herunder.")
+                        : tabt == 0 ? "Godt spillet!"
+                        : $"{tabt} stik mere at hente. Se herunder.")
                 </span>
             </li>
         }
@@ -64,29 +64,23 @@
             var vores = a.Fejl.Where(f => f.Position.SammeSide(Kortspilsession.Bruger)).ToList();
             var dine = vores.Where(f => Parti.Kort.Brugerkort.Contains(f.Nummer)).ToList();
             var dineTab = dine.Sum(f => f.Tab);
-            var computerens = vores.Sum(f => f.Tab) - dineTab;
-            var gaver = a.Fejl.Sum(f => f.Tab) - vores.Sum(f => f.Tab);
             var vi = viErSpilfører ? a.Stik : 13 - a.Stik;
-            var dd = viErSpilfører ? a.DdStik : 13 - a.DdStik;
+            var computer = viErSpilfører ? Analyse.Computerstik : 13 - Analyse.Computerstik;
             var uheld = dine.Where(f => Analyse.Bedøm(f).Dom == Kortdom.Uheld).Sum(f => f.Tab);
+            var bedre = dine.Count(f => Analyse.Bedøm(f).Dom != Kortdom.Uheld);
             string mål = viErSpilfører ? "hjem" : "ned";
-
-            var forskel = new List<string>();
-            if (dineTab > 0) forskel.Add($"dine kort −{dineTab}");
-            if (computerens > 0) forskel.Add($"computeren hos jer −{computerens}");
-            if (gaver > 0) forskel.Add($"foræret af modparten +{gaver}");
 
             @if (dineTab == 0)
             {
-                <p class="svar svar--nej">Nej. Ingen af dine kort kostede stik.</p>
+                <p class="svar svar--nej">Flot: du fik alle dine stik med.</p>
             }
             else if (uheld == dineTab)
             {
-                <p class="svar svar--uheld">Kun med alle kort synlige: @dineTab stik mere. I procent spillede du rigtigt.</p>
+                <p class="svar svar--uheld">Godt spillet: dine valg var rigtige.</p>
             }
             else
             {
-                <p class="svar svar--ja">Ja, @dineTab stik mere@(uheld > 0 ? $" ({uheld} af dem uheld i procent)" : "").</p>
+                <p class="svar svar--ja">@(bedre == 1 ? "Ét sted" : $"{bedre} steder") kan du spille bedre.</p>
             }
 
             <div class="stiktal">
@@ -95,21 +89,21 @@
                     <span class="stiktal__tal">@vi</span>
                 </p>
                 <p class="stiktal__felt stiktal__felt--maal">
-                    <span class="stiktal__tekst">I burde have taget</span>
-                    <span class="stiktal__tal">@dd</span>
+                    <span class="stiktal__tekst">Computeren tog</span>
+                    <span class="stiktal__tal">@(computer?.ToString() ?? "…")</span>
                 </p>
             </div>
 
             <p class="tael">
-                „Burde“ betyder, at alle fire spiller det bedste kort med alle kort synlige.
-                @if (forskel.Count > 0)
+                Computeren spillede med samme viden som en spiller ved bordet.
+                @if (computer is null && Analyse.SpilFejl is null)
                 {
-                    <text>Forskellen: @string.Join(", ", forskel).</text>
+                    <span role="status">Spiller kort @Analyse.ComputerFremskridt af 52 …</span>
                 }
             </p>
 
             <div class="handlinger">
-                <button type="button" class="knap knap--lille" @onclick="() => VisBedste(0)">Se det optimale spil</button>
+                <button type="button" class="knap knap--lille" @onclick="() => VisBedste(0)">Se spillet med åbne kort</button>
             </div>
 
             @if (dine.Count > 0)
@@ -121,32 +115,52 @@
                         <li>
                             <span>
                                 <span class="fejlliste__hoved">
-                                    @if (dom is Kortdom.Fejl or Kortdom.Dårligere or Kortdom.Uheld)
+                                    @if (dom is Kortdom.Fejl or Kortdom.Dårligere)
                                     {
-                                        <span class="maerke @(dom == Kortdom.Uheld ? "maerke--uheld" : "maerke--fejl")">@Mærke(dom)</span>
+                                        <span class="maerke maerke--fejl">@Mærke(dom)</span>
                                     }
                                     Stik @f.Stik@(f.Position == Kortspilsession.Bruger ? "" : " (nord)"):
-                                    <strong>@Farvet(Kort(f.Kort))</strong> kostede @f.Tab stik · bedst @Farvet(string.Join(" ", f.Bedste.Select(Kort)))
+                                    @if (f.ErRegeludspil)
+                                    {
+                                        <text><strong>@Farvet(Kort(f.Kort))</strong> var det rigtige udspil.</text>
+                                    }
+                                    else if (dom == Kortdom.Uheld)
+                                    {
+                                        <text><strong>@Farvet(Kort(f.Kort))</strong> var rigtigt spillet.</text>
+                                    }
+                                    else if (dom is Kortdom.Fejl or Kortdom.Dårligere)
+                                    {
+                                        <text>spil hellere <strong>@Farvet(Kort(bedst!.Kort))</strong> end @Farvet(Kort(f.Kort)).</text>
+                                    }
+                                    else
+                                    {
+                                        <text>du spillede <strong>@Farvet(Kort(f.Kort))</strong>.</text>
+                                    }
                                 </span>
                                 @if (dom == Kortdom.Fejl)
                                 {
-                                    <span class="fejlliste__procent">@Farvet(Kort(f.Kort)) får kontrakten @mål i @Pct(din!.Andel) af fordelingerne, der passer til meldingerne; @Farvet(Kort(bedst!.Kort)) i @Pct(bedst.Andel).</span>
+                                    <span class="fejlliste__procent">Så går kontrakten @mål i @Pct(bedst!.Andel) i stedet for @Pct(din!.Andel).</span>
                                 }
                                 else if (dom == Kortdom.Dårligere)
                                 {
-                                    <span class="fejlliste__procent">Kontrakten går @mål lige ofte (@Pct(din!.Andel) af fordelingerne, der passer til meldingerne), men @Farvet(Kort(f.Kort)) giver i snit @Format.Number(din.Stik, 1) stik til jer mod @Format.Number(bedst!.Stik, 1) med @Farvet(Kort(bedst.Kort)).</span>
-                                }
-                                else if (dom == Kortdom.Uheld)
-                                {
-                                    <span class="fejlliste__procent">Rigtigt kort i procent: kontrakten går @mål i @Pct(din!.Andel) af fordelingerne, der passer til meldingerne (bedst @Pct(bedst!.Andel)). Det var kortenes placering, der kostede.</span>
+                                    <span class="fejlliste__procent">Chancen er den samme (@Pct(din!.Andel)), men du får flere stik i snit: @Format.Number(bedst!.Stik, 1) mod @Format.Number(din.Stik, 1).</span>
                                 }
                                 else if (dom == Kortdom.Regner)
                                 {
-                                    <span class="fejlliste__procent">Regner kortet i procent …</span>
+                                    <span class="fejlliste__procent">Regner procenter …</span>
+                                }
+                                @* Ved fejl forklares det kort, spilleren selv kunne have fundet. *@
+                                @if (dom is Kortdom.Fejl or Kortdom.Dårligere && f.Forklaring(bedst!.Kort) is { } hvorfor)
+                                {
+                                    <span class="fejlliste__procent">@Farvet(hvorfor)</span>
+                                }
+                                @if (dom != Kortdom.Regner)
+                                {
+                                    <span class="fejlliste__procent">Note: med åbne kort gav @Farvet(string.Join(" ", f.Bedste.Select(Kort))) @f.Tab stik mere.</span>
                                 }
                             </span>
                             <span class="fejlliste__knapper">
-                                <button type="button" class="knap knap--lille" @onclick="() => VisBedste(f.Nummer)">Se bedste spil herfra</button>
+                                <button type="button" class="knap knap--lille" @onclick="() => VisBedste(f.Nummer)">Se med åbne kort</button>
                                 <button type="button" class="knap knap--lille" @onclick="() => SpilOm(f.Stik)">Spil om herfra</button>
                             </span>
                         </li>
@@ -154,19 +168,19 @@
                 </ul>
             }
 
-            @if (a.Fejl.Count > dine.Count)
+            @if (a.Fejl.Except(dine).Any(f => !f.ErRegeludspil))
             {
                 <details>
-                    <summary>Computerens fejl (@(a.Fejl.Count - dine.Count))</summary>
+                    <summary>Computerens kort, set med åbne kort (@a.Fejl.Except(dine).Count(f => !f.ErRegeludspil))</summary>
                     <ul class="fejlliste">
-                        @foreach (var f in a.Fejl.Except(dine))
+                        @foreach (var f in a.Fejl.Except(dine).Where(f => !f.ErRegeludspil))
                         {
                             <li>
                                 <span>
-                                    Stik @f.Stik, @f.Position.Navn().ToLowerInvariant(): @Farvet(Kort(f.Kort)) (@f.Tab stik).
-                                    Bedst: @Farvet(string.Join(" ", f.Bedste.Select(Kort)))
+                                    Stik @f.Stik, @f.Position.Navn().ToLowerInvariant(): @Farvet(Kort(f.Kort)) kostede @f.Tab stik.
+                                    Bedre: @Farvet(string.Join(" ", f.Bedste.Select(Kort)))
                                 </span>
-                                <button type="button" class="knap knap--lille" @onclick="() => VisBedste(f.Nummer)">Se bedste spil herfra</button>
+                                <button type="button" class="knap knap--lille" @onclick="() => VisBedste(f.Nummer)">Se med åbne kort</button>
                             </li>
                         }
                     </ul>
@@ -174,9 +188,8 @@
             }
 
             <p class="tael">
-                „Alle kort synlige“ betyder, at en tabt knibning tæller, selv om den var rigtigt spillet.
-                Procenten viser i stedet, hvor ofte kortet virker på de fordelinger, der passer til
-                meldingerne og spillet indtil da, sådan som du kunne se det ved bordet.
+                Procent: hvor ofte kortet virker, ud fra det du vidste
+                (meldingerne og de spillede kort).
             </p>
         }
         else if (Analyse.SpilFejl is null)
@@ -317,8 +330,8 @@
 
     private static string Mærke(Kortdom dom) => dom switch
     {
-        Kortdom.Fejl => "Fejl",
-        Kortdom.Dårligere => "Lidt dårligere",
+        Kortdom.Fejl => "Vigtigt",
+        Kortdom.Dårligere => "Tip",
         _ => "Uheld",
     };
 

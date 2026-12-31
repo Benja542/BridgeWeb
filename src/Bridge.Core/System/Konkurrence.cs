@@ -4,7 +4,7 @@ namespace Bridge.Core;
 public static class Konkurrence
 {
     /// <summary>
-    /// Er <paramref name="indmelding"/> en farveindmelding på højst 2-trinnet over
+    /// Er <paramref name="indmelding"/> en farveindmelding til og med 4♥ over
     /// den åbning på 1-trinnet i farve, som <paramref name="åbning"/> er?
     /// </summary>
     public static bool ErIndmeldingEfterMinÅbning(Meldingspost? indmelding, Meldingspost? åbning, Meldekontekst k)
@@ -17,7 +17,7 @@ public static class Konkurrence
         var ind = i.Melding;
         var åb = å.Melding;
 
-        return ind is { ErBud: true, Trin: <= 2 } && ind.Farve.ErKulør()
+        return ind.ErBud && ind <= Melding.Bud(4, Farve.Hjerter) && ind.Farve.ErKulør()
             && åb is { ErBud: true, Trin: 1 } && åb.Farve.ErKulør()
             && k.Åbner == å.Position
             && !i.Position.SammeSide(å.Position)

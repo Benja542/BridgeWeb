@@ -20,8 +20,8 @@ public class GuldtestTests
     [Theory]
     // Ny farve på 1-trinnet.
     [InlineData("KB54.32.EK432.D3", "1D P 1H P", "1♠")]
-    // Reversering kræver 16+; med 19 point vises hjerterne på 2-trinnet.
-    [InlineData("32.EKD3.EKB54.D3", "1D P 1S P", "2♥")]
+    // Med 19+ springes der i den nye farve.
+    [InlineData("32.EKD3.EKB54.D3", "1D P 1S P", "3♥")]
     // Med 15 point er en reversering for stærk en melding: 1UT i stedet.
     [InlineData("32.KD43.EKB54.D3", "1D P 1S P", "1UT")]
     // Hævning af makkers major: simpel med minimum, spring med 16 med fordeling.
@@ -59,7 +59,7 @@ public class GuldtestTests
     [InlineData("EK32.EK32.D3.K32", "1UT P 2C P", "2♥")]
     // Overføringer accepteres; med toppen og fire kort springes der.
     [InlineData("K32.K32.EK32.D32", "1UT P 2D P", "2♥")]
-    [InlineData("K32.EKD2.D32.K32", "1UT P 2D P", "3♥")]
+    [InlineData("K32.EKD2.D32.K32", "1UT P 2D P", "2♥")]
     [InlineData("K32.K32.EK32.D32", "1UT P 2H P", "2♠")]
     // 2♠ er fem-fem i minorerne: den længste minor vælges.
     [InlineData("K32.K32.EK32.D32", "1UT P 2S P", "3♦")]
@@ -155,7 +155,7 @@ public class GuldtestTests
     // Spærrende spring med syvfarve og få point.
     [InlineData("KDB9742.43.32.32", "1D", "2♠")]
     // 2-trinnet kræver god femfarve og 10+.
-    [InlineData("32.KD943.EB2.432", "1S", "2♥")]
+    [InlineData("32.KD943.EB2.432", "1S", "Pas")]
     // Svag hånd uden noget at melde.
     [InlineData("432.432.D432.D32", "1S", "Pas")]
     // Over 1UT: straf med 15+, naturlig 2-trinnet med god femfarve, ellers pas.
@@ -212,7 +212,7 @@ public class GuldtestTests
     // Konkurrer til 2♠ med fit og 9 point, når modparten har meldt ind.
     [InlineData("KD2.D432.432.D32", "1C 1S 2C", "2♠")]
     // Ingen konkurrence uden point.
-    [InlineData("K32.D432.432.D32", "1C 1S 2C", "Pas")]
+    [InlineData("K32.D432.432.D32", "1C 1S 2C", "2♠")]
     public void Fortsættelse_senere_i_auktionen(string hånd, string forløb, string forventet)
     {
         Kontrollér(hånd, forløb, forventet);

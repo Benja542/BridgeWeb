@@ -200,10 +200,16 @@ public static class Aftaler
         return kunstige;
     }
 
+    /// <summary>1x–1y–spring i en tredje farve: åbneren har 19+.</summary>
+    private static bool ErSpringskift(IReadOnlyList<Melding> v) =>
+        v.Count >= 3 && FarveÅbning(v) && v[1].Farve.ErKulør() && v[2].Farve.ErKulør()
+        && v[0].Farve != v[1].Farve && v[2].Farve != v[0].Farve && v[2].Farve != v[1].Farve
+        && v[2].Trin == v[1].Trin + (v[2].Farve > v[1].Farve ? 1 : 2);
+
     /// <summary>Sekvenser hvor parret har lovet at nå udgang (ud over 2♣).</summary>
     public static bool ErUdgangskrav(IReadOnlyList<Melding> v) =>
-        ErFjerdeFarve(v)
-        || ErSplinter(v)
+        ErSplinter(v)
+        || ErSpringskift(v)
         || (ErCheckback(v) && v[3].Trin == 3)
         || (MajorÅbning(v) && v.Count >= 2 && v[1] == Melding.Bud(2, Farve.UT))
         || (v.Count >= 2 && v[0] == Melding.Bud(1, Farve.UT) && v[1].Trin == 3 && v[1].Farve.ErMinor());

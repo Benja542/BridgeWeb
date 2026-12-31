@@ -31,18 +31,18 @@ public static class Invitationer
         if (styrke >= vist + 2)
         {
             if (sidste.Farve.ErMajor() && k.Forslag(4, sidste.Farve,
-                $"{styrke} point er mere end minimum. Tag imod invitationen.") is { } major)
+                $"{Pointtal.Af(styrke, h)} er mere end minimum. Tag imod invitationen.") is { } major)
             {
                 return major;
             }
 
-            if (k.Forslag(3, Farve.UT, $"{styrke} point er mere end minimum. Tag imod invitationen.") is { } treUt)
+            if (k.Forslag(3, Farve.UT, $"{Pointtal.Af(styrke, h)} er mere end minimum. Tag imod invitationen.") is { } treUt)
             {
                 return treUt;
             }
 
             if (sidste.Farve.ErMinor() && k.Forslag(5, sidste.Farve,
-                $"{styrke} point med fit. Tag imod invitationen.") is { } minor)
+                $"{Pointtal.Af(styrke, h)} med fit. Tag imod invitationen.") is { } minor)
             {
                 return minor;
             }
@@ -53,6 +53,6 @@ public static class Invitationer
             return k.Forslag(igen, $"Minimum med {h.Længde(åbning.Farve)} {åbning.Farve.Navn()}. Afslå i farven.");
         }
 
-        return k.Pas($"{styrke} point er minimum. Afslå invitationen.");
+        return k.Pas($"{Pointtal.Af(styrke, h)} er minimum. Afslå invitationen.");
     }
 }

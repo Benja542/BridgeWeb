@@ -78,7 +78,7 @@ public static class Vurdering
     public static bool ErFit(int minLængde, int makkersLovede) => minLængde + makkersLovede >= 8;
 
     /// <summary>
-    /// Regel om 20: med 10-11 point kan man åbne alligevel, hvis point plus
+    /// Regel om 20: med 10-11 HP kan man åbne alligevel, hvis point plus
     /// længden af de to længste farver når op på 20.
     /// </summary>
     public static bool OpfylderReglenOm20(this Hånd hånd)

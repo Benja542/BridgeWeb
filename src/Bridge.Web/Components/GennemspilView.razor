@@ -165,7 +165,7 @@
         }
 
         string fra = linje.Fra == 0
-            ? "Alle fire spiller det bedste kort hver gang (alle kort synlige)"
+            ? "Udspil efter reglerne, derefter spiller alle fire det bedste kort (alle kort synlige)"
             : $"Jeres kort til og med stik {(linje.Fra + 3) / 4}, derefter det bedste kort hver gang";
 
         return $"{fra}: {spilfører} får {linje.Stik} stik. I spillet fik {spilfører} {faktisk}.";

@@ -171,9 +171,12 @@ public class AnalyseTests
         Assert.Equal(52, linje.Kort.Distinct().Count());
 
         var spil = new Spilforløb(givning, auktion);
+        // Udspillet følger reglerne og koster ikke et kald til motoren.
+        Assert.Equal(Kortspiller.Vælg(spil), linje.Kort[0]);
+        spil.Spil(linje.Kort[0]);
         int valg = 0;
 
-        foreach (var kort in linje.Kort)
+        foreach (var kort in linje.Kort.Skip(1))
         {
             var lovlige = spil.LovligeKort();
             Assert.Equal(lovlige.MaxBy(k => (k.Værdi, k.Farve)), kort);

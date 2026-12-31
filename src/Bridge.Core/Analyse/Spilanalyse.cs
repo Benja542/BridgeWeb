@@ -2,8 +2,17 @@ namespace Bridge.Core;
 
 /// <summary>Et kort der kostede stik i forhold til det bedste i stillingen.</summary>
 /// <param name="Nummer">Kortets nummer i spillet, 0-51.</param>
-public sealed record Kortvurdering(int Nummer, Position Position, Kort Kort, int Tab, IReadOnlyList<Kort> Bedste)
+public sealed record Kortvurdering(int Nummer, Position Position, Kort Kort, int Tab, IReadOnlyList<Kort> Bedste, Spilforløb Før)
 {
+    /// <summary>
+    /// Udspillet efter reglerne. Koster det stik double dummy, er det bagklogskab og ikke en fejl.
+    /// </summary>
+    public bool ErRegeludspil => Nummer == 0 && Kortspiller.Vælg(Før) == Kort;
+
+    /// <summary>Teknikken bag det første af kortene, der har en. Se <see cref="Spilføringsforklaring"/>.</summary>
+    public string? Forklaring(params IEnumerable<Kort> kort) =>
+        kort.Select(k => Spilføringsforklaring.Forklar(Før, k)).FirstOrDefault(t => t is not null);
+
     /// <summary>Stikket 1-13.</summary>
     public int Stik => Nummer / 4 + 1;
 }
@@ -49,7 +58,7 @@ public sealed record Spilanalyse(int DdStik, int Stik, IReadOnlyList<Kortvurderi
                 if (tab > 0)
                 {
                     fejl.Add(new Kortvurdering(i, spil.ITur, kort, tab,
-                        [.. værdier.Where(v => v.Stik == bedst).Select(v => v.Kort).Order()]));
+                        [.. værdier.Where(v => v.Stik == bedst).Select(v => v.Kort).Order()], spil.MedHænder(new Dictionary<Position, IReadOnlyList<Kort>>())));
                 }
             }
 

@@ -5,8 +5,13 @@ using Microsoft.JSInterop;
 namespace Bridge.Web.Services;
 
 /// <summary>Double dummy i browseren: DDS som WebAssembly i en Web Worker.</summary>
-public sealed class DdsTjeneste(IJSRuntime js) : IDoubleDummy
+public sealed class DdsTjeneste(IJSRuntime js, bool iBaggrunden = false) : IDoubleDummy
 {
+    private DdsTjeneste? baggrund;
+
+    /// <summary>Samme motorer, men kaldene venter, til der ikke er andet at regne på.</summary>
+    public DdsTjeneste Baggrund => baggrund ??= new(js, true);
+
     private Task<IJSObjectReference>? modul;
     private int fejledeImporter;
 
@@ -76,7 +81,7 @@ public sealed class DdsTjeneste(IJSRuntime js) : IDoubleDummy
 
         try
         {
-            return await dd.InvokeAsync<int[]>("kald", TimeSpan.FromMinutes(2), besked);
+            return await dd.InvokeAsync<int[]>("kald", TimeSpan.FromMinutes(iBaggrunden ? 10 : 2), besked, iBaggrunden);
         }
         catch (OperationCanceledException)
         {

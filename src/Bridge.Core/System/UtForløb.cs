@@ -29,12 +29,12 @@ public static class UtForløb
         {
             if (hp < Grænser.EtUt.Max + (grund == 2 ? 4 : 0))
             {
-                return k.Pas($"{hp} point er ikke toppen. 4UT bliver stående.");
+                return k.Pas($"{hp} HP er ikke toppen. 4UT bliver stående.");
             }
 
             return mål is { } m && h.Længde(m) >= 3
-                ? k.Forslag(6, m, $"{hp} point i toppen og fit. Meld lilleslem.")
-                : k.Forslag(6, Farve.UT, $"{hp} point i toppen. Meld lilleslem.");
+                ? k.Forslag(6, m, $"{hp} HP i toppen og fit. Meld lilleslem.")
+                : k.Forslag(6, Farve.UT, $"{hp} HP i toppen. Meld lilleslem.");
         }
 
         // Den major makker har vist: overføringsmålet, eller efter Stayman den han støttede
@@ -55,20 +55,20 @@ public static class UtForløb
             if (maks)
             {
                 return fit
-                    ? k.Forslag(4, major!.Value, $"{hp} point i toppen og fit. Meld udgangen.")
-                    : k.Forslag(3, Farve.UT, $"{hp} point i toppen. Tag imod invitationen.");
+                    ? k.Forslag(4, major!.Value, $"{hp} HP i toppen og fit. Meld udgangen.")
+                    : k.Forslag(3, Farve.UT, $"{hp} HP i toppen. Tag imod invitationen.");
             }
 
             return fit && k.Forslag(3, major!.Value, "Minimum, men fit: spil 3 i majoren.") is { } tre
                 ? tre
-                : k.Pas($"{hp} point er minimum. Afslå invitationen.");
+                : k.Pas($"{hp} HP er minimum. Afslå invitationen.");
         }
 
         if (sidste.Trin == 3 && sidste.Farve.ErMajor() && (sidste.Farve == mål || sidste.Farve == v[2].Farve))
         {
             return maks || (mål is not null && h.Længde(sidste.Farve) >= 3 && hp > Grænser.EtUt.Min)
-                ? k.Forslag(4, sidste.Farve, $"{hp} point. Tag imod invitationen.")
-                : k.Pas($"{hp} point er minimum. Afslå invitationen.");
+                ? k.Forslag(4, sidste.Farve, $"{hp} HP. Tag imod invitationen.")
+                : k.Pas($"{hp} HP er minimum. Afslå invitationen.");
         }
 
         // Makker viste en farve mere (hjerter efterfulgt af spar).

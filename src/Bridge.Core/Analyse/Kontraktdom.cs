@@ -26,7 +26,7 @@ public sealed record Kontraktdom(bool Rigtig, string Tekst, int TabtePoint)
         if (viSpillede && bedst.Forventet < 0 && vores < 0)
         {
             int tabt = (int)Math.Round(-vores);
-            return new(false, $"Nej. Ingen af jeres kontrakter gav plus, så det var bedre at passe ({tabt} point).", tabt);
+            return new(false, $"Pas næste gang: ingen af jeres kontrakter gav plus (sparer {tabt} point).", tabt);
         }
 
         if (Math.Abs(middel) <= margen)
@@ -41,7 +41,7 @@ public sealed record Kontraktdom(bool Rigtig, string Tekst, int TabtePoint)
 
         int point = (int)Math.Round(middel);
         return new(false,
-            $"Nej. {bedst.Kontrakt} går hjem {Math.Round(bedst.Hjemme * 100)} ud af 100 gange og giver i snit {point} point mere.",
+            $"Meld {bedst.Kontrakt} næste gang: den går hjem {Math.Round(bedst.Hjemme * 100)} ud af 100 gange og giver {point} point mere.",
             point);
     }
 }

@@ -9,7 +9,7 @@ public sealed class Partisession
     {
         this.historik = historik;
         Kort = new Kortspilsession(dd, indstillinger);
-        Analyse = new Analysesession(dd);
+        Analyse = new Analysesession(dd, (dd as DdsTjeneste)?.Baggrund);
         Kort.Ændret += KortÆndret;
         Kort.Startet += Analyse.NulstilSpil;
         Meldinger.Ændret += KortÆndret;
@@ -128,12 +128,17 @@ public sealed class Partisession
             dagens));
     }
 
-    // Starter analysen når partiet netop er slut.
+    // Det tunge regnes, så snart meldingerne er slut, så det er klar, når kortene er spillet.
     private void Analysér()
     {
-        if (!ErSlut)
+        if (Meldinger is not { ViserMeldinger: false, Auktion: { ErSluttet: true } auktion, Givning: { } givning })
         {
             return;
+        }
+
+        if (!auktion.ErPassetUd)
+        {
+            _ = Analyse.StartComputerspil(givning, auktion, Meldinger.Zone);
         }
 
         if (Kort.Resultat is not null && !Analyse.SpilStartet)

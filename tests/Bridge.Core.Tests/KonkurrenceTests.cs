@@ -129,12 +129,12 @@ public class KonkurrenceTests
     }
 
     [Theory]
-    // Syv point rækker på 1-trinnet, men ikke på 2-trinnet (8+).
+    // 6+ rækker på 1-trinnet, men 2-trinnet kræver 8+.
     [InlineData("KJ43.32.Q432.J32", "1C 1H", "X")]
     [InlineData("KJ43.32.Q432.J32", "1C 2H", "Pas")]
     [InlineData("KJ43.32.Q432.Q32", "1C 2H", "X")]
-    // Seks point er for lidt, og 1♠ ville love fem.
-    [InlineData("KJ43.32.5432.Q32", "1C 1H", "Pas")]
+    // Seks point rækker på 1-trinnet.
+    [InlineData("KJ43.32.5432.Q32", "1C 1H", "X")]
     // Fem spar melder 1♠ frem for at doble.
     [InlineData("KQ932.32.432.J32", "1D 1H", "1♠")]
     public void Negativ_dobling_har_pointkrav_og_fem_spar_melder_naturligt(string hånd, string forløb, string forventet)

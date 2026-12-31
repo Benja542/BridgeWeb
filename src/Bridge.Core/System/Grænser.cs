@@ -42,11 +42,14 @@ public static class Grænser
     /// <summary>Åbning på 1-trinnet i farve (eller 1UT/2UT med jævn hånd i intervallet).</summary>
     public static readonly Pointinterval Åbning = Pointinterval.Fra(12);
 
-    /// <summary>Med 10-11 point åbnes der, hvis regel om 20 er opfyldt.</summary>
+    /// <summary>Med 10-11 HP åbnes der, hvis regel om 20 er opfyldt.</summary>
     public const int ReglenOm20Mindst = 10;
 
     /// <summary>Point plus de to længste farver skal give mindst så meget.</summary>
     public const int ReglenOm20Sum = 20;
+
+    /// <summary>Det en åbning på 1-trinnet i farve viser; stærkere hænder åbner 2♣.</summary>
+    public static readonly Pointinterval ÅbningIFarve = new(12, 21);
 
     public static readonly Pointinterval EtUt = new(15, 17);
 
@@ -66,8 +69,8 @@ public static class Grænser
 
     public static readonly Pointinterval SvarUdgang = Pointinterval.Fra(13);
 
-    /// <summary>Svareren melder 2UT (jævn, inviterende) med 11-12.</summary>
-    public static readonly Pointinterval SvarToUt = new(11, 12);
+    /// <summary>Svareren melder 2UT (jævn, inviterende) med 10-12.</summary>
+    public static readonly Pointinterval SvarToUt = new(10, 12);
 
     /// <summary>Stenbergs 2UT: udgangskrav med ægte støtte i majoren.</summary>
     public static readonly Pointinterval Stenberg = Pointinterval.Fra(13);
@@ -132,6 +135,9 @@ public static class Grænser
     /// <summary>2UT efter en åbning på 1-trinnet.</summary>
     public static readonly Pointinterval GenmeldingToUt = new(18, 19);
 
+    /// <summary>Svarerens udgangsbud over for 2UT-genmeldingen; med mere søges slem.</summary>
+    public static readonly Pointinterval UdgangOverForToUtGenmelding = new(8, 13);
+
     public static Genmeldingsstyrke GenmeldingsstyrkeFor(int point) => point switch
     {
         _ when GenmeldingStærk.Rummer(point) => Genmeldingsstyrke.Stærk,
@@ -150,9 +156,6 @@ public static class Grænser
 
     /// <summary>Åbnerens point i toppen af UT-åbningen, der tager imod en invitation.</summary>
     public static int TagUtInvitation(int utTrin) => utTrin == 1 ? 16 : 21;
-
-    /// <summary>Overføringen accepteres med et spring fra så mange point.</summary>
-    public static int SpringAccept(int utTrin) => utTrin + 16;
 
     /// <summary>Efter 2♣–2♦: 2UT.</summary>
     public static readonly Pointinterval ToKlørToUt = new(22, 24);
@@ -196,7 +199,7 @@ public static class Grænser
 
     public static readonly Pointinterval IndmeldingEtTrin = new(8, 17);
 
-    public static readonly Pointinterval IndmeldingSpær = new(6, 10);
+    public static readonly Pointinterval IndmeldingSpær = new(6, 9);
 
     public static readonly Pointinterval IndmeldingToTrin = new(10, 17);
 
@@ -205,6 +208,12 @@ public static class Grænser
 
     /// <summary>Over modpartens UT: naturlig indmelding på 2-trinnet.</summary>
     public static readonly Pointinterval UtIndmelding = new(8, 15);
+
+    /// <summary>Indmelderen spørger med 2UT, om makkers støtte er i toppen eller bunden.</summary>
+    public static readonly Pointinterval IndmeldingSpørg = new(16, 18);
+
+    /// <summary>Fra så mange point (med fordeling) er makkers støtte til indmeldingen i toppen.</summary>
+    public const int IndmeldingStøtteTop = 8;
 
     // ---- Svar på makkers dobling -------------------------------------------
 
@@ -237,7 +246,7 @@ public static class Grænser
     // ---- Svar efter makkers åbning og modpartens farveindmelding -----------
 
     /// <summary>Negativ dobling efter indmelding på 1-trinnet.</summary>
-    public static readonly Pointinterval NegativDoblingEtTrin = Pointinterval.Fra(7);
+    public static readonly Pointinterval NegativDoblingEtTrin = Pointinterval.Fra(6);
 
     /// <summary>Negativ dobling som opsamling uden anden passende melding: styrke, næste melding afklarer.</summary>
     public static readonly Pointinterval NegativDoblingOpsamling = Pointinterval.Fra(12);
@@ -245,11 +254,21 @@ public static class Grænser
     /// <summary>Negativ dobling efter indmelding på 2-trinnet.</summary>
     public static readonly Pointinterval NegativDoblingToTrin = Pointinterval.Fra(8);
 
+    public static readonly Pointinterval NegativDoblingTreTrin = Pointinterval.Fra(10);
+
+    public static readonly Pointinterval NegativDoblingFireTrin = Pointinterval.Fra(12);
+
     /// <summary>Ny farve på 1-trinnet over indmeldingen (krav en runde).</summary>
     public static readonly Pointinterval IndmeldingNyFarveEtTrin = Pointinterval.Fra(6);
 
     /// <summary>Ny farve på 2-trinnet over indmeldingen (femfarve).</summary>
-    public static readonly Pointinterval IndmeldingNyFarveToTrin = Pointinterval.Fra(10);
+    public static readonly Pointinterval IndmeldingNyFarveToTrin = Pointinterval.Fra(6);
+
+    /// <summary>Den sidste umeldte major på 2-trinnet koster mere.</summary>
+    public static readonly Pointinterval IndmeldingSidsteMajor = Pointinterval.Fra(10);
+
+    /// <summary>Ny farve billigst muligt på 3-trinnet: udgangskrav.</summary>
+    public static readonly Pointinterval IndmeldingNyFarveTreTrin = Pointinterval.Fra(13);
 
     /// <summary>Simpel hævning over indmeldingen.</summary>
     public static readonly Pointinterval IndmeldingHævning = new(6, 9);
@@ -287,7 +306,7 @@ public static class Grænser
     public const int CheckbackEtUt = 11;
 
     /// <summary>Checkback efter 2UT-genmelding: udgangskrav.</summary>
-    public const int CheckbackToUt = 7;
+    public const int CheckbackToUt = 6;
 
     /// <summary>Åbnerens maksimum efter 1UT-genmeldingen.</summary>
     public const int CheckbackMaksimum = 14;

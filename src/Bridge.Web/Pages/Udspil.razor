@@ -57,7 +57,7 @@
             {
                 bool godt = Udspilsquiz.ErGodt(v, kort);
                 <p class="dom @(godt ? "dom--rigtig" : "dom--forkert")">
-                    <span class="dom__hoved">@(godt ? "Godt udspil." : "Der var et bedre udspil.")</span>
+                    <span class="dom__hoved">@(godt ? "Godt udspil." : "Se et bedre udspil herunder.")</span>
                     Det sætter kontrakten i @Format.Percent(din.Andel, 0) af @v.Fordelinger fordelinger, der passer til meldingerne,
                     og giver i snit @Format.Number(din.Stik, 1) stik til forsvaret.
                 </p>

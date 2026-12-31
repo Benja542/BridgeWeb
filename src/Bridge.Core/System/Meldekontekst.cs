@@ -183,6 +183,7 @@ public sealed class Meldekontekst
         && Post(2) is { Melding.Type: Meldingstype.Kontra } dobling && dobling.Position == Makker
         && Post(3) is { Melding.Type: Meldingstype.Pas }
         && Post(4) is { Melding.Type: Meldingstype.Pas } mitPas && mitPas.Position == Mig
+        && Post(5) is { Melding.Trin: <= 2 }
         && Konkurrence.ErIndmeldingEfterMinÅbning(Post(5), Post(6), this);
 
     /// <summary>Har jeg passet efter makkers åbning (ikke blot før den)?</summary>
@@ -277,7 +278,8 @@ public sealed class Meldekontekst
                     return Meldefase.EfterCuebid;
                 }
 
-                if (Post(1) is { Melding.Type: Meldingstype.Pas }
+                // Genåbning kun, når indmeldingen er på højst 2-trinnet.
+                if (Post(3) is { Melding.Trin: <= 2 } && Post(1) is { Melding.Type: Meldingstype.Pas }
                     && Post(2) is { Melding.Type: Meldingstype.Pas } makkersPas && makkersPas.Position == Makker)
                 {
                     return Meldefase.Genåbning;

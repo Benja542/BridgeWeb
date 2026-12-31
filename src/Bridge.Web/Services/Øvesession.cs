@@ -103,7 +103,7 @@ public sealed class Øvesession
         }
 
         return linje.Alternativ is { } systemets
-            ? $"Din melding afviger fra systemet. Systemet ville melde {systemets.Melding.Tekst}: {systemets.Forklaring}"
+            ? $"Meld hellere {systemets.Melding.Tekst}: {systemets.Forklaring}"
             : linje.Forklaring;
     }
 

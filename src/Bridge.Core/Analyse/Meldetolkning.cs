@@ -14,14 +14,17 @@ public sealed record Håndbillede(
     IReadOnlyDictionary<Farve, (int Min, int Max)> Længder,
     bool Jævn)
 {
-    /// <summary>Fx "15–17 point, jævn fordeling" eller "6–9 point, 3+ ♥".</summary>
+    /// <summary>Fx "15–17 HP, jævn fordeling" eller "6+ HP, 3+ ♥".</summary>
     public string Tekst
     {
         get
         {
             var dele = new List<string>
             {
-                PointMin == PointMax ? $"{PointMin} point" : $"{PointMin}–{PointMax} point",
+                // Et meget bredt interval har i praksis ingen øvre grænse.
+                PointMin == PointMax ? $"{PointMin} HP"
+                    : PointMin > 0 && PointMax - PointMin >= 10 ? $"{PointMin}+ HP"
+                    : $"{PointMin}–{PointMax} HP",
             };
 
             if (Jævn)
@@ -123,14 +126,44 @@ public sealed class Meldetolker
     public bool Gyldig => gyldig;
 
     /// <summary>Billedet indtil videre; null før der er fundet hænder.</summary>
-    public Håndbillede? Billede => point.Count == 0
-        ? null
-        : new Håndbillede(
-            point.Count,
-            point.Min(),
-            point.Max(),
-            længder.ToDictionary(l => l.Key, l => (l.Value.Min(), l.Value.Max())),
-            jævne == point.Count);
+    public Håndbillede? Billede
+    {
+        get
+        {
+            if (point.Count == 0)
+            {
+                return null;
+            }
+
+            var (min, max) = Point();
+            return new Håndbillede(
+                point.Count,
+                min,
+                max,
+                længder.ToDictionary(l => l.Key, l => (l.Value.Min(), l.Value.Max())),
+                jævne == point.Count);
+        }
+    }
+
+    /// <summary>
+    /// En åbning på 1-trinnet i farve har lovet det aftalte interval; de trukne hænder rammer
+    /// kun cirka. Senere meldinger kan snævre det ind, men ikke udvide det.
+    /// </summary>
+    private (int Min, int Max) Point()
+    {
+        var egne = meldinger.Where(m => !m.Melding.ErPas).ToList();
+
+        if (egne is not [var (før, åbning), ..] || før.Poster.Any(p => !p.Melding.ErPas)
+            || åbning is not { ErBud: true, Trin: 1 } || !åbning.Farve.ErKulør())
+        {
+            return (point.Min(), point.Max());
+        }
+
+        var aftalt = Grænser.ÅbningIFarve;
+        return egne.Count == 1
+            ? (aftalt.Min, aftalt.Max!.Value)
+            : (Math.Clamp(point.Min(), aftalt.Min, aftalt.Max!.Value), Math.Clamp(point.Max(), aftalt.Min, aftalt.Max!.Value));
+    }
 
     /// <summary>Arbejder i højst <paramref name="tid"/>.</summary>
     public void Kør(TimeSpan tid)

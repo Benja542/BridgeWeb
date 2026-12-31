@@ -250,15 +250,54 @@ public class KortspilTests
         var øst = H("H3", "H2", "DK", "D9", "D7", "D5", "D3", "C9");
 
         // Hjerter er makkers farve, men det er ikke makkers — Øst meldte den selv.
-        // Vest meldte intet, så udspillet følger fjerde-højeste fra ruder.
-        Assert.Equal(K("D5"), AiUdspil(øst, auktion));
+        // Vest meldte intet, så udspillet er lavt fra kongen i ruder.
+        Assert.Equal(K("D3"), AiUdspil(øst, auktion));
     }
 
     [Fact]
     public void Udspil_top_af_en_sekvens()
     {
-        var øst = H("SK", "SQ", "S5", "S3", "H9", "H7", "H4", "D2", "C8");
+        var øst = H("SK", "SQ", "SJ", "S3", "H9", "H7", "H4", "D2", "C8");
         Assert.Equal(K("SK"), AiUdspil(øst, Med("3NT", "P", "P", "P")));
+    }
+
+    [Fact]
+    public void Uægte_sekvens_spilles_lavt_mod_utrumf_og_højt_mod_trumf()
+    {
+        var øst = H("SK", "SQ", "S6", "S4", "S2", "H9", "H7", "D2", "C8");
+
+        Assert.Equal(K("S2"), AiUdspil(øst, Med("3NT", "P", "P", "P")));
+        Assert.Equal(K("SK"), AiUdspil(øst, Med("1H", "P", "4H", "P", "P", "P")));
+    }
+
+    [Fact]
+    public void Toppen_af_ingenting_og_indre_sekvens()
+    {
+        var ut = Med("3NT", "P", "P", "P");
+
+        Assert.Equal(K("S9"), AiUdspil(H("S9", "S7", "S5", "S3", "H4", "D2"), ut));
+        Assert.Equal(K("ST"), AiUdspil(H("SK", "ST", "S9", "S3", "H4", "D2"), ut));
+    }
+
+    [Theory]
+    // Øst spiller ♣E ud. Vests lille kort kalder, et større afviser.
+    [InlineData("C5", true)]
+    [InlineData("C9", false)]
+    public void Forsvaret_fortsætter_kun_når_makker_kalder(string markering, bool fortsætter)
+    {
+        var givning = Givning(
+            H("SK", "S4", "HK", "H3", "D3", "D2", "C3"),
+            H("SA", "S3", "HA", "H2", "DA", "CA", "C2"),
+            H("SQ", "S2", "HQ", "H4", "D4", "D5", "C4"),
+            H("SJ", "S5", "HJ", "H5", "D6", "C9", "C5"));
+        var spil = new Spilforløb(givning, Med("3NT", "P", "P", "P"));
+
+        spil.Spil(K("CA"));
+        spil.Spil(K("C4"));
+        spil.Spil(K(markering));
+        spil.Spil(K("C3"));
+
+        Assert.Equal(fortsætter, Kortspiller.Vælg(spil).Farve == Farve.Klør);
     }
 
     [Fact]
@@ -269,10 +308,10 @@ public class KortspilTests
     }
 
     [Fact]
-    public void Udspil_fjerde_højeste_fra_længste_farve_mod_utrumf()
+    public void Udspil_lavt_fra_honnør_i_længste_farve_mod_utrumf()
     {
         var øst = H("SK", "S9", "S7", "S5", "S3", "HA", "H4", "D8", "D2");
-        Assert.Equal(K("S5"), AiUdspil(øst, Med("3NT", "P", "P", "P")));
+        Assert.Equal(K("S3"), AiUdspil(øst, Med("3NT", "P", "P", "P")));
     }
 
     [Fact]
@@ -283,7 +322,7 @@ public class KortspilTests
         var ut = Med("3NT", "P", "P", "P");
 
         Assert.Equal(K("D3"), AiUdspil(øst, uden));
-        Assert.Equal(K("S4"), AiUdspil(øst, ut));
+        Assert.Equal(K("S2"), AiUdspil(øst, ut));
     }
 
     [Fact]

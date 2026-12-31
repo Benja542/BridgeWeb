@@ -55,16 +55,18 @@ public sealed class Meldetolkninger
         bool egen = hvem == bruger;
         var billede = await BilledeAsync(givning, auktion, nr + 1, hvem, egen ? bruger.Makker() : bruger, zone);
 
+        var betydning = Meldesystem.Betydning(auktion, nr, givning.Hænder[hvem], zone) is { } b ? b + " " : "";
+
         if (egen)
         {
             return billede is null
-                ? "Systemet ville ikke melde sådan med nogen hånd, jeg har fundet, så makker kan ikke placere din hånd."
-                : $"Makker forstår dine meldinger som: {billede.Tekst}.";
+                ? "Makker kan ikke placere din hånd ud fra de meldinger. Følg systemet, så forstår makker dig."
+                : $"{betydning}Makker forstår dine meldinger som: {billede.Tekst}.";
         }
 
         return billede is null
-            ? null
-            : $"{hvem.Navn()} har indtil nu vist: {billede.Tekst}.";
+            ? (betydning == "" ? null : betydning.TrimEnd())
+            : $"{betydning}{hvem.Navn()} har indtil nu vist: {billede.Tekst}.";
     }
 
     private static async Task<Håndbillede?> RegnAsync(Meldetolker tolker)

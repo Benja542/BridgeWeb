@@ -25,6 +25,24 @@ public class UdspilsforklaringTests
         return new Spilforløb(Givning(), auktion);
     }
 
+    [Fact]
+    public void Et_udspil_der_kun_er_bedre_med_åbne_kort_står_i_en_note()
+    {
+        var note = Udspilsforklaring.Note(
+            Spil("1S", "P", "P", "P"),
+            [new Kortstik(KlørEs, 5), new Kortstik(HjerterKonge, 6)]);
+
+        Assert.StartsWith("Note: med åbne kort giver ♥K et stik mere end ♣E", note);
+    }
+
+    [Fact]
+    public void Det_siges_hvorfor_reglernes_kort_er_bedre()
+    {
+        var tekst = Udspilsforklaring.Forklar(Spil("1S", "P", "P", "P"), HjerterKonge, Udspilsvalg.Bruger, serHånden: true);
+
+        Assert.EndsWith("Reglen siger ♣E: en sekvens rejser stik uden risiko.", tekst);
+    }
+
     private static readonly Kort KlørEs = new(Farve.Klør, KortVærdi.Es);
     private static readonly Kort HjerterKonge = new(Farve.Hjerter, KortVærdi.Konge);
     private static readonly Kort RuderNi = new(Farve.Ruder, KortVærdi.Ni);
@@ -34,7 +52,7 @@ public class UdspilsforklaringTests
     {
         var tekst = Udspilsforklaring.Forklar(Spil("1S", "P", "P", "P"), KlørEs, Udspilsvalg.Bedste, serHånden: true);
 
-        Assert.Equal("Øst spiller ♣E ud: top af sekvensen E-K, som ikke giver noget væk. Det følger udspilsreglerne.", tekst);
+        Assert.Equal("Øst spiller ♣E ud: top af sekvensen E-K. Efter reglerne.", tekst);
     }
 
     [Fact]
@@ -42,7 +60,7 @@ public class UdspilsforklaringTests
     {
         var tekst = Udspilsforklaring.Forklar(Spil("1S", "P", "P", "P"), HjerterKonge, Udspilsvalg.Bedste, serHånden: true);
 
-        Assert.Contains("Efter reglerne ville øst spille ♣E ud, men ♥K giver forsvaret flere stik.", tekst);
+        Assert.Contains("Reglen siger ♣E:", tekst);
     }
 
     [Fact]
@@ -50,8 +68,8 @@ public class UdspilsforklaringTests
     {
         var tekst = Udspilsforklaring.Forklar(Spil("1S", "P", "P", "P"), RuderNi, Udspilsvalg.Bedste, serHånden: false);
 
-        Assert.StartsWith("Øst spiller ♦9 ud: et højt småkort viser normalt en kort farve", tekst);
-        Assert.Contains("ser alle kort og har valgt et andet udspil end reglerne", tekst);
+        Assert.StartsWith("Øst spiller ♦9 ud: et højt småkort viser ingen honnør", tekst);
+        Assert.Contains("ser alle kort og afviger fra reglerne", tekst);
         Assert.DoesNotContain("♣", tekst);
     }
 
@@ -61,7 +79,7 @@ public class UdspilsforklaringTests
         // Vest har meldt ruder; nord spiller 3♠, og øst spiller ud.
         var tekst = Udspilsforklaring.Forklar(Spil("1S", "P", "2S", "3D", "3S", "P", "P", "P"), RuderNi, Udspilsvalg.Bedste, serHånden: true);
 
-        Assert.Equal("Øst spiller ♦9 ud i makkers meldte farve: højt fra to kort. Det følger udspilsreglerne.", tekst);
+        Assert.Equal("Øst spiller ♦9 ud i makkers meldte farve: højt fra to kort. Efter reglerne.", tekst);
     }
 
     [Fact]
@@ -70,7 +88,7 @@ public class UdspilsforklaringTests
         // Øst spiller 1♥, syd spiller ud: reglerne vælger ♦D (top af sekvensen D-B).
         var tekst = Udspilsforklaring.Forklar(Spil("P", "1H", "P", "P", "P"), new Kort(Farve.Klør, KortVærdi.To), Udspilsvalg.Bruger, serHånden: true);
 
-        Assert.Equal("Du spiller ♣2 ud: fjerdehøjeste fra den længste farve (fire kort). Efter reglerne ville udspillet være ♦D.", tekst);
+        Assert.Equal("Du spiller ♣2 ud: lavest fra den længste farve (fire kort). Reglen siger ♦D: en sekvens rejser stik uden risiko.", tekst);
     }
 
     [Fact]

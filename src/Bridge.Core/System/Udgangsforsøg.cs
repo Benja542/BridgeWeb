@@ -48,10 +48,10 @@ public static class Udgangsforsøg
         if (svag is { } forsøg)
         {
             return k.Forslag(forsøg,
-                $"{samlet} point med fordeling. Udgangsforsøg: {forsøg.Farve.Navn()} er farven hvor jeg mangler hjælp.");
+                $"{Pointtal.Af(samlet, h)}. Udgangsforsøg: {forsøg.Farve.Navn()} er farven hvor jeg mangler hjælp.");
         }
 
-        return k.Forslag(3, trumf, $"{samlet} point med fordeling. 3{trumf.Symbol()} inviterer til udgang.");
+        return k.Forslag(3, trumf, $"{Pointtal.Af(samlet, h)}. 3{trumf.Symbol()} inviterer til udgang.");
     }
 
     private static Meldingsforslag? Svar(Meldekontekst k, Farve trumf, Farve forsøg)
@@ -66,17 +66,17 @@ public static class Udgangsforsøg
 
         if ((samlet >= 9 || (samlet >= 7 && hjælp) || (generel && samlet >= 8))
             && k.Forslag(4, trumf,
-                $"{samlet} point med fordeling{(hjælp ? $" og hjælp i {forsøg.Navn()}" : "")}. Tag imod og meld udgangen.") is { } udgang)
+                $"{Pointtal.Af(samlet, h)}{(hjælp ? $" og hjælp i {forsøg.Navn()}" : "")}. Tag imod og meld udgangen.") is { } udgang)
         {
             return udgang;
         }
 
         if (!generel && k.Forslag(3, trumf,
-            $"{samlet} point med fordeling{(hjælp ? "" : $" uden hjælp i {forsøg.Navn()}")}. Afslå forsøget.") is { } nej)
+            $"{Pointtal.Af(samlet, h)}{(hjælp ? "" : $" uden hjælp i {forsøg.Navn()}")}. Afslå forsøget.") is { } nej)
         {
             return nej;
         }
 
-        return k.Pas($"{samlet} point med fordeling. Afslå invitationen.");
+        return k.Pas($"{Pointtal.Af(samlet, h)}. Afslå invitationen.");
     }
 }

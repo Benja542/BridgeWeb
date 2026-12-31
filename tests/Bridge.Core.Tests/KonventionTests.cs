@@ -22,7 +22,7 @@ public class KonventionTests
     [InlineData("32.2.KB1043.KB1043", "1H", "2UT")]
     // Svar på makkers indmelding.
     [InlineData("D32.KD4.432.E432", "1D 1S P", "2♦")]
-    [InlineData("DB54.32.K432.432", "1D 1S P", "2♠")]
+    [InlineData("DB54.32.K432.432", "1D 1S P", "3♠")]
     // Et cuebid fra makker passes ikke.
     [InlineData("32.K432.EB432.32", "1S 2C P 2S P", "3♣")]
     // Over for 2UT er 3UT et stop.

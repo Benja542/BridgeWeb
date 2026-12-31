@@ -2,7 +2,7 @@ namespace Bridge.Core;
 
 /// <summary>
 /// Svar på makkers åbning på 1-trinnet i farve, når modparten har meldt en farve
-/// ind på højst 2-trinnet: cuebid, spærrende spring, hævning, ny farve, negativ
+/// ind til og med 4♥: cuebid, spærrende spring, hævning, ny farve, negativ
 /// dobling og utrumf med hold. Rækkefølgen er prioriteten.
 /// </summary>
 public static class SvarEfterIndmelding
@@ -25,7 +25,7 @@ public static class SvarEfterIndmelding
         if (Grænser.IndmeldingCuebid.Rummer(hp) && harStøtte
             && k.BilligsteBud(deresFarve) is { Trin: <= 3 } cue
             && k.Forslag(cue,
-                $"{hp} point og {støtte} {min.Navn()}. Et bud i modpartens farve viser {Grænser.IndmeldingCuebid} og støtte (limit eller mere).") is { } cuebid)
+                $"{hp} HP og {støtte} {min.Navn()}. Et bud i modpartens farve viser {Grænser.IndmeldingCuebid} og støtte (limit eller mere).") is { } cuebid)
         {
             return cuebid;
         }
@@ -36,7 +36,7 @@ public static class SvarEfterIndmelding
             && (hp < Grænser.IndmeldingHævning.Min || støtte > Konkurrence.MindsteStøtte(min))
             && k.BilligsteBud(min) is { Trin: <= 3 } under
             && k.Forslag(under.Trin + 1, min,
-                $"{støtte} {min.Navn()} og kun {hp} point. Et spring i makkers farve er spærrende ({Grænser.IndmeldingSpringHævning}).") is { } spring)
+                $"{støtte} {min.Navn()} og kun {hp} HP. Et spring i makkers farve er spærrende ({Grænser.IndmeldingSpringHævning}).") is { } spring)
         {
             return spring;
         }
@@ -45,7 +45,7 @@ public static class SvarEfterIndmelding
         if (Grænser.IndmeldingHævning.Rummer(hp) && harStøtte
             && k.BilligsteBud(min) is { Trin: <= 3 } hævning
             && k.Forslag(hævning,
-                $"{støtte} {min.Navn()} og {hp} point. Simpel hævning viser {Grænser.IndmeldingHævning} med støtte.") is { } hæv)
+                $"{støtte} {min.Navn()} og {hp} HP. Simpel hævning viser {Grænser.IndmeldingHævning} med støtte.") is { } hæv)
         {
             return hæv;
         }
@@ -60,23 +60,32 @@ public static class SvarEfterIndmelding
                     .Select(f => (Farve?)f).FirstOrDefault() is { } major
                 && k.BilligsteBud(major) is { Trin: 1 } bud
                 && k.Forslag(bud,
-                    $"{hp} point og {h.Længde(major)} {major.Navn()}. Ny farve på 1-trinnet viser {Grænser.IndmeldingNyFarveEtTrin} og er krav en runde.") is { } nyMajor)
+                    $"{hp} HP og {h.Længde(major)} {major.Navn()}. Ny farve på 1-trinnet viser {Grænser.IndmeldingNyFarveEtTrin} og er krav en runde.") is { } nyMajor)
             {
                 return nyMajor;
             }
         }
 
-        // 5. Ny farve på 2-trinnet: femfarve og 10+.
-        if (Grænser.IndmeldingNyFarveToTrin.Rummer(hp))
+        // 5. Ny farve billigst på 2- eller 3-trinnet med femfarve. Den sidste umeldte
+        // major kræver mere, og en svag hånd viser hellere en major end en minor.
+        foreach (var farve in h.FarverMedMindst(5))
         {
-            foreach (var farve in h.FarverMedMindst(5))
+            if (farve == min || farve == deresFarve || k.BilligsteBud(farve) is not { Trin: 2 or 3 } billig)
             {
-                if (farve != min && farve != deresFarve && k.BilligsteBud(farve) is { Trin: 2 } toTrin
-                    && k.Forslag(toTrin,
-                        $"{hp} point og {h.Længde(farve)} {farve.Navn()}. Ny farve på 2-trinnet viser {Grænser.IndmeldingNyFarveToTrin} og mindst fem kort.") is { } nyFarve)
-                {
-                    return nyFarve;
-                }
+                continue;
+            }
+
+            var krav = billig.Trin == 3 ? Grænser.IndmeldingNyFarveTreTrin
+                : farve.ErMajor() && umeldte.Count == 1 ? Grænser.IndmeldingSidsteMajor
+                : Grænser.IndmeldingNyFarveToTrin;
+            bool majorFørst = farve.ErMinor() && hp < Grænser.IndmeldingSidsteMajor.Min
+                && umeldte.Any(f => h.Længde(f) >= 4);
+
+            if (krav.Rummer(hp) && !majorFørst
+                && k.Forslag(billig,
+                    $"{hp} HP og {h.Længde(farve)} {farve.Navn()}. Ny farve på {billig.Trin}-trinnet viser {krav} og mindst fem kort.") is { } nyFarve)
+            {
+                return nyFarve;
             }
         }
 
@@ -92,7 +101,7 @@ public static class SvarEfterIndmelding
             foreach (var major in umeldte.Where(f => h.Længde(f) >= 4).OrderByDescending(h.Længde))
             {
                 if (k.BilligsteBud(major) is { Trin: 1 } bud
-                    && k.Forslag(bud, $"{hp} point og {h.Længde(major)} {major.Navn()}. Ny farve på 1-trinnet er krav en runde.") is { } nyMajor)
+                    && k.Forslag(bud, $"{hp} HP og {h.Længde(major)} {major.Navn()}. Ny farve på 1-trinnet er krav en runde.") is { } nyMajor)
                 {
                     return nyMajor;
                 }
@@ -103,19 +112,19 @@ public static class SvarEfterIndmelding
         if (h.HarHold(deresFarve))
         {
             if (Grænser.IndmeldingTreUt.Rummer(hp) && k.Forslag(3, Farve.UT,
-                $"{hp} point og hold i {deresFarve.Navn()}. 3UT viser {Grænser.IndmeldingTreUt}.") is { } treUt)
+                $"{hp} HP og hold i {deresFarve.Navn()}. 3UT viser {Grænser.IndmeldingTreUt} HP.") is { } treUt)
             {
                 return treUt;
             }
 
             if (Grænser.IndmeldingToUt.Rummer(hp) && k.Forslag(2, Farve.UT,
-                $"{hp} point og hold i {deresFarve.Navn()}. 2UT viser {Grænser.IndmeldingToUt}.") is { } toUt)
+                $"{hp} HP og hold i {deresFarve.Navn()}. 2UT viser {Grænser.IndmeldingToUt} HP.") is { } toUt)
             {
                 return toUt;
             }
 
             if (Grænser.IndmeldingEtUt.Rummer(hp) && k.Forslag(1, Farve.UT,
-                $"{hp} point og hold i {deresFarve.Navn()}. 1UT viser {Grænser.IndmeldingEtUt}.") is { } etUt)
+                $"{hp} HP og hold i {deresFarve.Navn()}. 1UT viser {Grænser.IndmeldingEtUt} HP.") is { } etUt)
             {
                 return etUt;
             }
@@ -125,12 +134,12 @@ public static class SvarEfterIndmelding
         // dobling bedre end pas. Den viser styrke, og næste melding afklarer.
         if (Grænser.NegativDoblingOpsamling.Rummer(hp) && deres.Trin <= 2
             && k.Forslag(Melding.Kontra,
-                $"{hp} point uden fit, egen farve eller hold. Negativ dobling som opsamling viser {Grænser.NegativDoblingOpsamling}; næste melding afklarer.") is { } opsamling)
+                $"{hp} HP uden fit, egen farve eller hold. Negativ dobling som opsamling viser {Grænser.NegativDoblingOpsamling}; næste melding afklarer.") is { } opsamling)
         {
             return opsamling;
         }
 
-        return k.Pas($"{hp} point, og hånden passer ikke til nogen melding over modpartens {deres.Tekst}.");
+        return k.Pas($"{hp} HP, og hånden passer ikke til nogen melding over modpartens {deres.Tekst}.");
     }
 
     /// <summary>
@@ -168,7 +177,7 @@ public static class SvarEfterIndmelding
         foreach (var major in kandidater.Where(f => h.Længde(f) >= 3))
         {
             if (k.Forslag(4, major,
-                $"{hp} point og {h.Længde(major)} {major.Navn()} efter min negative dobling. Meld udgangen.") is { } fit)
+                $"{hp} HP og {h.Længde(major)} {major.Navn()} efter min negative dobling. Meld udgangen.") is { } fit)
             {
                 return fit;
             }
@@ -177,14 +186,14 @@ public static class SvarEfterIndmelding
         if (k.ModpartensSidsteBud is { } deres && deres.Farve.ErKulør())
         {
             if (h.HarHold(deres.Farve) && k.Forslag(3, Farve.UT,
-                $"{hp} point og hold i {deres.Farve.Navn()} efter min negative dobling. 3UT er udgangen.") is { } treUt)
+                $"{hp} HP og hold i {deres.Farve.Navn()} efter min negative dobling. 3UT er udgangen.") is { } treUt)
             {
                 return treUt;
             }
 
             if (k.BilligsteBud(deres.Farve) is { Trin: <= 3 } cue
                 && k.Forslag(cue,
-                    $"{hp} point efter min negative dobling og intet fit eller hold. Cuebid i {deres.Farve.Navn()} er krav.") is { } cuebid)
+                    $"{hp} HP efter min negative dobling og intet fit eller hold. Cuebid i {deres.Farve.Navn()} er krav.") is { } cuebid)
             {
                 return cuebid;
             }
@@ -194,17 +203,17 @@ public static class SvarEfterIndmelding
         {
             if (k.BilligsteBud(farve) is { Trin: <= 4 } egen
                 && k.Forslag(egen,
-                    $"{hp} point og {h.Længde(farve)} {farve.Navn()} efter min negative dobling. Egen farve er krav.") is { } egenFarve)
+                    $"{hp} HP og {h.Længde(farve)} {farve.Navn()} efter min negative dobling. Egen farve er krav.") is { } egenFarve)
             {
                 return egenFarve;
             }
         }
 
-        return k.Forslag(3, Farve.UT, $"{hp} point efter min negative dobling. Meld udgangen i utrumf.");
+        return k.Forslag(3, Farve.UT, $"{hp} HP efter min negative dobling. Meld udgangen i utrumf.");
     }
 
     /// <summary>
-    /// Negativ dobling: 7+ efter indmelding på 1-trinnet og 8+ på 2-trinnet. Viser
+    /// Negativ dobling: 6 / 8 / 10 / 12 point efter indmelding på 1.-4. trinnet. Viser
     /// fire kort i den umeldte major (begge, hvis der er to), og er begge majors
     /// meldt, begge minorfarver.
     /// </summary>
@@ -212,7 +221,13 @@ public static class SvarEfterIndmelding
         Meldekontekst k, Farve min, Melding deres, int hp, IReadOnlyList<Farve> umeldte)
     {
         var h = k.Hånd;
-        var krav = deres.Trin == 1 ? Grænser.NegativDoblingEtTrin : Grænser.NegativDoblingToTrin;
+        var krav = deres.Trin switch
+        {
+            1 => Grænser.NegativDoblingEtTrin,
+            2 => Grænser.NegativDoblingToTrin,
+            3 => Grænser.NegativDoblingTreTrin,
+            _ => Grænser.NegativDoblingFireTrin,
+        };
 
         if (!krav.Rummer(hp))
         {
@@ -225,7 +240,7 @@ public static class SvarEfterIndmelding
             {
                 string farver = string.Join(" og ", umeldte.Select(f => f.Navn()));
                 return k.Forslag(Melding.Kontra,
-                    $"{hp} point og fire kort i {farver}. Negativ dobling efter {deres.Tekst} viser {krav} og de umeldte majorer.");
+                    $"{hp} HP og fire kort i {farver}. Negativ dobling efter {deres.Tekst} viser {krav} og de umeldte majorer.");
             }
 
             return null;
@@ -235,7 +250,7 @@ public static class SvarEfterIndmelding
         if (minorer.All(f => h.Længde(f) >= 4))
         {
             return k.Forslag(Melding.Kontra,
-                $"{hp} point og fire kort i begge minorfarver. Negativ dobling efter {deres.Tekst} viser {krav} og, når begge majors er meldt, begge minorer.");
+                $"{hp} HP og fire kort i begge minorfarver. Negativ dobling efter {deres.Tekst} viser {krav} og, når begge majors er meldt, begge minorer.");
         }
 
         return null;
@@ -269,19 +284,19 @@ public static class SvarEfterIndmelding
             }
 
             if (samlet >= Grænser.PlacérUdgang.Min + 3 && k.Forslag(udgang, makkers.Farve,
-                $"{samlet} point med fordeling og {h.Længde(makkers.Farve)} {makkers.Farve.Navn()} efter min negative dobling. Meld udgangen.") is { } tilUdgang)
+                $"{Pointtal.Af(samlet, h)} og {h.Længde(makkers.Farve)} {makkers.Farve.Navn()} efter min negative dobling. Meld udgangen.") is { } tilUdgang)
             {
                 return tilUdgang;
             }
 
             if (samlet >= Grænser.PlacérUdgang.Min && k.BilligsteBud(makkers.Farve) is { } billigst && billigst.Trin < udgang
                 && k.Forslag(billigst,
-                    $"{samlet} point med fordeling og fit i {makkers.Farve.Navn()}. Inviter til udgang.") is { } invit)
+                    $"{Pointtal.Af(samlet, h)} og fit i {makkers.Farve.Navn()}. Inviter til udgang.") is { } invit)
             {
                 return invit;
             }
         }
 
-        return k.Pas($"{hp} point. Den negative dobling er besvaret, og der er ikke mere at tilføje.");
+        return k.Pas($"{hp} HP. Den negative dobling er besvaret, og der er ikke mere at tilføje.");
     }
 }

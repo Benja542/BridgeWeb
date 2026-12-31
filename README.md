@@ -48,6 +48,8 @@ analysen:
   fejlkortene (*Se bedste spil herfra*). *Spil selv herfra* spiller videre fra
   stillingen på bordet. Under bordet står, hvor mange stik spilføreren får med
   hvert af de kort, den næste spiller kan lægge.
+- Computerens udspil følger altid udspilsreglerne, også i *Optimalt spil*. Et udspil,
+  der kun er bedre med alle kort synlige, nævnes i en note.
 - *Udspillet* forklares under bordet: hvad kortet normalt viser efter
   udspilsreglerne (top af sekvens, fjerdehøjeste, makkers farve …), og om
   udspilleren har fulgt dem. Under spillet ser forklaringen kun på udspillerens

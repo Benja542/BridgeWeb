@@ -54,7 +54,7 @@ public static class UtKonventioner
         int trin = Svartrin(grundtrin);
 
         return k.Forslag(trin, Farve.Klør,
-            $"{k.Hånd.Honnørpoint} point og fire {fire.Navn()}. {trin}♣ er Stayman og spørger efter makkers firkortsmajor.");
+            $"{k.Hånd.Honnørpoint} HP og fire {fire.Navn()}. {trin}♣ er Stayman og spørger efter makkers firkortsmajor.");
     }
 
     // ---- Åbneren ----------------------------------------------------------
@@ -77,23 +77,7 @@ public static class UtKonventioner
         return k.Forslag(trin, Farve.Ruder, "Ingen firkortsmajor. Ruder er det negative svar på Stayman.");
     }
 
-    /// <summary>
-    /// Accept af overføringen til <paramref name="mål"/>. Med toppen af åbningen
-    /// og fire kort i majoren springes der.
-    /// </summary>
-    public static Meldingsforslag? AcceptOverføring(Meldekontekst k, int grundtrin, Farve mål)
-    {
-        var h = k.Hånd;
-        int hp = h.Honnørpoint;
-        int trin = Svartrin(grundtrin);
-
-        if (hp >= Grænser.SpringAccept(grundtrin) && h.Længde(mål) >= 4
-            && k.Forslag(trin + 1, mål,
-                $"Overføringen accepteres med et spring: {hp} point i toppen af åbningen og {h.Længde(mål)} {mål.Navn()}.") is { } spring)
-        {
-            return spring;
-        }
-
-        return k.Forslag(trin, mål, $"Overføring accepteret — makker har mindst fem {mål.Navn()}.");
-    }
+    /// <summary>Accept af overføringen til <paramref name="mål"/>: åbner melder altid den viste farve.</summary>
+    public static Meldingsforslag? AcceptOverføring(Meldekontekst k, int grundtrin, Farve mål) =>
+        k.Forslag(Svartrin(grundtrin), mål, $"Overføring accepteret — makker har mindst fem {mål.Navn()}.");
 }

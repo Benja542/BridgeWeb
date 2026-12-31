@@ -15,7 +15,7 @@
                 <span class="stiktal__tal">@jeres</span>
             </p>
             <p class="stiktal__felt stiktal__felt--maal">
-                <span class="stiktal__tekst">Optimalt spil</span>
+                <span class="stiktal__tekst">Med åbne kort</span>
                 <span class="stiktal__tal">@(optimalt?.ToString() ?? (gennemspil.Fejl is null ? "…" : "?"))</span>
             </p>
         </div>
@@ -23,9 +23,9 @@
         @if (optimalt is { } mål)
         {
             <p class="svar @(jeres < mål ? "svar--ja" : "svar--nej")">
-                @(jeres < mål ? $"{mål - jeres} stik færre end optimalt."
-                    : jeres > mål ? $"{jeres - mål} stik mere end optimalt."
-                    : "Samme antal stik som optimalt.")
+                @(jeres < mål ? $"{mål - jeres} stik mere kunne hentes med åbne kort."
+                    : jeres > mål ? $"Flot: {jeres - mål} stik mere end med åbne kort."
+                    : "Flot: lige så mange stik som med åbne kort.")
             </p>
         }
     </section>

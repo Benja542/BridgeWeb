@@ -70,32 +70,32 @@ public static class Genmelding
         if (svar == Slem.Esspørgsmål)
         {
             if (hp >= (grundtrin == 1 ? Grænser.EtUt.Max : Grænser.ToUt.Max)
-                && k.Forslag(6, Farve.UT, $"{hp} point er toppen af åbningen. Meld lilleslem.") is { } slem)
+                && k.Forslag(6, Farve.UT, $"{hp} HP er toppen af åbningen. Meld lilleslem.") is { } slem)
             {
                 return slem;
             }
 
-            return k.Pas($"{hp} point er ikke toppen. 4UT bliver stående.");
+            return k.Pas($"{hp} HP er ikke toppen. 4UT bliver stående.");
         }
 
         // Invitationer i utrumf.
         if (grundtrin == 1 && svar == Melding.Bud(2, Farve.UT))
         {
             if (hp >= Grænser.TagUtInvitation(grundtrin) && k.Forslag(grundtrin + 2, Farve.UT,
-                $"{hp} point er toppen af åbningen. Tag imod invitationen.") is { } tag)
+                $"{hp} HP er toppen af åbningen. Tag imod invitationen.") is { } tag)
             {
                 return tag;
             }
 
-            return k.Pas($"{hp} point er bunden af åbningen. Afslå invitationen.");
+            return k.Pas($"{hp} HP er bunden af åbningen. Afslå invitationen.");
         }
 
         if (svar.Farve == Farve.UT && svar.Trin >= grundtrin + 2)
         {
-            return k.Pas($"Makker har placeret kontrakten. Med {hp} point er der ikke mere at sige.");
+            return k.Pas($"Makker har placeret kontrakten. Med {hp} HP er der ikke mere at sige.");
         }
 
-        return k.Pas($"Makker har beskrevet hånden, og {hp} point ændrer det ikke.");
+        return k.Pas($"Makker har beskrevet hånden, og {hp} HP ændrer det ikke.");
     }
 
     // ---- Efter 2♣ -------------------------------------------------------
@@ -119,29 +119,29 @@ public static class Genmelding
             // Efter 2♦ er 2UT 22-24 og 3UT 25-27; efter et positivt svar er
             // UT-meldingerne naturlige med samme styrke.
             if (hp >= Grænser.ToKlørTreUt.Min && k.Forslag(3, Farve.UT,
-                $"{hp} point og jævn fordeling. 3UT viser {Grænser.ToKlørTreUt}.") is { } treUt)
+                $"{hp} HP og jævn fordeling. 3UT viser {Grænser.ToKlørTreUt} HP.") is { } treUt)
             {
                 return treUt;
             }
 
-            if (k.Forslag(2, Farve.UT, $"{hp} point og jævn fordeling. 2UT efter 2♣ viser {Grænser.ToKlørToUt}.") is { } toUt)
+            if (k.Forslag(2, Farve.UT, $"{hp} HP og jævn fordeling. 2UT efter 2♣ viser {Grænser.ToKlørToUt}.") is { } toUt)
             {
                 return toUt;
             }
 
-            if (k.Forslag(3, Farve.UT, $"{hp} point og jævn fordeling. 3UT er udgangen.") is { } udgang)
+            if (k.Forslag(3, Farve.UT, $"{hp} HP og jævn fordeling. 3UT er udgangen.") is { } udgang)
             {
                 return udgang;
             }
         }
 
         var lang = h.LængsteFarve;
-        if (k.Forslag(2, lang, $"{hp} point og {h.Længde(lang)} {lang.Navn()}. Vis farven.") is { } billigt)
+        if (k.Forslag(2, lang, $"{hp} HP og {h.Længde(lang)} {lang.Navn()}. Vis farven.") is { } billigt)
         {
             return billigt;
         }
 
-        if (k.BilligsteBud(lang) is { } bud && k.Forslag(bud, $"{hp} point og {h.Længde(lang)} {lang.Navn()}.") is { } højere)
+        if (k.BilligsteBud(lang) is { } bud && k.Forslag(bud, $"{hp} HP og {h.Længde(lang)} {lang.Navn()}.") is { } højere)
         {
             return højere;
         }
@@ -174,19 +174,19 @@ public static class Genmelding
 
             if (samletKonkurrence >= Grænser.FortsætTilUdgang)
             {
-                if (min.ErMinor() && k.TreUtFremForMinor(min, $"{samletKonkurrence} point med fordeling") is { } treUt)
+                if (min.ErMinor() && k.TreUtFremForMinor(min, $"{Pointtal.Af(samletKonkurrence, h)}") is { } treUt)
                 {
                     return treUt;
                 }
 
                 if (k.Forslag(min.Udgangstrin(), min,
-                    $"{samletKonkurrence} point med fordeling over for makkers spærrende spring i {min.Navn()}. Meld udgangen.") is { } udgang)
+                    $"{Pointtal.Af(samletKonkurrence, h)} over for makkers spærrende spring i {min.Navn()}. Meld udgangen.") is { } udgang)
                 {
                     return udgang;
                 }
             }
 
-            return k.Pas($"{samletKonkurrence} point med fordeling. Makkers spring i {min.Navn()} er spærrende — lad det stå.");
+            return k.Pas($"{Pointtal.Af(samletKonkurrence, h)}. Makkers spring i {min.Navn()} er spærrende — lad det stå.");
         }
 
         if (svar.Farve == min)
@@ -210,45 +210,49 @@ public static class Genmelding
             var styrke = Grænser.GenmeldingsstyrkeFor(samlet);
 
             if (styrke == Genmeldingsstyrke.Stærk && k.Forslag(udgang, svar.Farve,
-                $"{samlet} point med fordeling og {h.Længde(svar.Farve)} {svar.Farve.Navn()}. Meld udgangen.") is { } tilUdgang)
+                $"{Pointtal.Af(samlet, h)} og {h.Længde(svar.Farve)} {svar.Farve.Navn()}. Meld udgangen.") is { } tilUdgang)
             {
                 return tilUdgang;
             }
 
             if (styrke >= Genmeldingsstyrke.Mellem && k.Forslag(svar.Trin + 2, svar.Farve,
-                $"{samlet} point med fordeling og {h.Længde(svar.Farve)} {svar.Farve.Navn()}. Springhævning inviterer til udgang.") is { } spring)
+                $"{Pointtal.Af(samlet, h)} og {h.Længde(svar.Farve)} {svar.Farve.Navn()}. Springhævning inviterer til udgang.") is { } spring)
             {
                 return spring;
             }
 
             if (k.Forslag(svar.Trin + 1, svar.Farve,
-                $"{h.Længde(svar.Farve)} {svar.Farve.Navn()} og {hp} point. En simpel hævning viser en minimumsåbning.") is { } simpel)
+                $"{h.Længde(svar.Farve)} {svar.Farve.Navn()} og {hp} HP. En simpel hævning viser en minimumsåbning.") is { } simpel)
             {
                 return simpel;
             }
         }
 
-        // Sekskortfarve genmeldes.
-        if (h.Længde(min) >= 6)
+        // 18-19 jævn springer i UT, også forbi en firkortsmajor.
+        if (Grænser.GenmeldingToUt.Rummer(hp) && h.ErJævn && k.BilligsteBud(Farve.UT) is { Trin: 1 }
+            && k.Forslag(2, Farve.UT, $"{hp} HP og jævn hånd. 2UT viser {Grænser.GenmeldingToUt} HP: for stærk til 1UT, så makker behøver kun få point til udgang.") is { } spring18)
         {
-            if (hp >= Grænser.GenmeldingMellem.Min && k.BilligsteBud(min) is { } billigst && billigst.Trin < 7
-                && k.Forslag(billigst.Trin + 1, min,
-                    $"{h.Længde(min)} {min.Navn()} og {hp} point. Springgenmelding viser en god åbning.") is { } spring)
-            {
-                return spring;
-            }
-
-            if (k.BilligsteBud(min) is { } bud
-                && k.Forslag(bud, $"{h.Længde(min)} {min.Navn()} og {hp} point. Genmeld farven.") is { } genmeld)
-            {
-                return genmeld;
-            }
+            return spring18;
         }
 
-        // En anden firfarve kan vises, hvis den kan nås billigt.
+        // En anden firfarve går forud for at genmelde sin egen.
         foreach (var anden in h.FarverMedMindst(4))
         {
             if (anden == min || anden == svar.Farve)
+            {
+                continue;
+            }
+
+            // Spring i ny farve: 19+ og udgangskrav.
+            if (hp >= Grænser.GenmeldingStærk.Min && k.BilligsteBud(anden) is { } billig && billig.Trin < anden.Udgangstrin() - 1
+                && k.Forslag(billig.Trin + 1, anden,
+                    $"{hp} HP og {h.Længde(anden)} {anden.Navn()}. Spring i ny farve er udgangskrav.") is { } springskift)
+            {
+                return springskift;
+            }
+
+            // Ny farve på et nyt trin lover fem kort i den først meldte farve.
+            if (k.BilligsteBud(anden) is { } nytTrin && nytTrin.Trin > svar.Trin && h.Længde(min) < 5)
             {
                 continue;
             }
@@ -264,26 +268,56 @@ public static class Genmelding
 
             if (k.BilligsteBud(anden) is { } bud && k.Forslag(bud,
                 reversering
-                    ? $"{hp} point og {h.Længde(anden)} {anden.Navn()}. Reversering viser en ekstra god åbning."
+                    ? $"{hp} HP og {h.Længde(anden)} {anden.Navn()}. Reversering viser en ekstra god åbning."
                     : $"{h.Længde(anden)} {anden.Navn()} ved siden af {min.Navn()}. Vis den anden farve.") is { } nyFarve)
             {
                 return nyFarve;
             }
         }
 
+        // Sekskortfarve genmeldes: enkelt spring med 16-18, dobbelt spring med 19+.
+        if (h.Længde(min) >= 6 && k.BilligsteBud(min) is { } billigst)
+        {
+            string har = $"{h.Længde(min)} {min.Navn()} og {hp} HP";
+
+            if (hp >= Grænser.GenmeldingStærk.Min && min.ErMinor()
+                && Farver.Kulører.Where(f => f != min && f != svar.Farve).All(h.HarHold)
+                && k.Forslag(3, Farve.UT, $"{har} med hold i de umeldte farver. 3UT er udgangen.") is { } treUt)
+            {
+                return treUt;
+            }
+
+            if (hp >= Grænser.GenmeldingStærk.Min && min.ErMajor() && billigst.Trin + 2 <= min.Udgangstrin()
+                && k.Forslag(billigst.Trin + 2, min, $"{har}. Dobbelt spring viser {Grænser.GenmeldingStærk}.") is { } dobbelt)
+            {
+                return dobbelt;
+            }
+
+            if (hp >= Grænser.GenmeldingMellem.Min && billigst.Trin < 7
+                && k.Forslag(billigst.Trin + 1, min, $"{har}. Springgenmelding viser en god åbning.") is { } spring)
+            {
+                return spring;
+            }
+
+            if (k.Forslag(billigst, $"{har}. Genmeld farven.") is { } genmeld)
+            {
+                return genmeld;
+            }
+        }
+
         // Ellers utrumf i den styrke hånden har.
-        if (hp >= Grænser.GenmeldingToUt.Min && k.Forslag(2, Farve.UT, $"{hp} point og jævn hånd. 2UT viser {Grænser.GenmeldingToUt}.") is { } toUt)
+        if (hp >= Grænser.GenmeldingToUt.Min && k.Forslag(2, Farve.UT, $"{hp} HP og jævn hånd. 2UT viser {Grænser.GenmeldingToUt} HP.") is { } toUt)
         {
             return toUt;
         }
 
         if (k.BilligsteBud(Farve.UT) is { } utBud && utBud.Trin <= 2
-            && k.Forslag(utBud, $"{hp} point og ingen bedre beskrivelse. {utBud} viser en minimumsåbning.") is { } ut)
+            && k.Forslag(utBud, $"{hp} HP og ingen bedre beskrivelse. {utBud} viser en minimumsåbning.") is { } ut)
         {
             return ut;
         }
 
-        return k.Pas($"{hp} point og alt er fortalt.");
+        return k.Pas($"{hp} HP og alt er fortalt.");
     }
 
     /// <summary>
@@ -315,13 +349,13 @@ public static class Genmelding
         }
 
         if (hp >= Grænser.StenbergStærk && k.Forslag(3, trumf,
-            $"{hp} point og ingen kortfarve. 3{trumf.Symbol()} viser en åbning i den gode ende.") is { } stærk)
+            $"{hp} HP og ingen kortfarve. 3{trumf.Symbol()} viser en åbning i den gode ende.") is { } stærk)
         {
             return stærk;
         }
 
         if (k.Forslag(4, trumf,
-            $"{hp} point og ingen kortfarve. 4{trumf.Symbol()} viser en minimumsåbning.") is { } minimum)
+            $"{hp} HP og ingen kortfarve. 4{trumf.Symbol()} viser en minimumsåbning.") is { } minimum)
         {
             return minimum;
         }
@@ -351,7 +385,7 @@ public static class Genmelding
 
         // Elleve stik i en minor er sværere end ni i utrumf.
         if (min.ErMinor() && samlet >= Grænser.MinorTilTreUt
-            && k.TreUtFremForMinor(min, $"{samlet} point med fordeling") is { } treUt)
+            && k.TreUtFremForMinor(min, $"{Pointtal.Af(samlet, k.Hånd)}") is { } treUt)
         {
             return treUt;
         }
@@ -360,32 +394,32 @@ public static class Genmelding
         if (invitation)
         {
             if (samlet >= Grænser.TagInvitation && k.Forslag(udgang, min,
-                $"{samlet} point med fordeling over for en invitation. Meld udgangen.") is { } tag)
+                $"{Pointtal.Af(samlet, k.Hånd)} over for en invitation. Meld udgangen.") is { } tag)
             {
                 return tag;
             }
 
-            return k.Pas($"Kun {samlet} point med fordeling. Afslå invitationen.");
+            return k.Pas($"Kun {Pointtal.Af(samlet, k.Hånd)}. Afslå invitationen.");
         }
 
         // Simpel hævning: makker har 6-9.
         var styrke = Grænser.GenmeldingsstyrkeFor(samlet);
 
         if (styrke == Genmeldingsstyrke.Stærk && k.Forslag(udgang, min,
-            $"{samlet} point med fordeling. Selv over for en simpel hævning er der udgang.") is { } udgangsbud)
+            $"{Pointtal.Af(samlet, k.Hånd)}. Selv over for en simpel hævning er der udgang.") is { } udgangsbud)
         {
             return udgangsbud;
         }
 
         if (styrke >= Genmeldingsstyrke.Mellem && k.Forslag(svar.Trin + 1, min,
             svar.Trin + 1 >= udgang
-                ? $"{samlet} point med fordeling er ekstra styrke. Meld udgangen."
-                : $"{samlet} point med fordeling. Inviter til udgang.") is { } invit)
+                ? $"{Pointtal.Af(samlet, k.Hånd)} er ekstra styrke. Meld udgangen."
+                : $"{Pointtal.Af(samlet, k.Hånd)}. Inviter til udgang.") is { } invit)
         {
             return invit;
         }
 
-        return k.Pas($"{samlet} point med fordeling over for makkers {Grænser.SvarSvag}. Der er ikke udgang.");
+        return k.Pas($"{Pointtal.Af(samlet, k.Hånd)} over for makkers {Grænser.SvarSvag}. Der er ikke udgang.");
     }
 
     private static Meldingsforslag EfterUtSvar(Meldekontekst k, Farve min, Melding svar, int hp)
@@ -399,16 +433,16 @@ public static class Genmelding
 
         if (svar.Trin == 2)
         {
-            if (hp >= Grænser.TagInvitation && k.Forslag(3, Farve.UT, $"{hp} point over for en invitation. Meld udgangen.") is { } udgang)
+            if (hp >= Grænser.TagInvitation && k.Forslag(3, Farve.UT, $"{hp} HP over for en invitation. Meld udgangen.") is { } udgang)
             {
                 return udgang;
             }
 
-            return k.Pas($"{hp} point er ikke nok til at tage imod invitationen.");
+            return k.Pas($"{hp} HP er ikke nok til at tage imod invitationen.");
         }
 
         // Makker svarede 1UT med 6-9.
-        if (hp >= Grænser.GenmeldingToUt.Min && k.Forslag(2, Farve.UT, $"{hp} point og jævn hånd. 2UT viser {Grænser.GenmeldingToUt} og inviterer.") is { } toUt)
+        if (hp >= Grænser.GenmeldingToUt.Min && k.Forslag(2, Farve.UT, $"{hp} HP og jævn hånd. 2UT viser {Grænser.GenmeldingToUt} HP og inviterer.") is { } toUt)
         {
             return toUt;
         }
@@ -416,7 +450,7 @@ public static class Genmelding
         if (h.Længde(min) >= 6)
         {
             if (hp >= Grænser.GenmeldingMellem.Min && k.Forslag(3, min,
-                $"{h.Længde(min)} {min.Navn()} og {hp} point. Springgenmelding inviterer.") is { } spring)
+                $"{h.Længde(min)} {min.Navn()} og {hp} HP. Springgenmelding inviterer.") is { } spring)
             {
                 return spring;
             }
@@ -441,6 +475,6 @@ public static class Genmelding
             }
         }
 
-        return k.Pas($"{hp} point og en jævn hånd. 1UT er et fint sted at stoppe.");
+        return k.Pas($"{hp} HP og en jævn hånd. 1UT er et fint sted at stoppe.");
     }
 }

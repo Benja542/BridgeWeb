@@ -50,12 +50,12 @@ public static class Svarersgenmelding
         {
             if (hp >= Grænser.CuebidUdgang
                 && k.Forslag(åbning.Farve.Udgangstrin(), åbning.Farve,
-                    $"{hp} point efter mit cuebid og makkers minimum i {åbning.Farve.Navn()}. Meld udgangen.") is { } cueUdgang)
+                    $"{hp} HP efter mit cuebid og makkers minimum i {åbning.Farve.Navn()}. Meld udgangen.") is { } cueUdgang)
             {
                 return cueUdgang;
             }
 
-            return k.Pas($"{hp} point efter mit cuebid. Makker har et minimum, og det rækker ikke til udgang.");
+            return k.Pas($"{hp} HP efter mit cuebid. Makker har et minimum, og det rækker ikke til udgang.");
         }
 
         return Fordel(k, åbning, mitSvar, genmelding);
@@ -78,8 +78,8 @@ public static class Svarersgenmelding
         var z = genmelding.Farve;
 
         string grundlag = trumf is { } t
-            ? $"{mine} point med fordeling og fit i {t.Navn()}, og makker har vist mindst {makkersMindst}"
-            : $"{mine} point, og makker har vist mindst {makkersMindst}";
+            ? $"{Pointtal.Af(mine, h)} og fit i {t.Navn()}, og makker har vist mindst {makkersMindst}"
+            : $"{Pointtal.Af(mine, h)}, og makker har vist mindst {makkersMindst}";
 
         // Egen sekskortmajor er trumf, også uden fit.
         Farve? major = trumf is { } tm && tm.ErMajor() ? tm
@@ -136,8 +136,9 @@ public static class Svarersgenmelding
             }
         }
 
-        // Invitation: 23-24 tilsammen.
-        if (samlet >= Grænser.PointTilUdgang - 2)
+        // Invitation: 23-24 tilsammen, eller 10-12 over for en minimumsåbning.
+        if (samlet >= Grænser.PointTilUdgang - 2
+            || (makkersMindst == Grænser.Åbning.Min && Grænser.SvarInviterende.Rummer(hp)))
         {
             if (major is { } m && k.BilligsteBud(m) is { } billigst && billigst.Trin < 4
                 && k.Forslag(Math.Max(billigst.Trin, 3), m, $"{grundlag} — {samlet} tilsammen. Inviter til udgang.") is { } invit)
@@ -173,7 +174,7 @@ public static class Svarersgenmelding
 
         // Minimum: find den bedste delkontrakt.
         if (z != y && y.ErKulør() && h.Længde(y) >= 6 && k.BilligsteBud(y) is { Trin: <= 2 } seks
-            && k.Forslag(seks, $"{hp} point og {h.Længde(y)} {y.Navn()}. Afslut i egen farve.") is { } afslut)
+            && k.Forslag(seks, $"{hp} HP og {h.Længde(y)} {y.Navn()}. Afslut i egen farve.") is { } afslut)
         {
             return afslut;
         }
@@ -187,14 +188,14 @@ public static class Svarersgenmelding
                 : (Farve.UT, "intet bedre");
 
             if (farve == Farve.UT && k.BilligsteBud(Farve.UT) is { Trin: <= 2 } ut
-                && k.Forslag(ut, $"{hp} point. Makkers reversering er krav; 2UT er det svage svar.") is { } toUt)
+                && k.Forslag(ut, $"{hp} HP. Makkers reversering er krav; 2UT er det svage svar.") is { } toUt)
             {
                 return toUt;
             }
 
             var valg = farve == Farve.UT ? x : farve;
             if (k.BilligsteBud(valg) is { Trin: <= 4 } bud
-                && k.Forslag(bud, $"{hp} point. Makkers reversering er krav: {hvorfor}.") is { } svar)
+                && k.Forslag(bud, $"{hp} HP. Makkers reversering er krav: {hvorfor}.") is { } svar)
             {
                 return svar;
             }
@@ -205,22 +206,30 @@ public static class Svarersgenmelding
             // Præference: tilbage til åbningsfarven, når den er mindst lige så lang som den nye.
             if (h.Længde(z) < 4 && h.Længde(x) >= 2 && h.Længde(x) >= h.Længde(z)
                 && k.BilligsteBud(x) is { Trin: 2 } tilbage
-                && k.Forslag(tilbage, $"{hp} point. Præference for makkers første farve, {x.Navn()}.") is { } præ)
+                && k.Forslag(tilbage, $"{hp} HP. Præference for makkers første farve, {x.Navn()}.") is { } præ)
             {
                 return præ;
             }
 
             if (y.ErKulør() && h.Længde(y) >= 5 && h.Længde(z) < 3 && h.Længde(x) < 2
                 && k.BilligsteBud(y) is { Trin: <= 2 } igen
-                && k.Forslag(igen, $"{hp} point og {h.Længde(y)} {y.Navn()}. Bedre end makkers farver.") is { } egen)
+                && k.Forslag(igen, $"{hp} HP og {h.Længde(y)} {y.Navn()}. Bedre end makkers farver.") is { } egen)
             {
                 return egen;
             }
         }
 
+        // 1UT er det svage svar med hold i den fjerde farve.
+        if (z.ErKulør() && z != x && z != y && h.Længde(z) < 4 && k.BilligsteBud(Farve.UT) is { Trin: 1 } etUt
+            && Grænser.SvarSvag.Rummer(hp) && Farver.Kulører.Where(f => f != x && f != y && f != z).All(h.HarHold)
+            && k.Forslag(etUt, $"{hp} HP og hold i den fjerde farve. 1UT viser {Grænser.SvarSvag} HP.") is { } svagUt)
+        {
+            return svagUt;
+        }
+
         // Med fem i majoren over makkers 1UT spilles hellere i farven.
         if (genmelding == Melding.Bud(1, Farve.UT) && y.ErMajor() && h.Længde(y) >= 5
-            && k.Forslag(2, y, $"{hp} point og {h.Længde(y)} {y.Navn()}. Spil i farven.") is { } fem)
+            && k.Forslag(2, y, $"{hp} HP og {h.Længde(y)} {y.Navn()}. Spil i farven.") is { } fem)
         {
             return fem;
         }
@@ -257,7 +266,7 @@ public static class Svarersgenmelding
             // Med femfarve major og fire i den anden vises den anden også.
             if (hp >= Grænser.PlacérInvitation.Min && mål == Farve.Hjerter && h.Længde(Farve.Spar) >= 4
                 && k.Forslag(svartrin, Farve.Spar,
-                    $"{hp} point, {h.Længde(mål)} hjerter og {h.Længde(Farve.Spar)} spar. Vis den anden major også.") is { } anden)
+                    $"{hp} HP, {h.Længde(mål)} hjerter og {h.Længde(Farve.Spar)} spar. Vis den anden major også.") is { } anden)
             {
                 return anden;
             }
@@ -267,7 +276,7 @@ public static class Svarersgenmelding
             if (h.Længde(mål) >= 6)
             {
                 if (hp + h.Fordelingspoint + makkersMindst >= Grænser.PointTilSlem
-                    && k.Forslag(6, mål, $"{hp} point og {h.Længde(mål)} {mål.Navn()}. Meld lilleslem.") is { } farveslem)
+                    && k.Forslag(6, mål, $"{hp} HP og {h.Længde(mål)} {mål.Navn()}. Meld lilleslem.") is { } farveslem)
                 {
                     return farveslem;
                 }
@@ -276,7 +285,7 @@ public static class Svarersgenmelding
             }
 
             if (hp + makkersMindst >= Grænser.PointTilSlem
-                && k.Forslag(6, Farve.UT, $"{hp} point over for mindst {makkersMindst} er slemstyrke.") is { } utSlem)
+                && k.Forslag(6, Farve.UT, $"{hp} HP over for mindst {makkersMindst} er slemstyrke.") is { } utSlem)
             {
                 return utSlem;
             }
@@ -284,7 +293,7 @@ public static class Svarersgenmelding
             // Har makker sprunget til udgang i majoren, er 4UT ikke længere kvantitativt.
             if (hp + makkersMindst >= Grænser.PointTilSlem - 2 && makkers.Trin < mål.Udgangstrin()
                 && k.Forslag(Slem.Esspørgsmål,
-                    $"{hp} point. 4UT efter overføringen er kvantitativt: meld slem med toppen.") is { } kvant)
+                    $"{hp} HP. 4UT efter overføringen er kvantitativt: meld slem med toppen.") is { } kvant)
             {
                 return kvant;
             }
@@ -297,7 +306,7 @@ public static class Svarersgenmelding
 
     /// <summary>
     /// Efter 2♣ er der udgangskrav. Kun 2♣–2♦–2UT (22-24 jævn) må passes, og kun
-    /// med 0-2 point; ellers går det mod udgangen med 3UT eller 4 i major med fit.
+    /// med 0-2 HP; ellers går det mod udgangen med 3UT eller 4 i major med fit.
     /// </summary>
     private static Meldingsforslag EfterKravåbning(Meldekontekst k, Melding mitSvar, Melding genmelding)
     {
@@ -313,18 +322,18 @@ public static class Svarersgenmelding
         {
             if (Grænser.ToKlørSvarerPas.Rummer(hp))
             {
-                return k.Pas($"Kun {hp} point. 2♣–2♦–2UT viser {Grænser.ToKlørToUt} jævn, og med {Grænser.ToKlørSvarerPas} point må jeg passe.");
+                return k.Pas($"Kun {hp} HP. 2♣–2♦–2UT viser {Grænser.ToKlørToUt} HP jævn, og med {Grænser.ToKlørSvarerPas} HP må jeg passe.");
             }
 
             var lang = h.LangMajorHøjestFørst(6);
             if (lang is { } major && k.Forslag(4, major,
-                $"{hp} point og {h.Længde(major)} {major.Navn()}. Over {Grænser.ToKlørToUt} jævn er der udgang i majoren.") is { } seksfarve)
+                $"{hp} HP og {h.Længde(major)} {major.Navn()}. Over {Grænser.ToKlørToUt} jævn er der udgang i majoren.") is { } seksfarve)
             {
                 return seksfarve;
             }
 
             if (k.Forslag(3, Farve.UT,
-                $"{hp} point over for {Grænser.ToKlørToUt} jævn. Der er udgang — 3UT.") is { } treUt)
+                $"{hp} HP over for {Grænser.ToKlørToUt} jævn. Der er udgang — 3UT.") is { } treUt)
             {
                 return treUt;
             }
@@ -339,18 +348,18 @@ public static class Svarersgenmelding
     {
         int udgang = trumf.Udgangstrin();
 
-        if (RækkerTilUdgang(hp, grundtrin) && k.Forslag(udgang, trumf, $"{hp} point, og {grundlag}. Meld udgangen.") is { } spil)
+        if (RækkerTilUdgang(hp, grundtrin) && k.Forslag(udgang, trumf, $"{hp} HP, og {grundlag}. Meld udgangen.") is { } spil)
         {
             return spil;
         }
 
         if (grundtrin == 1 && Grænser.PlacérInvitation.Rummer(hp) && k.BilligsteBud(trumf) is { } billigst && billigst.Trin < udgang
-            && k.Forslag(billigst, $"{hp} point, og {grundlag}. Det inviterer til udgang.") is { } invit)
+            && k.Forslag(billigst, $"{hp} HP, og {grundlag}. Det inviterer til udgang.") is { } invit)
         {
             return invit;
         }
 
-        return k.Pas($"Kun {hp} point, og {grundlag}. Bliv stående.");
+        return k.Pas($"Kun {hp} HP, og {grundlag}. Bliv stående.");
     }
 
     private static bool RækkerTilUdgang(int hp, int grundtrin) =>
@@ -358,17 +367,17 @@ public static class Svarersgenmelding
 
     private static Meldingsforslag PlacérIUtrumf(Meldekontekst k, int hp, int grundtrin, string grundlag)
     {
-        if (RækkerTilUdgang(hp, grundtrin) && k.Forslag(3, Farve.UT, $"{hp} point, og {grundlag}. 3UT er udgangen.") is { } udgang)
+        if (RækkerTilUdgang(hp, grundtrin) && k.Forslag(3, Farve.UT, $"{hp} HP, og {grundlag}. 3UT er udgangen.") is { } udgang)
         {
             return udgang;
         }
 
-        if (grundtrin == 1 && Grænser.PlacérInvitation.Rummer(hp) && k.Forslag(2, Farve.UT, $"{hp} point, og {grundlag}. 2UT inviterer.") is { } invit)
+        if (grundtrin == 1 && Grænser.PlacérInvitation.Rummer(hp) && k.Forslag(2, Farve.UT, $"{hp} HP, og {grundlag}. 2UT inviterer.") is { } invit)
         {
             return invit;
         }
 
-        return k.Pas($"Kun {hp} point, og {grundlag}. Bliv stående.");
+        return k.Pas($"Kun {hp} HP, og {grundlag}. Bliv stående.");
     }
 
     /// <summary>
@@ -387,7 +396,7 @@ public static class Svarersgenmelding
 
         if ((stærk || kortfarve) && mine + makkersMindst >= Grænser.PointTilSlem)
         {
-            string grundlag = $"{mine} point med fordeling over for {(stærk ? "en åbning i den gode ende" : "en kortfarve")}";
+            string grundlag = $"{Pointtal.Af(mine, h)} over for {(stærk ? "en åbning i den gode ende" : "en kortfarve")}";
 
             if ((Slem.KanStandsePåFem(h, trumf)
                     ? k.Forslag(Slem.Esspørgsmål, $"{grundlag}. Spørg efter esser.")
@@ -404,7 +413,7 @@ public static class Svarersgenmelding
             return k.Pas("Makker har meldt udgangen. Lad den stå.");
         }
 
-        if (k.Forslag(udgang, trumf, $"{mine} point med fordeling og fit i {trumf.Navn()}. Meld udgangen.") is { } spil)
+        if (k.Forslag(udgang, trumf, $"{Pointtal.Af(mine, h)} og fit i {trumf.Navn()}. Meld udgangen.") is { } spil)
         {
             return spil;
         }
@@ -474,8 +483,16 @@ public static class Svarersgenmelding
             return genmelding.Farve;
         }
 
-        // Åbningsfarven kan stadig være vores, hvis jeg har nok i den.
-        if (åbning.Farve.ErKulør() && h.HarStøtte(åbning.Farve))
+        // Ny, lavere farve på et nyt trin lover fem i åbningsfarven, så tre er nok.
+        if (genmelding.Farve.ErKulør() && åbning.Farve.ErKulør() && genmelding.Farve != åbning.Farve
+            && genmelding.Farve < mitSvar.Farve && genmelding.Trin == mitSvar.Trin + 1
+            && h.Længde(åbning.Farve) >= 3)
+        {
+            return åbning.Farve;
+        }
+
+        // Åbningsfarven er kun vores med otte trumfer: 1♠ lover fem, de andre måske kun fire.
+        if (åbning.Farve.ErKulør() && h.Længde(åbning.Farve) >= (åbning.Farve == Farve.Spar ? 3 : 4))
         {
             return åbning.Farve;
         }

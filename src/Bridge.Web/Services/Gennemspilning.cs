@@ -14,6 +14,7 @@ public sealed class Gennemspilning(IDoubleDummy? dd)
     private Auktion? auktion;
     private Kort[] spillede = [];
     private Udspilsvalg jeresUdspil;
+    private string? udspilsnote;
     private readonly Dictionary<(bool Optimalt, int Fra, int Trin), IReadOnlyList<Kortstik>?> stikPrKort = [];
     private readonly HashSet<(bool, int, int)> regnerStik = [];
     private int generation;
@@ -115,7 +116,25 @@ public sealed class Gennemspilning(IDoubleDummy? dd)
         }
 
         var valg = Optimalt && Fra == 0 ? Udspilsvalg.Bedste : jeresUdspil;
-        return Udspilsforklaring.Forklar(new Spilforløb(givning, auktion), Kort[0], valg, serHånden: true);
+        var tekst = Udspilsforklaring.Forklar(new Spilforløb(givning, auktion), Kort[0], valg, serHånden: true);
+        return udspilsnote is null ? tekst : $"{tekst} {udspilsnote}";
+    }
+
+    private async Task RegnNoteAsync(Spilforløb før, int gen)
+    {
+        try
+        {
+            var note = Udspilsforklaring.Note(før, await dd!.LøsAsync(før));
+            if (gen == generation)
+            {
+                udspilsnote = note;
+                Ændret?.Invoke();
+            }
+        }
+        catch (JSException)
+        {
+            // Uden motor er der ingen note.
+        }
     }
 
     /// <param name="udspil">Hvem der valgte udspillet i jeres spil.</param>
@@ -133,6 +152,7 @@ public sealed class Gennemspilning(IDoubleDummy? dd)
         if (KanOptimalt)
         {
             _ = BeregnAsync(0);
+            _ = RegnNoteAsync(new Spilforløb(nyGivning, nyAuktion), generation);
         }
     }
 
@@ -145,6 +165,7 @@ public sealed class Gennemspilning(IDoubleDummy? dd)
         stikPrKort.Clear();
         regnerStik.Clear();
         generation++;
+        udspilsnote = null;
         givning = null;
         auktion = null;
         spillede = [];

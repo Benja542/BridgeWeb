@@ -45,28 +45,32 @@ public static class Procentanalyse
         var stik = lovlige.ToDictionary(k => k, _ => 0.0);
         int løst = 0;
 
-        foreach (var fordeling in SkjulteHænder.Træk(spil, zone, tilfældig, fordelinger, forsøg: 600, tid: tid ?? TimeSpan.FromSeconds(0.8)))
+        foreach (var hold in SkjulteHænder.Træk(spil, zone, tilfældig, fordelinger, forsøg: 600, tid: tid ?? TimeSpan.FromSeconds(0.8))
+            .Chunk(Simuleringsspiller.Samtidige))
         {
-            var værdier = await dd.LøsAsync(fordeling);
+            var svar = await Task.WhenAll(hold.Select(dd.LøsAsync));
             token.ThrowIfCancellationRequested();
 
-            foreach (var (kort, mine) in værdier)
+            foreach (var værdier in svar)
             {
-                if (!mål.ContainsKey(kort))
+                foreach (var (kort, mine) in værdier)
                 {
-                    continue;
+                    if (!mål.ContainsKey(kort))
+                    {
+                        continue;
+                    }
+
+                    int spilførers = spil.StikSpilfører + (spilfører ? mine : tilbage - mine);
+                    if (spilførers >= kontrakt.Krævet == spilfører)
+                    {
+                        mål[kort]++;
+                    }
+
+                    stik[kort] += mine;
                 }
 
-                int spilførers = spil.StikSpilfører + (spilfører ? mine : tilbage - mine);
-                if (spilførers >= kontrakt.Krævet == spilfører)
-                {
-                    mål[kort]++;
-                }
-
-                stik[kort] += mine;
+                løst++;
             }
-
-            løst++;
         }
 
         return løst == 0

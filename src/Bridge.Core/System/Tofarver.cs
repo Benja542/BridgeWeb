@@ -57,11 +57,11 @@ public static class Tofarver
 
         if (michaels)
         {
-            return k.Forslag(cue, $"{hp} point og fem-fem i {farver}. Tofarvemelding i modpartens farve (Michaels).");
+            return k.Forslag(cue, $"{hp} HP og fem-fem i {farver}. Tofarvemelding i modpartens farve (Michaels).");
         }
 
         return lange.All(Lovede(deres, ToUt).Contains)
-            ? k.Forslag(ToUt, $"{hp} point og fem-fem i {farver}. 2UT viser de to laveste umeldte farver.")
+            ? k.Forslag(ToUt, $"{hp} HP og fem-fem i {farver}. 2UT viser de to laveste umeldte farver.")
             : null;
     }
 
@@ -107,18 +107,18 @@ public static class Tofarver
         bool modpartenMeldte = k.Auktion.SidsteBud is { } top && top.Melding != tofarve;
 
         if (fit && bedst.ErMajor() && samlet >= 13
-            && k.Forslag(4, bedst, $"{samlet} point og fit i {bedst.Navn()}. Meld udgangen.") is { } udgang)
+            && k.Forslag(4, bedst, $"{Pointtal.Af(samlet, h)} og fit i {bedst.Navn()}. Meld udgangen.") is { } udgang)
         {
             return udgang;
         }
 
-        if (samlet >= 15 && h.HarHold(deres) && k.Forslag(3, Farve.UT, $"{hp} point og hold i {deres.Navn()}.") is { } treUt)
+        if (samlet >= 15 && h.HarHold(deres) && k.Forslag(3, Farve.UT, $"{hp} HP og hold i {deres.Navn()}.") is { } treUt)
         {
             return treUt;
         }
 
         if (fit && samlet >= 10 && k.BilligsteBud(bedst) is { } billigst && billigst.Trin < bedst.Udgangstrin()
-            && k.Forslag(billigst.Trin + 1, bedst, $"{samlet} point og fit i {bedst.Navn()}. Spring inviterer.") is { } invit)
+            && k.Forslag(billigst.Trin + 1, bedst, $"{Pointtal.Af(samlet, h)} og fit i {bedst.Navn()}. Spring inviterer.") is { } invit)
         {
             return invit;
         }
@@ -166,12 +166,12 @@ public static class Tofarver
         bool inviterede = makker.Trin >= 3 && k.Auktion.Poster.Any(p => p.Melding == makker);
 
         if ((h.SamledePoint >= 19 || (inviterede && hp >= 11))
-            && k.Forslag(makker.Farve.Udgangstrin(), makker.Farve, $"{hp} point med to lange farver. Meld udgangen.") is { } udgang)
+            && k.Forslag(makker.Farve.Udgangstrin(), makker.Farve, $"{hp} HP med to lange farver. Meld udgangen.") is { } udgang)
         {
             return udgang;
         }
 
-        return k.Pas($"{hp} point. Makker har valgt. Lad det stå.");
+        return k.Pas($"{hp} HP. Makker har valgt. Lad det stå.");
     }
 
     /// <summary>Svareren over for modpartens tofarvemelding.</summary>
@@ -195,25 +195,25 @@ public static class Tofarver
         {
             int samlet = h.SamledePoint;
 
-            if (samlet >= 13 && min.ErMajor() && k.Forslag(4, min, $"{samlet} point og støtte. Meld udgangen.") is { } udgang)
+            if (samlet >= 13 && min.ErMajor() && k.Forslag(4, min, $"{Pointtal.Af(samlet, h)} og støtte. Meld udgangen.") is { } udgang)
             {
                 return udgang;
             }
 
             if (samlet >= 6 && k.BilligsteBud(min) is { Trin: <= 3 } billigst
                 && k.Forslag(billigst.Trin + (samlet >= 10 && billigst.Trin < 3 ? 1 : 0), min,
-                    $"{samlet} point og støtte til {min.Navn()} over modpartens tofarvemelding.") is { } hæv)
+                    $"{Pointtal.Af(samlet, h)} og støtte til {min.Navn()} over modpartens tofarvemelding.") is { } hæv)
             {
                 return hæv;
             }
         }
 
         if (hp >= 10 && k.Forslag(Melding.Kontra,
-            $"{hp} point uden støtte. Dobling over tofarvemeldingen viser styrke.") is { } kontra)
+            $"{hp} HP uden støtte. Dobling over tofarvemeldingen viser styrke.") is { } kontra)
         {
             return kontra;
         }
 
-        return k.Pas($"{hp} point. Ikke nok til at melde over modpartens tofarvemelding.");
+        return k.Pas($"{hp} HP. Ikke nok til at melde over modpartens tofarvemelding.");
     }
 }

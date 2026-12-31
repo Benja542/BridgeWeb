@@ -377,7 +377,10 @@ public sealed class Kortspilsession
 
     private async Task<Kort> ComputerkortAsync(Spilforløb spil, CancellationToken token)
     {
-        if (dd is not null && robot is not null && spil.LovligeKort().Count > 1)
+        // Udspillet følger altid reglerne, så man kan lære dem af computeren.
+        bool udspil = spil.Afsluttede.Count == 0 && spil.AktueltStik.Count == 0;
+
+        if (!udspil && dd is not null && robot is not null && spil.LovligeKort().Count > 1)
         {
             try
             {

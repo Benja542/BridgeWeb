@@ -15,19 +15,19 @@ public static class Åbning
         if (Grænser.ToKlør.Rummer(hp))
         {
             return new Meldingsforslag(Melding.Bud(2, Farve.Klør),
-                $"{hp} point. 2♣ er kravmelding ({Grænser.ToKlør}) og siger intet om klør — makker skal melde igen.");
+                $"{hp} HP. 2♣ er kravmelding ({Grænser.ToKlør}) og siger intet om klør — makker skal melde igen.");
         }
 
         if (hånd.ErJævn && Grænser.ToUt.Rummer(hp))
         {
             return new Meldingsforslag(Melding.Bud(2, Farve.UT),
-                $"{hp} point og jævn fordeling ({hånd.Fordeling}). 2UT viser {Grænser.ToUt}.");
+                $"{hp} HP og jævn fordeling ({hånd.Fordeling}). 2UT viser {Grænser.ToUt} HP.");
         }
 
         if (hånd.ErJævn && Grænser.EtUt.Rummer(hp))
         {
             return new Meldingsforslag(Melding.Bud(1, Farve.UT),
-                $"{hp} point og jævn fordeling ({hånd.Fordeling}). 1UT viser {Grænser.EtUt}.");
+                $"{hp} HP og jævn fordeling ({hånd.Fordeling}). 1UT viser {Grænser.EtUt} HP.");
         }
 
         if (Grænser.Åbning.Rummer(hp) || (hp >= Grænser.ReglenOm20Mindst && hånd.OpfylderReglenOm20()))
@@ -45,7 +45,7 @@ public static class Åbning
                 .Select(f => (Farve?)f).FirstOrDefault() is { } godFarve)
         {
             return new Meldingsforslag(Melding.Bud(1, godFarve),
-                $"3. hånd med {hp} point ({Grænser.TredjeHåndLet}) og en god {hånd.Længde(godFarve)}-farve i {godFarve.Navn()}. Let åbning i 1 i farven.");
+                $"3. hånd med {hp} HP ({Grænser.TredjeHåndLet}) og en god {hånd.Længde(godFarve)}-farve i {godFarve.Navn()}. Let åbning i 1 i farven.");
         }
 
         if (Grænser.Spærring.Rummer(hp))
@@ -59,8 +59,8 @@ public static class Åbning
 
         return new Meldingsforslag(Melding.Pas,
             hp < Grænser.Åbning.Min
-                ? $"Kun {hp} point og ingen lang farve at spærre med. Pas."
-                : $"{hp} point, men ingen åbning der passer. Pas.");
+                ? $"Kun {hp} HP og ingen lang farve at spærre med. Pas."
+                : $"{hp} HP, men ingen åbning der passer. Pas.");
     }
 
     /// <summary>Pas efter regel 15, hvis jeg sidder i 4. hånd og point plus spar ikke rækker; ellers null.</summary>
@@ -70,15 +70,15 @@ public static class Åbning
 
         return k.Sæde == 4 && hp + spar < Grænser.Regel15Sum
             ? new Meldingsforslag(Melding.Pas,
-                $"4. hånd: {hp} point og {spar} spar giver {hp + spar}, og regel 15 kræver {Grænser.Regel15Sum}. Pas spillet ud.")
+                $"4. hånd: {hp} HP og {spar} spar giver {hp + spar}, og regel 15 kræver {Grænser.Regel15Sum}. Pas spillet ud.")
             : null;
     }
 
     private static Meldingsforslag Énåbning(Hånd hånd, int hp)
     {
         string styrke = Grænser.Åbning.Rummer(hp)
-            ? $"{hp} point"
-            : $"{hp} point, men reglen om 20 er opfyldt";
+            ? $"{hp} HP"
+            : $"{hp} HP, men reglen om 20 er opfyldt";
 
         // Spar først: 1♠ lover fem.
         if (hånd.Længde(Farve.Spar) >= 5)
@@ -109,7 +109,7 @@ public static class Åbning
         if (hånd.Længde(meget) >= 8)
         {
             return new Meldingsforslag(Melding.Bud(4, meget),
-                $"{hånd.Længde(meget)} {meget.Navn()} og kun {hp} point. Spær så højt som muligt.");
+                $"{hånd.Længde(meget)} {meget.Navn()} og kun {hp} HP. Spær så højt som muligt.");
         }
 
         var syv = hånd.LængsteFarve;
@@ -117,8 +117,8 @@ public static class Åbning
         {
             return new Meldingsforslag(Melding.Bud(3, syv),
                 izonen
-                    ? $"God syvfarve i {syv.Navn()} og kun {hp} point. I zonen kræver 3{syv.Symbol()} en god farve."
-                    : $"Syvfarve i {syv.Navn()} og kun {hp} point. 3{syv.Symbol()} tager plads fra modparten.");
+                    ? $"God syvfarve i {syv.Navn()} og kun {hp} HP. I zonen kræver 3{syv.Symbol()} en god farve."
+                    : $"Syvfarve i {syv.Navn()} og kun {hp} HP. 3{syv.Symbol()} tager plads fra modparten.");
         }
 
         // Svag to findes ikke i klør — 2♣ er optaget af kravåbningen. Farven
@@ -131,7 +131,7 @@ public static class Åbning
         if (seks != Farve.UT && svagTo.Rummer(hp))
         {
             return new Meldingsforslag(Melding.Bud(2, seks),
-                $"God sekskortfarve i {seks.Navn()} og {hp} point. Svag to viser netop det: {svagTo} point og seks kort{(izonen ? " i zonen" : "")}.");
+                $"God sekskortfarve i {seks.Navn()} og {hp} HP. Svag to viser netop det: {svagTo} HP og seks kort{(izonen ? " i zonen" : "")}.");
         }
 
         return null;

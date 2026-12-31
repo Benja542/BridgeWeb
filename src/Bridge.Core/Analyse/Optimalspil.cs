@@ -2,7 +2,8 @@ namespace Bridge.Core;
 
 /// <summary>
 /// Kortspillet med det bedste kort fra begge sider (double dummy), fra et givet
-/// sted i spillet. Mellem lige gode kort vælges det naturlige, så linjen kan læses
+/// sted i spillet. Udspillet følger dog udspilsreglerne, for det vælges uden at se blind.
+/// Mellem lige gode kort vælges det naturlige, så linjen kan læses
 /// som almindeligt spil.
 /// </summary>
 /// <param name="Fra">Antal kort fra det faktiske spil, før det bedste spil tager over.</param>
@@ -32,7 +33,9 @@ public sealed record Optimalspil(int Fra, IReadOnlyList<Kort> Kort, int Stik)
             annuller.ThrowIfCancellationRequested();
 
             var lovlige = spil.LovligeKort();
-            var valgt = lovlige.Count == 1 ? lovlige[0] : await BedsteAsync(dd, spil);
+            var valgt = lovlige.Count == 1 ? lovlige[0]
+                : kort.Count == 0 ? Kortspiller.Vælg(spil)
+                : await BedsteAsync(dd, spil);
 
             spil.Spil(valgt);
             kort.Add(valgt);

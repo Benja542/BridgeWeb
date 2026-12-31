@@ -188,16 +188,17 @@ public class RettelserTests
     // Udgangsstyrke efter makkers pas: aldrig pas under udgang.
     [InlineData("K32.32.AJ52.KQ72", "3UT")]
     [InlineData("432.32.AKJ5.KQ72", "3♠")]
-    [InlineData("32.K32.AJ52.KQ72", "4♥")]
+    // Kun 7 sikre hjertere og intet sparhold: under udgang.
+    [InlineData("32.K32.AJ52.KQ72", "3♥")]
     public void Efter_egen_negativ_dobling_med_udgangsstyrke_og_makkers_pas_meldes_udgang_eller_krav(string hånd, string forventet)
     {
         Assert.Equal(forventet, Melder(hånd, "1H 1S X 2S P P"));
     }
 
     [Fact]
-    public void Efter_egen_dobling_giver_tre_kort_i_makkers_major_udgang()
+    public void Efter_egen_dobling_giver_syv_trumf_udgang_i_3ut()
     {
-        Assert.Equal("4♠", Melder("K32.K432.AJ5.Q72", "1C 1D X P 1S P"));
+        Assert.Equal("3UT", Melder("K32.K432.AJ5.Q72", "1C 1D X P 1S P"));
     }
 
     [Fact]

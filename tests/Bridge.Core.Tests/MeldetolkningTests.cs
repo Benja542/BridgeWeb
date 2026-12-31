@@ -32,7 +32,7 @@ public class MeldetolkningTests
         Assert.True(Grænser.EtUt.Rummer(billede.PointMin));
         Assert.True(Grænser.EtUt.Rummer(billede.PointMax));
         Assert.True(billede.Jævn);
-        Assert.StartsWith($"{billede.PointMin}–{billede.PointMax} point, jævn fordeling", billede.Tekst);
+        Assert.StartsWith($"{billede.PointMin}–{billede.PointMax} HP, jævn fordeling", billede.Tekst);
     }
 
     [Fact]
@@ -76,6 +76,6 @@ public class MeldetolkningTests
             [Farve.Klør] = (0, 2),
         };
 
-        Assert.Equal("6–9 point, 3+ ♥, højst 2 ♣", new Håndbillede(50, 6, 9, længder, Jævn: false).Tekst);
+        Assert.Equal("6–9 HP, 3+ ♥, højst 2 ♣", new Håndbillede(50, 6, 9, længder, Jævn: false).Tekst);
     }
 }

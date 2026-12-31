@@ -18,7 +18,7 @@ public static class Splinter
         }
 
         return k.Forslag(kort > åbning ? 3 : 4, kort,
-            $"{hp} point, {h.Længde(åbning)} {åbning.Navn()} og højst ét kort i {kort.Navn()}. Splinter: udgangskrav med kortfarven.");
+            $"{hp} HP, {h.Længde(åbning)} {åbning.Navn()} og højst ét kort i {kort.Navn()}. Splinter: udgangskrav med kortfarven.");
     }
 
     /// <summary>Åbneren vurderer hvor mange honnørpoint der er spildt over for kortfarven.</summary>

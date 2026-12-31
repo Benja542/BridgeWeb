@@ -25,19 +25,19 @@ public static class SvarPåDobling
         if (h.HarHold(deres))
         {
             if (Grænser.SvarUdgang.Rummer(hp) && k.Forslag(3, Farve.UT,
-                $"{hp} point og godt hold i {deres.Navn()}. 3ut er udgangen.") is { } treUt)
+                $"{hp} HP og godt hold i {deres.Navn()}. 3ut er udgangen.") is { } treUt)
             {
                 return treUt;
             }
 
             if (Grænser.SvarInviterende.Rummer(hp) && k.Forslag(2, Farve.UT,
-                $"{hp} point og godt hold i {deres.Navn()}. 2ut inviterer.") is { } toUt)
+                $"{hp} HP og godt hold i {deres.Navn()}. 2ut inviterer.") is { } toUt)
             {
                 return toUt;
             }
 
             if (Grænser.SvarSvag.Rummer(hp) && k.Forslag(1, Farve.UT,
-                $"{hp} point og hold i {deres.Navn()}.") is { } etUt)
+                $"{hp} HP og hold i {deres.Navn()}.") is { } etUt)
             {
                 return etUt;
             }
@@ -46,7 +46,7 @@ public static class SvarPåDobling
         // Spring til udgang i major med femfarve og udgangsstyrke.
         if (Grænser.SvarUdgang.Rummer(medFordeling) && h.LangMajorHøjestFørst(5) is { } udgangsmajor
             && k.Forslag(4, udgangsmajor,
-                $"{medFordeling} point med fordeling og {h.Længde(udgangsmajor)} {udgangsmajor.Navn()}. Meld udgangen.") is { } udgang)
+                $"{Pointtal.Af(medFordeling, h)} og {h.Længde(udgangsmajor)} {udgangsmajor.Navn()}. Meld udgangen.") is { } udgang)
         {
             return udgang;
         }
@@ -57,7 +57,7 @@ public static class SvarPåDobling
             && h.LangMajorHøjestFørst(5) is null
             && k.BilligsteBud(deres) is { Trin: <= 3 } cue
             && k.Forslag(cue,
-                $"{medFordeling} point med fordeling uden femfarve i major og uden hold i {deres.Navn()}. Cuebid i modpartens farve er udgangskrav.") is { } cuebid)
+                $"{Pointtal.Af(medFordeling, h)} uden femfarve i major og uden hold i {deres.Navn()}. Cuebid i modpartens farve er udgangskrav.") is { } cuebid)
         {
             return cuebid;
         }
@@ -67,34 +67,34 @@ public static class SvarPåDobling
 
         if (billigst is not { } bud)
         {
-            return k.Pas($"{hp} point, men der er ikke plads til at svare på doblingen.");
+            return k.Pas($"{hp} HP, men der er ikke plads til at svare på doblingen.");
         }
 
         // Har makkers makker meldt over doblingen, er der ikke længere svarpligt.
         bool fri = k.Auktion.SidsteBud is { } top && top.Melding != DoblesBud(k);
         if (fri && (hp < 6 || (bud.Trin >= 4 && (hp < 9 || h.Længde(farve) < 5))))
         {
-            return k.Pas($"{hp} point. Modparten har meldt over doblingen, så jeg må gerne passe.");
+            return k.Pas($"{hp} HP. Modparten har meldt over doblingen, så jeg må gerne passe.");
         }
 
         // En dobling på 4-trinnet passes normalt, medmindre hånden har en lang farve.
         if (!fri && DoblesBud(k).Trin >= 4 && h.Længde(farve) < 6 && (h.Længde(farve) < 5 || hp < 9))
         {
-            return k.Pas($"{hp} point. Over en melding på {DoblesBud(k).Trin}-trinnet lader jeg doblingen stå.");
+            return k.Pas($"{hp} HP. Over en melding på {DoblesBud(k).Trin}-trinnet lader jeg doblingen stå.");
         }
 
         // Spring med 9-12, aldrig forbi udgangen og kun når der er plads under den.
         if (Grænser.DoblingSpring.Rummer(medFordeling) && !fri && bud.Trin + 1 < farve.Udgangstrin() + (farve.ErMajor() ? 1 : 0)
             && bud.Trin <= 2
             && k.Forslag(bud.Trin + 1, farve,
-                $"{medFordeling} point og {h.Længde(farve)} {farve.Navn()}. Et spring viser {Grænser.DoblingSpring}.") is { } spring)
+                $"{Pointtal.Af(medFordeling, h)} og {h.Længde(farve)} {farve.Navn()}. Et spring viser {Grænser.DoblingSpring}.") is { } spring)
         {
             return spring;
         }
 
         return k.Forslag(bud,
-                $"{hp} point og {h.Længde(farve)} {farve.Navn()}. Makkers dobling beder om en farve — meld den billigst.")
-            ?? k.Pas($"{hp} point og intet at melde.");
+                $"{hp} HP og {h.Længde(farve)} {farve.Navn()}. Makkers dobling beder om en farve — meld den billigst.")
+            ?? k.Pas($"{hp} HP og intet at melde.");
     }
 
     /// <summary>
@@ -143,7 +143,7 @@ public static class SvarPåDobling
         if ((længde >= 4 || (!doblingsmand && længde >= 3 && hp >= 7))
             && k.Forslag(Melding.Kontra, doblingsmand
                 ? $"{længde} {farve.Navn()} efter strafdoblingen af {doblet}. Dobling af flugten er straf."
-                : $"Makker har strafdoblet {doblet}; X af flugten er også straf. {hp} point og {længde} {farve.Navn()}.") is { } kontra)
+                : $"Makker har strafdoblet {doblet}; X af flugten er også straf. {hp} HP og {længde} {farve.Navn()}.") is { } kontra)
         {
             return kontra;
         }
@@ -151,7 +151,7 @@ public static class SvarPåDobling
         // Doblingsmanden har 15+ og følger ellers de almindelige regler.
         return doblingsmand
             ? null
-            : k.Pas($"{hp} point. Makker har strafdoblet {doblet} og kan selv handle over flugten.");
+            : k.Pas($"{hp} HP. Makker har strafdoblet {doblet} og kan selv handle over flugten.");
     }
 
     /// <summary>Buddet makker doblede: det sidste bud før makkers kontra.</summary>
@@ -174,12 +174,12 @@ public static class SvarPåDobling
 
         if (Grænser.DoblingFlugt.Rummer(hp) && h.Længde(lang) >= 5 && k.BilligsteBud(lang) is { Trin: <= 3 } flugt
             && k.Forslag(flugt,
-                $"Kun {hp} point og {h.Længde(lang)} {lang.Navn()}. Makkers dobling er straf, men her er {flugt} bedre end at lade UT stå doblet.") is { } flugtbud)
+                $"Kun {hp} HP og {h.Længde(lang)} {lang.Navn()}. Makkers dobling er straf, men her er {flugt} bedre end at lade UT stå doblet.") is { } flugtbud)
         {
             return flugtbud;
         }
 
-        return k.Pas($"{hp} point. Makkers dobling af UT er straf — lad den stå.");
+        return k.Pas($"{hp} HP. Makkers dobling af UT er straf — lad den stå.");
     }
 
     /// <summary>

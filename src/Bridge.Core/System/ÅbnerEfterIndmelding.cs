@@ -28,7 +28,7 @@ public static class ÅbnerEfterIndmelding
             {
                 if (Grænser.NegativDoblingSpring.Rummer(hp) && billigst.Trin < 3
                     && k.Forslag(billigst.Trin + 1, major,
-                        $"{hp} point og {h.Længde(major)} {major.Navn()}. Makkers negative dobling viser den; spring viser {Grænser.NegativDoblingSpring}.") is { } spring)
+                        $"{hp} HP og {h.Længde(major)} {major.Navn()}. Makkers negative dobling viser den; spring viser {Grænser.NegativDoblingSpring}.") is { } spring)
                 {
                     return spring;
                 }
@@ -43,14 +43,14 @@ public static class ÅbnerEfterIndmelding
 
         // 2. Utrumf med hold i deres farve; med 18+ meldes udgangen direkte.
         if (h.ErJævn && h.HarHold(deres.Farve) && hp >= Grænser.GenmeldingToUt.Min && k.Forslag(3, Farve.UT,
-            $"{hp} point, jævn hånd og hold i {deres.Farve.Navn()}. 3UT over for makkers negative dobling.") is { } stor)
+            $"{hp} HP, jævn hånd og hold i {deres.Farve.Navn()}. 3UT over for makkers negative dobling.") is { } stor)
         {
             return stor;
         }
 
         if (h.HarHold(deres.Farve) && k.BilligsteBud(Farve.UT) is { Trin: <= 2 } ut
             && k.Forslag(ut,
-                $"{hp} point og hold i {deres.Farve.Navn()}. Utrumf er billigste beskrivelse efter den negative dobling.") is { } utForslag)
+                $"{hp} HP og hold i {deres.Farve.Navn()}. Utrumf er billigste beskrivelse efter den negative dobling.") is { } utForslag)
         {
             return utForslag;
         }
@@ -85,7 +85,7 @@ public static class ÅbnerEfterIndmelding
             return gentag;
         }
 
-        return k.Pas($"{hp} point, og der er ikke plads til at svare på den negative dobling.");
+        return k.Pas($"{hp} HP, og der er ikke plads til at svare på den negative dobling.");
     }
 
     // ---- Efter cuebid ----------------------------------------------------
@@ -103,19 +103,19 @@ public static class ÅbnerEfterIndmelding
 
         if (samlet >= Grænser.TagInvitation
             && k.Forslag(min.Udgangstrin(), min,
-                $"{samlet} point med fordeling over for makkers cuebid ({Grænser.IndmeldingCuebid}). Ekstra styrke: meld udgangen.") is { } udgang)
+                $"{Pointtal.Af(samlet, h)} over for makkers cuebid ({Grænser.IndmeldingCuebid}). Ekstra styrke: meld udgangen.") is { } udgang)
         {
             return udgang;
         }
 
         if (k.BilligsteBud(min) is { } billigst && billigst.Trin <= min.Udgangstrin()
             && k.Forslag(billigst,
-                $"{samlet} point med fordeling. Minimum over for makkers cuebid: billigste udgave af {min.Navn()}.") is { } minimum)
+                $"{Pointtal.Af(samlet, h)}. Minimum over for makkers cuebid: billigste udgave af {min.Navn()}.") is { } minimum)
         {
             return minimum;
         }
 
-        return k.Pas($"{samlet} point, og der er ikke plads til at svare på cuebiddet.");
+        return k.Pas($"{Pointtal.Af(samlet, h)}, og der er ikke plads til at svare på cuebiddet.");
     }
 
     // ---- Genåbning ---------------------------------------------------------
@@ -134,7 +134,7 @@ public static class ÅbnerEfterIndmelding
 
         if (Grænser.GenåbningKontra.Rummer(hp) && h.Længde(deres) <= Grænser.GenåbningKortIDeres
             && k.Forslag(Melding.Kontra,
-                $"{hp} point og højst {Grænser.GenåbningKortIDeres} {deres.Navn()}. Auktionen ender lavt; dobling genåbner for makker.") is { } kontra)
+                $"{hp} HP og højst {Grænser.GenåbningKortIDeres} {deres.Navn()}. Auktionen ender lavt; dobling genåbner for makker.") is { } kontra)
         {
             return kontra;
         }
@@ -147,12 +147,12 @@ public static class ÅbnerEfterIndmelding
 
         if (Grænser.GenåbningUt.Rummer(hp) && h.ErJævn && h.HarHold(deres)
             && k.BilligsteBud(Farve.UT) is { Trin: <= 3 } ut
-            && k.Forslag(ut, $"{hp} point, jævn hånd og hold i {deres.Navn()}. Genåbn i utrumf.") is { } utForslag)
+            && k.Forslag(ut, $"{hp} HP, jævn hånd og hold i {deres.Navn()}. Genåbn i utrumf.") is { } utForslag)
         {
             return utForslag;
         }
 
-        return k.Pas($"{hp} point. Intet at genåbne med — lad det stå.");
+        return k.Pas($"{hp} HP. Intet at genåbne med — lad det stå.");
     }
 
     // ---- Svar på genåbningskontra -----------------------------------------
@@ -169,7 +169,7 @@ public static class ÅbnerEfterIndmelding
             if (h.Længde(deres) >= Grænser.GenåbningStrafLængde && Grænser.GenåbningStraf.Rummer(hp))
             {
                 return k.Pas(
-                    $"{hp} point og {h.Længde(deres)} {deres.Navn()}. Makkers genåbningsdobling passes til straf.");
+                    $"{hp} HP og {h.Længde(deres)} {deres.Navn()}. Makkers genåbningsdobling passes til straf.");
             }
         }
 

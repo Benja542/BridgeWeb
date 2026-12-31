@@ -85,7 +85,9 @@ public class RegelrettelserSvarTests
     [Theory]
     // 8 point, men 10+ med fordeling og ingen ny farve at melde.
     [InlineData("K32.KD432..65432", "1S P", "2♠")]
-    [InlineData("KD432.K32..65432", "1H P", "2♥")]
+    // Over for 1♥ går fire spar eller flere forud for tre hjertere.
+    [InlineData("KD432.K32..65432", "1H P", "1♠")]
+    [InlineData("K32.K32.5432.432", "1H P", "2♥")]
     public void Seks_til_ni_point_med_tre_trumf_hæver(string hånd, string forløb, string forventet)
     {
         Assert.Equal(forventet, Melder(hånd, forløb));
@@ -94,8 +96,8 @@ public class RegelrettelserSvarTests
     // ---- Minorstøtte --------------------------------------------------------
 
     [Theory]
-    // 10 jævn: ikke 2♣, som kun viser 6-9.
-    [InlineData("K32.E32.432.K432", "1C P", "1UT")]
+    // 10 jævn: ikke 2♣, som kun viser 6-9, men 2UT (10-12).
+    [InlineData("K32.E32.432.K432", "1C P", "2UT")]
     // 10-12 skæv inviterer.
     [InlineData("32.432.E2.KB5432", "1C P", "3♣")]
     // 13+ jævn med hold i alle farver.

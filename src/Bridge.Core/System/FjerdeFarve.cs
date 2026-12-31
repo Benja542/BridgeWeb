@@ -1,8 +1,8 @@
 namespace Bridge.Core;
 
 /// <summary>
-/// Fjerde farve krav: når tre farver er meldt, er svarerens bud i den fjerde
-/// kunstigt og udgangskrav. Åbneren viser i rækkefølge støtte til svarerens
+/// Fjerde farve: når tre farver er meldt, er svarerens bud i den fjerde
+/// kunstigt og rundekrav, med invitation eller bedre. Åbneren viser i rækkefølge støtte til svarerens
 /// major, hold i den fjerde farve eller sin fordeling.
 /// </summary>
 public static class FjerdeFarve
@@ -42,7 +42,7 @@ public static class FjerdeFarve
         var w = Farver.Kulører.First(f => f != x && f != y && f != z);
 
         if (k.BilligsteBud(w) is not { } bud || bud == Melding.Bud(1, Farve.Spar)
-            || hp + Svarersgenmelding.MakkersStyrke(v[0], v[2]) < Grænser.PointTilUdgang)
+            || hp + Svarersgenmelding.MakkersStyrke(v[0], v[2]) < Grænser.PointTilUdgang - 2)
         {
             return null;
         }
@@ -60,7 +60,7 @@ public static class FjerdeFarve
         }
 
         return k.Forslag(bud,
-            $"{hp} point. Fjerde farve er kunstig og udgangskrav: makker viser støtte, hold eller fordeling.");
+            $"{hp} HP. Fjerde farve er kunstig og rundekrav: makker viser støtte, hold eller fordeling.");
     }
 
     private static Meldingsforslag? Svar(Meldekontekst k, IReadOnlyList<Melding> v)
@@ -107,9 +107,30 @@ public static class FjerdeFarve
             return slem;
         }
 
+        // Kun invitationsstyrke: inviter og lad makker bestemme.
+        if (hp + makker < Grænser.PointTilUdgang)
+        {
+            if (svar.Trin >= svar.Farve.Udgangstrin())
+            {
+                return k.Pas("Udgangen er nået.");
+            }
+
+            if (fit is { } inv)
+            {
+                return Melding.Bud(3, inv) > svar
+                    && k.Forslag(3, inv, $"{hp} HP og fit i {inv.Navn()}. 3 i farven inviterer.") is { } tre
+                        ? tre
+                        : k.Pas($"{hp} HP er kun en invitation.");
+            }
+
+            return svar.Farve != Farve.UT && k.Forslag(2, Farve.UT, $"{hp} HP. 2UT inviterer.") is { } toUt
+                ? toUt
+                : k.Pas($"{hp} HP er kun en invitation.");
+        }
+
         // Med kun fire trumf og hold i den fjerde farve er 3UT bedre end en 4-3-fit.
         if (fit == y && h.Længde(y) == 4 && h.HarHold(v[3].Farve)
-            && k.Forslag(3, Farve.UT, $"{hp} point og hold i {v[3].Farve.Navn()}. 3UT er udgangen.") is { } hellere)
+            && k.Forslag(3, Farve.UT, $"{hp} HP og hold i {v[3].Farve.Navn()}. 3UT er udgangen.") is { } hellere)
         {
             return hellere;
         }
@@ -126,6 +147,6 @@ public static class FjerdeFarve
             return k.Pas("Makker har meldt udgangen. Lad den stå.");
         }
 
-        return k.Forslag(3, Farve.UT, $"{hp} point. Udgangskravet placeres i 3UT.");
+        return k.Forslag(3, Farve.UT, $"{hp} HP. Udgangskravet placeres i 3UT.");
     }
 }

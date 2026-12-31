@@ -7,8 +7,13 @@ namespace Bridge.Web.Services;
 public enum Kortdom { Ukendt, Regner, Fejl, Dårligere, Uheld }
 
 /// <summary>Analysen efter et spil: kortspillet og kontrakten hver for sig.</summary>
-public sealed class Analysesession(IDoubleDummy dd)
+public sealed class Analysesession(IDoubleDummy dd, IDoubleDummy? baggrund = null)
 {
+    private readonly IDoubleDummy baggrund = baggrund ?? dd;
+    private CancellationTokenSource? computerKilde;
+    private Task? computerspil;
+    private (Kortgivning, Auktion, Zone)? computerNøgle;
+
     public const int Fordelinger = 100;
 
     private CancellationTokenSource? spilKilde;
@@ -27,6 +32,12 @@ public sealed class Analysesession(IDoubleDummy dd)
     /// <summary>Stikanalysen og procentvurderingen er begge færdige.</summary>
     public bool SpilKlar { get; private set; }
 
+    /// <summary>Spilførerens stik, når computeren spiller alle fire hænder uden at se de skjulte; null til det er regnet.</summary>
+    public int? Computerstik { get; private set; }
+
+    /// <summary>Kort spillet indtil videre i computerens gennemspilning.</summary>
+    public int ComputerFremskridt { get; private set; }
+
     /// <summary>Stik dine egne kort kostede, uden dem hvor kortet var rigtigt i procent.</summary>
     public int TabteStik(IReadOnlySet<int> brugerkort) => Spil?.Fejl
         .Where(f => f.Position.SammeSide(Position.Syd) && brugerkort.Contains(f.Nummer) && Bedøm(f).Dom != Kortdom.Uheld)
@@ -38,6 +49,11 @@ public sealed class Analysesession(IDoubleDummy dd)
     /// </summary>
     public (Kortdom Dom, Kortprocent? Din, Kortprocent? Bedst) Bedøm(Kortvurdering f)
     {
+        if (f.ErRegeludspil)
+        {
+            return (Kortdom.Uheld, null, null);
+        }
+
         if (!procent.TryGetValue(f.Nummer, out var vurdering))
         {
             return (RegnerProcent ? Kortdom.Regner : Kortdom.Ukendt, null, null);
@@ -103,6 +119,13 @@ public sealed class Analysesession(IDoubleDummy dd)
     {
         NulstilSpil();
 
+        computerKilde?.Cancel();
+        computerKilde = null;
+        computerspil = null;
+        computerNøgle = null;
+        Computerstik = null;
+        ComputerFremskridt = 0;
+
         kontraktKilde?.Cancel();
         kontraktKilde = null;
         KontraktStartet = false;
@@ -154,6 +177,9 @@ public sealed class Analysesession(IDoubleDummy dd)
                 Ændret?.Invoke();
                 await VurderProcentAsync(givning, auktion, kopi, zone, resultat.Fejl.Where(f => egne.Contains(f.Nummer)), kilde.Token);
                 SpilKlar = true;
+                Ændret?.Invoke();
+
+                await StartComputerspil(givning, auktion, zone).WaitAsync(kilde.Token);
             }
         }
         catch (OperationCanceledException)
@@ -166,6 +192,41 @@ public sealed class Analysesession(IDoubleDummy dd)
         }
 
         Ændret?.Invoke();
+    }
+
+    /// <summary>
+    /// Regner <see cref="Computerstik"/> i baggrunden. Det afhænger ikke af jeres kort, så det
+    /// kan regnes, mens I spiller; samme spil regnes kun én gang.
+    /// </summary>
+    public Task StartComputerspil(Kortgivning givning, Auktion auktion, Zone zone)
+    {
+        if (computerspil is { IsFaulted: false, IsCanceled: false } && computerNøgle == (givning, auktion, zone))
+        {
+            return computerspil;
+        }
+
+        computerKilde?.Cancel();
+        computerKilde = new CancellationTokenSource();
+        computerNøgle = (givning, auktion, zone);
+        Computerstik = null;
+        ComputerFremskridt = 0;
+        return computerspil = RegnAsync(computerKilde.Token);
+
+        async Task RegnAsync(CancellationToken token)
+        {
+            int stik = await Computerspil.SpilAsync(baggrund, givning, auktion, zone, new Random(givning.GetHashCode()), n =>
+            {
+                if (!token.IsCancellationRequested)
+                {
+                    ComputerFremskridt = n;
+                    Ændret?.Invoke();
+                }
+            }, token);
+
+            token.ThrowIfCancellationRequested();
+            Computerstik = stik;
+            Ændret?.Invoke();
+        }
     }
 
     /// <summary>Vurderer hvert af dine fejlkort i procent, ét ad gangen.</summary>
@@ -210,8 +271,8 @@ public sealed class Analysesession(IDoubleDummy dd)
             Systemets = Spilkontrakt.Fra(Meldemaskine.Meld(givning, zone).Auktion);
             Ændret?.Invoke();
 
-            var tabel = await dd.TabelAsync(givning);
-            var par = await dd.ParAsync(tabel, givning.Giver, zone);
+            var tabel = await baggrund.TabelAsync(givning);
+            var par = await baggrund.ParAsync(tabel, givning.Giver, zone);
 
             if (token.IsCancellationRequested)
             {
@@ -240,7 +301,7 @@ public sealed class Analysesession(IDoubleDummy dd)
             for (int i = 1; i <= Fordelinger; i++)
             {
                 var (prøve, passer) = Modparter.Træk(givning, auktion, zone, tilfældig, Filtrér);
-                var svar = await dd.StikAsync(prøve, opgaver);
+                var svar = await baggrund.StikAsync(prøve, opgaver);
 
                 if (token.IsCancellationRequested)
                 {

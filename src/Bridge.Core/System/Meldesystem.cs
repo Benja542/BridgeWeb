@@ -32,6 +32,24 @@ public static class Meldesystem
             forslag = cuesvar;
         }
 
+        // Mod modpartens udgang: strafdobl når det giver mening, og sig ellers hvorfor ikke.
+        if (forslag.Melding.ErPas && Strafdobling.Vurder(kontekst) is { } straf)
+        {
+            forslag = straf;
+        }
+
+        // Har modparten fundet tilpasning i en delkontrakt, sælger vi ikke ud.
+        if (forslag.Melding.ErPas && Kampmelding.Vurder(kontekst) is { } kamp)
+        {
+            forslag = kamp;
+        }
+
+        // Udgang i major kun med otte viste trumfer.
+        if (Trumfsikring.Vurder(kontekst, forslag.Melding) is { } sikret)
+        {
+            forslag = sikret;
+        }
+
         // Sikkerhedsnet. En regel kan i en usædvanlig meldesituation nå frem til
         // et bud der ikke er lovligt; så er pas det eneste rigtige. Forslaget
         // mærkes som tvunget, så fejlen kan opdages i testene.
@@ -42,7 +60,20 @@ public static class Meldesystem
                 Tvunget: true);
         }
 
-        return forslag;
+        return Forklaringer.Udvid(kontekst, forslag);
+    }
+
+    /// <summary>Hvad melding nummer <paramref name="nr"/> betyder for alle ved bordet.</summary>
+    public static string? Betydning(Auktion auktion, int nr, Hånd hånd, Zone zone = Zone.Ingen)
+    {
+        var før = new Auktion(auktion.Giver);
+
+        foreach (var post in auktion.Poster.Take(nr))
+        {
+            før.Meld(post.Melding);
+        }
+
+        return Forklaringer.Offentlig(new Meldekontekst(før, hånd, zone), auktion.Poster[nr].Melding);
     }
 
     private static Meldingsforslag Vælg(Meldekontekst k) => k.Fase switch
@@ -50,6 +81,8 @@ public static class Meldesystem
         // Slemdoblinger går forud for alle faser.
         _ when Fortsættelse.StrafAfSlem(k) is { } slemstraf => slemstraf,
         Meldefase.Åbning => Åbning.Vælg(k),
+        _ when Strafdobling.LadStå(k) is { } lad => lad,
+        _ when Kampmelding.SvarPåDobling(k) is { } svar => svar,
         Meldefase.SvarPåEsspørgsmål => Slem.Svar(k),
         Meldefase.EfterEsssvar => Slem.EfterSvar(k),
         _ when Slem.Kongeforløb(k) is { } konger => konger,

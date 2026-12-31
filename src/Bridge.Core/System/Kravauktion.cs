@@ -2,7 +2,7 @@ namespace Bridge.Core;
 
 /// <summary>
 /// Udgangskrav (2♣-åbningen og de konventionelle krav): parret må ikke stoppe under udgang.
-/// Eneste undtagelse er 2♣–2♦–2UT (22-24 jævn), som svareren må passe med 0-2 point.
+/// Eneste undtagelse er 2♣–2♦–2UT (22-24 jævn), som svareren må passe med 0-2 HP.
 /// </summary>
 public static class Kravauktion
 {
@@ -26,7 +26,7 @@ public static class Kravauktion
             return false;
         }
 
-        if (k.Uforstyrret is { } v && Aftaler.ErUdgangskrav(v))
+        if ((k.Uforstyrret is { } v && Aftaler.ErUdgangskrav(v)) || NyFarvePåTreTrin(k))
         {
             return true;
         }
@@ -41,6 +41,20 @@ public static class Kravauktion
             .Select(p => p.Melding);
 
         return !vores.SequenceEqual(UtUndtagelsen);
+    }
+
+    /// <summary>Åbning, farveindmelding og svarerens nye farve billigst på 3-trinnet er udgangskrav.</summary>
+    private static bool NyFarvePåTreTrin(Meldekontekst k)
+    {
+        var bud = k.Auktion.Poster.SkipWhile(p => !p.Melding.ErBud).Take(3).ToList();
+
+        return bud is [var å, var ind, var svar]
+            && å.Position.SammeSide(k.Mig)
+            && å.Melding is { Trin: 1 } && å.Melding.Farve.ErKulør()
+            && ind.Melding.ErBud && ind.Melding.Farve.ErKulør()
+            && svar.Melding is { ErBud: true, Trin: 3 } && svar.Melding.Farve.ErKulør()
+            && svar.Melding.Farve != å.Melding.Farve && svar.Melding.Farve != ind.Melding.Farve
+            && (ind.Melding.Trin == 3 || (ind.Melding.Trin == 2 && svar.Melding.Farve < ind.Melding.Farve));
     }
 
     /// <summary>

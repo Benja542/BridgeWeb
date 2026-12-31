@@ -46,19 +46,19 @@ public static class Fortsættelse
                 // Med en minorfit og hold overalt er ni stik i utrumf lettere
                 // end elleve i farven.
                 if (bud.Farve.ErMinor()
-                    && k.TreUtFremForMinor(bud.Farve, $"{hp} point") is { } treUt)
+                    && k.TreUtFremForMinor(bud.Farve, $"{hp} HP") is { } treUt)
                 {
                     return treUt;
                 }
 
                 if (k.Forslag(bud.Farve.Udgangstrin(), bud.Farve,
-                    $"{hp + h.Fordelingspoint} point med fordeling og {h.Længde(bud.Farve)} {bud.Farve.Navn()}. Der er udgang.") is { } udgang)
+                    $"{Pointtal.Af(hp + h.Fordelingspoint, h)} og {h.Længde(bud.Farve)} {bud.Farve.Navn()}. Der er udgang.") is { } udgang)
                 {
                     return udgang;
                 }
             }
 
-            return k.Pas($"{hp} point, og hånden er allerede beskrevet. Lad makker bestemme.");
+            return k.Pas($"{hp} HP, og hånden er allerede beskrevet. Lad makker bestemme.");
         }
 
         // Modparten har buddet. Konkurrer kun med fit og lidt at have det i.
@@ -68,12 +68,12 @@ public static class Fortsættelse
             && Grænser.Konkurrence.Rummer(hp)
             && k.BilligsteBud(makkers.Farve) is { Trin: <= 3 } konkurrence
             && k.Forslag(konkurrence,
-                $"{h.Længde(makkers.Farve)} {makkers.Farve.Navn()} og {hp} point. Konkurrer om kontrakten.") is { } forslag)
+                $"{h.Længde(makkers.Farve)} {makkers.Farve.Navn()} og {hp} HP. Konkurrer om kontrakten.") is { } forslag)
         {
             return forslag;
         }
 
-        return k.Pas($"{hp} point. Modparten har buddet, og der er ikke nok til at gå videre.");
+        return k.Pas($"{hp} HP. Modparten har buddet, og der er ikke nok til at gå videre.");
     }
 
     /// <summary>
@@ -113,7 +113,7 @@ public static class Fortsættelse
     }
 
     /// <summary>Hvor mange point makker mindst har lovet, også i konkurrenceforløb.</summary>
-    private static int MakkersLøfte(Meldekontekst k)
+    internal static int MakkersLøfte(Meldekontekst k)
     {
         if (k.ViÅbnede)
         {

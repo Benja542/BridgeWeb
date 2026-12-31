@@ -31,8 +31,8 @@
         @(finder ? "Finder et spil …" : Session.ErIGang ? "Nyt spil" : "Start")
     </button>
     <button type="button" class="knap" disabled="@(finder || Fejl.Klar == 0)" @onclick="ØvFejl"
-            title="Spil du har meldt forkert: øves igen med det samme og efter 1, 3 og 7 dage">
-        Øv fejl (@Fejl.Klar@(Fejl.Poster.Count > Fejl.Klar ? $" af {Fejl.Poster.Count}" : ""))
+            title="Spil til genoptræning: med det samme og efter 1, 3 og 7 dage">
+        Træn igen (@Fejl.Klar@(Fejl.Poster.Count > Fejl.Klar ? $" af {Fejl.Poster.Count}" : ""))
     </button>
     @if (Session.ErIGang)
     {
@@ -50,11 +50,11 @@
 
 @if (Session.FandtIkkeEmne)
 {
-    <p class="tael">Fandt ikke et spil med emnet „@Session.Emne.Navn()“ i tide — her er et tilfældigt.</p>
+    <p class="tael">Her er et tilfældigt spil; prøv emnet „@Session.Emne.Navn()“ igen om lidt.</p>
 }
 else if (fraFejlbank && Session.ErIGang)
 {
-    <p class="tael">Fra fejlbanken: du meldte forkert i dette spil sidst.</p>
+    <p class="tael">Fra fejlbanken: prøv dette spil igen.</p>
 }
 
 @if (Session.Emnestatistik.Count > 0)
@@ -114,7 +114,7 @@ else
                 }
                 else
                 {
-                    <span>Du meldte @Farvet(svar.Valgt.Tekst). Systemet ville have meldt @Farvet(svar.Systemets.Tekst).</span>
+                    <span>Meld @Farvet(svar.Systemets.Tekst) i stedet for @Farvet(svar.Valgt.Tekst).</span>
                 }
             </p>
             <p class="dom__hvorfor">@Farvet(svar.Forklaring)</p>
@@ -202,9 +202,9 @@ else
                 <span class="begrundelser__hvorfor">
                     @if (linje.Alternativ is { } alternativ)
                     {
-                        <span class="begrundelser__din"><strong>Din melding:</strong> @Farvet(linje.Melding.Tekst) (afviger fra systemet)</span>
+                        <span class="begrundelser__din"><strong>Din melding:</strong> @Farvet(linje.Melding.Tekst) </span>
                         <span class="begrundelser__system">
-                            <strong>Systemet ville melde @Farvet(alternativ.Melding.Tekst):</strong> @Farvet(alternativ.Forklaring)
+                            <strong>Meld hellere @Farvet(alternativ.Melding.Tekst):</strong> @Farvet(alternativ.Forklaring)
                         </span>
                     }
                     else

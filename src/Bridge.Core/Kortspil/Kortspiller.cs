@@ -1,5 +1,17 @@
 namespace Bridge.Core;
 
+/// <summary>Den udspilsregel der vælger kortet i en farve.</summary>
+internal enum Udspilsregel
+{
+    Eneste,
+    Sekvens,
+    IndreSekvens,
+    Dobbeltton,
+    Es,
+    Invitation,
+    ToppenAfIngenting,
+}
+
 /// <summary>
 /// Simpel, deterministisk computerspiller — reserve når double dummy ikke er til rådighed. Den ser sin egen hånd, blind (når den
 /// er lagt frem, eller når den selv er spilfører) og de kort der er spillet — ikke
@@ -142,7 +154,19 @@ public static class Kortspiller
 
         if (sidefarver.Count == 0)
         {
-            return Udspilskort(IFarve(hånd, farver[0]));
+            return Udspilskort(IFarve(hånd, farver[0]), trumf is null).Kort;
+        }
+
+        if (!spil.ITur.SammeSide(spil.Kontrakt.Spilfører) && Fortsæt(spil, sidefarver) is { } tilbage)
+        {
+            return Udspilskort(IFarve(hånd, tilbage), trumf is null).Kort;
+        }
+
+        // Har makker afvist en farve, vælges en anden, hvis der er en.
+        var afvist = sidefarver.Where(f => Markering(spil, f) == false).ToList();
+        if (afvist.Count < sidefarver.Count)
+        {
+            sidefarver = sidefarver.Except(afvist).ToList();
         }
 
         // 1. Makkers meldte farve.
@@ -150,11 +174,11 @@ public static class Kortspiller
         {
             if (sidefarver.Contains(f))
             {
-                return Udspilskort(IFarve(hånd, f));
+                return Udspilskort(IFarve(hånd, f), trumf is null).Kort;
             }
         }
 
-        // 2. Top af en sekvens (KD, DB, EK ...), den længste først.
+        // 2. En sekvens (KD, DB, EK ...), den længste først.
         var sekvens = sidefarver
             .Where(f => ErSekvens(IFarve(hånd, f)))
             .OrderByDescending(f => IFarve(hånd, f).Count)
@@ -165,10 +189,10 @@ public static class Kortspiller
 
         if (sekvens is { } sekvensfarve)
         {
-            return IFarve(hånd, sekvensfarve)[0];
+            return Udspilskort(IFarve(hånd, sekvensfarve), trumf is null).Kort;
         }
 
-        // 3. Fjerde-højeste fra den længste farve. Mod farvekontrakt helst ikke
+        // 3. Den længste farve. Mod farvekontrakt helst ikke
         //    fra en es uden konge.
         var kandidater = sidefarver;
 
@@ -186,34 +210,95 @@ public static class Kortspiller
             .ThenByDescending(f => f)
             .First();
 
-        return Udspilskort(IFarve(hånd, længste));
+        return Udspilskort(IFarve(hånd, længste), trumf is null).Kort;
     }
 
-    private static Kort Udspilskort(IReadOnlyList<Kort> farve)
+    /// <summary>
+    /// Kortet der spilles ud fra en farve (højeste kort først), og hvilken regel der vælger det:
+    /// højest fra sekvens og dobbeltton, lavt fra en honnør, ellers toppen af ingenting. Mod UT
+    /// spilles der lavt fra en uægte sekvens (K-D-6-4-2), og mod trumf aldrig fra under et es.
+    /// </summary>
+    internal static (Kort Kort, Udspilsregel Regel) Udspilskort(IReadOnlyList<Kort> farve, bool sans)
     {
         if (farve.Count == 1)
         {
-            return farve[0];
+            return (farve[0], Udspilsregel.Eneste);
         }
 
         if (ErSekvens(farve))
         {
-            return farve[0];
+            bool uægte = sans && farve.Count >= 4 && (int)farve[1].Værdi - (int)farve[2].Værdi > 2;
+            return uægte ? (farve[^1], Udspilsregel.Invitation) : (farve[0], Udspilsregel.Sekvens);
         }
 
-        return farve.Count switch
+        if (farve.Count == 2)
         {
-            2 => farve[0],
-            3 => farve[2],
-            _ => farve[3],
-        };
+            return (farve[0], Udspilsregel.Dobbeltton);
+        }
+
+        if (!sans && farve[0].Værdi == KortVærdi.Es)
+        {
+            return (farve[0], Udspilsregel.Es);
+        }
+
+        // Indre sekvens: K-10-9, K-B-10, E-10-9.
+        if (farve[0].Værdi >= KortVærdi.Knægt && farve[1].Værdi >= KortVærdi.Ti
+            && (int)farve[1].Værdi - (int)farve[2].Værdi == 1)
+        {
+            return (farve[1], Udspilsregel.IndreSekvens);
+        }
+
+        return farve[0].Værdi >= KortVærdi.Ti
+            ? (farve[^1], Udspilsregel.Invitation)
+            : (farve[0], Udspilsregel.ToppenAfIngenting);
     }
 
-    /// <summary>Mindst to ved siden af hinanden stående honnører øverst: KD, DB, B10, EK.</summary>
+    /// <summary>Mindst to ved siden af hinanden stående honnører øverst: EK, KD, DB, B10, 109.</summary>
     internal static bool ErSekvens(IReadOnlyList<Kort> farve) =>
         farve.Count >= 2
-        && farve[0].Værdi >= KortVærdi.Knægt
+        && farve[0].Værdi >= KortVærdi.Ti
         && (int)farve[0].Værdi - (int)farve[1].Værdi == 1;
+
+    /// <summary>
+    /// Forsvarets fortsættelse: farven makker har kaldt i, og ellers makkers udspilsfarve,
+    /// medmindre makker selv har afvist den.
+    /// </summary>
+    private static Farve? Fortsæt(Spilforløb spil, IReadOnlyList<Farve> mine)
+    {
+        var makker = spil.ITur.Makker();
+
+        var kaldt = mine.Where(f => Markering(spil, f) == true).Cast<Farve?>().FirstOrDefault();
+
+        return kaldt ?? spil.Afsluttede
+            .Where(s => s.Kort[0].Position == makker)
+            .Select(s => (Farve?)s.Kort[0].Kort.Farve)
+            .FirstOrDefault(f => mine.Contains(f!.Value) && Markering(spil, f.Value) != false);
+    }
+
+    /// <summary>
+    /// Makkers seneste markering på mit udspil i farven: sand for et lille kort (kald), falsk
+    /// for et større (afvisning), null når makker ikke har markeret.
+    /// </summary>
+    private static bool? Markering(Spilforløb spil, Farve farve)
+    {
+        foreach (var stik in spil.Afsluttede.Reverse())
+        {
+            if (stik.Kort[0].Position != spil.ITur || stik.Kort[0].Kort.Farve != farve)
+            {
+                continue;
+            }
+
+            var svar = stik.Kort.First(k => k.Position == spil.ITur.Makker()).Kort;
+
+            // Honnører og trumfninger er forsøg på at vinde stikket, ikke markeringer.
+            if (svar.Farve == farve && svar.Værdi <= KortVærdi.Ni)
+            {
+                return svar.Værdi <= KortVærdi.Fem;
+            }
+        }
+
+        return null;
+    }
 
     private static bool ErEsUdenKonge(IReadOnlyList<Kort> farve) =>
         farve.Any(k => k.Værdi == KortVærdi.Es) && farve.All(k => k.Værdi != KortVærdi.Konge);
